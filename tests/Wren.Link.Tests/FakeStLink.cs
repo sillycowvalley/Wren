@@ -49,6 +49,7 @@ public sealed class FakeStLink : IUsbPipe
 
     private int busyLeft;
     private bool resetHeld;
+    private bool noResponse;
 
     public void Write(ReadOnlySpan<byte> data)
     {
@@ -58,7 +59,7 @@ public sealed class FakeStLink : IUsbPipe
             // The rest of a WRITEMEM's data, after its command packet.
             foreach (byte b in data)
             {
-                WriteTarget(pendingAddress++, b);
+                if (pendingAddress >= 0) WriteTarget(pendingAddress++, b);
                 pendingBytes--;
             }
             return;
@@ -128,13 +129,28 @@ public sealed class FakeStLink : IUsbPipe
     private void Swim(byte[] c)
     {
         Log.Add($"SWIM {c[1]:X2}");
+        if (c[1] != StLink.SwimReadStatus && c[1] != StLink.SwimReadBuf) noResponse = false;
+        if ((c[1] is StLink.SwimWriteMem or StLink.SwimReadMem or StLink.SwimGenRst) && Connected
+            && HighSpeed != ((swimCsr & 0x10) != 0))
+        {
+            // The chip and the ST-LINK disagree on SWIM's speed (SWIM_CSR's HS bit against
+            // SWIM_SPEED): the chip hears nothing it can decode and never answers, and the
+            // real ST-LINK reports no response. A WRITEMEM's data packet is swallowed.
+            noResponse = true;
+            if (c[1] == StLink.SwimWriteMem) pendingBytes = Math.Max(0, ((c[2] << 8) | c[3]) - 8);
+            pendingAddress = -1;
+            busyLeft = 0;
+            return;
+        }
         switch (c[1])
         {
-            case StLink.SwimEnter:
+            case StLink.SwimEnter:                // a fresh SWIM session starts at low speed
                 Mode = StLink.ModeSwim;
+                HighSpeed = false;
                 return;
             case StLink.SwimExit:
                 Mode = StLink.ModeDfu;
+                HighSpeed = false;
                 Connected = false;
                 return;
             case StLink.SwimReadBufSize:
@@ -145,6 +161,7 @@ public sealed class FakeStLink : IUsbPipe
                 return;
             case StLink.SwimReadStatus:
                 if (StatusError is byte error) Reply(error, 0, 0, 0);
+                else if (noResponse) Reply(StLink.StatusNoResponse, 0, 0, 0);
                 else if (busyLeft > 0) { busyLeft--; Reply(StLink.StatusBusy, 0, 0, 0); }
                 else Reply(StLink.StatusOk, 0, 0, 0);
                 return;

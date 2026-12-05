@@ -30,7 +30,7 @@ public sealed class DebugModuleChecks
     public const byte Bk1Flag = 0x02;
     public const byte NoAccessBit = 0x40;
 
-    /// <summary>SWIM_CSR: SAFE_MASK and SWIM_DM, with PRI clear, so SWIM reads do not stall the CPU.</summary>
+    /// <summary>SWIM_CSR: SAFE_MASK and SWIM_DM, with PRI clear, so SWIM reads do not stall the CPU (HS added at high speed).</summary>
     public const byte CsrNonIntrusive = 0xA0;
 
     /// <summary>DM_ENFCTR with ENFCT0 (TIM4) and ENFCT7 (I2C) cleared: both frozen while stalled. UM0470 table 6.</summary>
@@ -97,7 +97,7 @@ public sealed class DebugModuleChecks
         // A reset with SWIM kept (SWIM_CSR.RST clear): the debug module's registers return to
         // their reset values and the CPU waits at the reset vector (UM0470 4.3.1), before the
         // kernel has read anything.
-        target.WriteByte(SwimTarget.SwimCsr, CsrNonIntrusive);
+        target.WriteSwimCsr(CsrNonIntrusive);
         target.Link.GenerateReset();
         target.Link.Sleep(20);
         log($"    After a reset: DM_CSR1 = ${target.ReadByte(DmCsr1):X2}, DM_CSR2 = ${target.ReadByte(DmCsr2):X2}.");
@@ -136,7 +136,7 @@ public sealed class DebugModuleChecks
     private bool CheckLiveReads()
     {
         target.WriteByte(DmCr1, 0x00);
-        target.WriteByte(SwimTarget.SwimCsr, CsrNonIntrusive);
+        target.WriteSwimCsr(CsrNonIntrusive);
         target.WriteByte(DmCsr2, 0x00);
         log("    The CPU runs. Waiting half a second for the kernel to settle into its idle WFI.");
         target.Link.Sleep(500);
