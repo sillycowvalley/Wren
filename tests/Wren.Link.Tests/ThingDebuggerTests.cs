@@ -40,6 +40,20 @@ public class ThingDebuggerTests
         return (thing, new ThingDebugger(link, Kernel));
     }
 
+    /// <summary>The same, through the simulated ST-LINK, which runs SWIM at high speed.</summary>
+    private static (OledThing Thing, ThingDebugger Debugger, FakeStLink Fake) ReadyOnStLink()
+    {
+        var thing = new OledThing();
+        var fake = new FakeStLink(thing.Mcu);
+        var link = new ThingLink(fake);
+        link.Link.Sleep = _ => { };
+        link.Target.Connect();
+        link.Programmer.InstallKernel(Kernel.Image);
+        link.Target.Connect();
+        Assert.True(link.Target.HighSpeed);
+        return (thing, new ThingDebugger(link, Kernel), fake);
+    }
+
     private static CompiledProgram Compile(string source)
     {
         var program = Compiler.Compile(source);
@@ -75,6 +89,49 @@ public class ThingDebuggerTests
     public void StartWithoutDebuggingUploadsAndRuns()
     {
         var (thing, d) = Ready();
+        d.Start(Compile(Source), debug: false);
+        Assert.False(thing.Mcu.Debug.SwimActive);
+        thing.Mcu.Run(0.1);
+        int vars = Kernel.Symbol("VARS");
+        Assert.Equal(11, (thing.Mcu.Read(vars + 2) << 8) | thing.Mcu.Read(vars + 3));   // b
+    }
+
+    [Fact]
+    public void StartsUnderTheDebuggerThroughAnStLinkAtHighSpeed()
+    {
+        // The debug start rewrites SWIM_CSR; dropping its HS bit left the chip at low speed and
+        // the ST-LINK at high, and the ST-LINK reported no response (seen on the bench).
+        var (thing, d, fake) = ReadyOnStLink();
+        var program = Compile(Source);
+        d.Breakpoints.Add(10);
+        d.Start(program, debug: true);
+        Assert.True(fake.HighSpeed);
+        UntilPaused(thing, d);
+        Assert.Equal(10, d.CurrentLine);
+        d.StepInto();
+        UntilPaused(thing, d);
+        Assert.Equal(11, d.CurrentLine);
+        d.Stop();
+        Assert.False(thing.Mcu.Debug.SwimActive);
+    }
+
+    [Fact]
+    public void StartsAgainThroughAnStLinkWhenTheThingHoldsTheProgram()
+    {
+        var (thing, d, _) = ReadyOnStLink();
+        var program = Compile(Source);
+        d.Start(program, debug: true, stopAtFirst: true);
+        UntilPaused(thing, d);
+        Assert.Equal(3, d.CurrentLine);
+        d.Start(program, debug: true, stopAtFirst: true);     // the second F5: nothing uploaded
+        UntilPaused(thing, d);
+        Assert.Equal(3, d.CurrentLine);
+    }
+
+    [Fact]
+    public void StartsWithoutDebuggingThroughAnStLink()
+    {
+        var (thing, d, _) = ReadyOnStLink();
         d.Start(Compile(Source), debug: false);
         Assert.False(thing.Mcu.Debug.SwimActive);
         thing.Mcu.Run(0.1);

@@ -183,6 +183,27 @@ public class LinkTests
     }
 
     [Fact]
+    public void ClearingHsAtHighSpeedLeavesTheTargetSilentAsARealOneDoes()
+    {
+        var (_, fake, link) = Connect();
+        Assert.True(fake.HighSpeed);
+        link.Target.WriteByte(SwimTarget.SwimCsr, 0xA0);   // HS cleared: the chip drops to low speed
+        var ex = Assert.Throws<LinkException>(() => link.Target.ReadByte(0x0000));
+        Assert.Contains("did not answer", ex.Message);
+    }
+
+    [Fact]
+    public void WriteSwimCsrKeepsHsAtHighSpeed()
+    {
+        var (thing, fake, link) = Connect();
+        link.Target.WriteSwimCsr(0xA0);
+        Assert.Equal(0xB0, link.Target.ReadByte(SwimTarget.SwimCsr) & 0xF0);
+        link.Target.WriteByte(0x0123, 0x5A);
+        Assert.Equal(0x5A, thing.Mcu.Read(0x0123));
+        Assert.True(fake.HighSpeed);
+    }
+
+    [Fact]
     public void CommandPacketsAreSixteenBytesAndLongWritesFollowThem()
     {
         var (thing, _, link) = Connect();

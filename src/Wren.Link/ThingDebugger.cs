@@ -26,7 +26,7 @@ public sealed class ThingDebugger : IDisposable
     private const byte Stall = 0x08, BreakFlags = 0x06;
     private const byte DataReadOnEither = 0x24, InstructionFetchOnEither = 0x28;
     private const int CpuPc = 0x7F01;
-    private const byte CsrDebug = 0xA0;            // SAFE_MASK, SWIM_DM; PRI clear so reads do not stall the CPU
+    private const byte CsrDebug = 0xA0;            // SAFE_MASK, SWIM_DM; PRI clear so reads do not stall the CPU (HS added at high speed)
 
     private enum StepKind { None, Into, Over, Out }
 
@@ -159,7 +159,7 @@ public sealed class ThingDebugger : IDisposable
         }
         // A reset with SWIM kept: the debug module's registers return to their reset values
         // and the CPU waits at the reset vector (UM0470 4.3.1).
-        link.Target.WriteByte(SwimTarget.SwimCsr, CsrDebug);
+        link.Target.WriteSwimCsr(CsrDebug);          // HS kept: an ST-LINK stays at high speed
         link.Link.GenerateReset();
         link.Link.Sleep(20);
         link.Target.WriteByte(DmEnfctr, 0xFE);         // TIM4 frozen while stalled: MILLIS and EVERY pause too

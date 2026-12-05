@@ -38,7 +38,7 @@ A Thing's flash is rated for only ~100 writes, so firmware reaches it last:
 | **Wren** | The Avalonia app (Windows, Mac, Linux). | Runs and debugs Wren BASIC on the emulated Thing. |
 | **Wren.Asm** | An STM8 assembler, ST's syntax (PM0044). | Done. Every instruction form checked against sdasstm8. |
 | **Wren.Emu** | An STM8 emulator, the SSD1315 model and the OLED Thing and LED Thing boards. | Done for the Thing's needs. CPU checked against ucsim. |
-| **Wren.Link** | SWIM through an ST-LINK V2 (USB) or a Pico (serial), replacing STVP. | With Wren's PicoLink sketch on a Pico it installs both kernels, uploads and debugs programs, and writes Digicool's firmware back, on real OLED Things and LED Things. Through an ST-LINK V2 it connects and reads an OLED Thing; the rest is not yet tried. See [PicoLink.md](PicoLink.md). |
+| **Wren.Link** | SWIM through an ST-LINK V2 (USB) or a Pico (serial), replacing STVP. | With Wren's PicoLink sketch on a Pico it installs both kernels, uploads and debugs programs, and writes Digicool's firmware back, on real OLED Things and LED Things. Through an ST-LINK V2 it connects to an OLED Thing and uploads programs; running and debugging through it await a bench test. See [PicoLink.md](PicoLink.md). |
 | **Wren.Script** | The Wren BASIC compiler, the FAT planner and the debugging session. | Done. Tested against the kernel on the emulator. |
 
 Each library has its own test project (`Wren.Asm.Tests` and so on) and stays UI-free.
@@ -125,8 +125,14 @@ The detailed design, for approval, is in [Design.md](Design.md).
 1. **ST-LINK beyond Connect.** Through ST's own ST-LINK driver (STSW-LINK009), with no
    Zadig, an ST-LINK V2 (firmware JTAG 37, SWIM 7) connects to an OLED Thing powered
    from its 3.3 V pin: it reads the target voltage, enters SWIM, and reads the board,
-   kernel and program. Installing a kernel, uploading, debugging and writing Digicool's
-   firmware back through it are not yet tried. A USB failure names the command, its
+   kernel and program, and uploads a program that then runs. The ST-LINK runs SWIM at
+   high speed, so every write to SWIM_CSR keeps its HS bit (`SwimTarget.WriteSwimCsr`):
+   clearing it leaves the chip at low speed and the ST-LINK reports no response. An
+   error from READSTATUS fails only once it has repeated four times, 10 ms apart, as
+   stm8flash waits; an SRST that resets SWIM too (SWIM_CSR.RST, as Run does) may go
+   unacknowledged, and Run carries on. Running (Ctrl+F5) and debugging (F5) through it
+   await a bench test; installing a kernel and writing Digicool's firmware
+   back through it are not yet tried. A USB failure names the command, its
    bytes, the pipe and the Windows error, in the Firmware window's log and the
    diagnostic log. Mac and Linux need libusb, which is not written yet. The Pico
    programmer works anywhere.

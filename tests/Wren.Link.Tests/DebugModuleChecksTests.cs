@@ -13,11 +13,13 @@ public class DebugModuleChecksTests
     private static readonly Lazy<Kernel> SharedKernel = new(() =>
         Kernel.Assemble(Path.Combine(AppContext.BaseDirectory, "firmware")));
 
-    [Fact]
-    public void RunToTheEndWithoutWritingFlashOrEeprom()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void RunToTheEndWithoutWritingFlashOrEeprom(bool stLink)
     {
         var thing = new OledThing();
-        var link = new ThingLink(new PicoLink(new FakePico(thing.Mcu)), "COM9");
+        var link = stLink ? new ThingLink(new FakeStLink(thing.Mcu)) : new ThingLink(new PicoLink(new FakePico(thing.Mcu)), "COM9");
         link.Link.Sleep = _ => { };
         link.Target.Connect();
         link.Programmer.InstallKernel(SharedKernel.Value.Image);
@@ -31,6 +33,7 @@ public class DebugModuleChecksTests
         Assert.Equal(flash, thing.Mcu.FlashWrites);
         Assert.Equal(eeprom, thing.Mcu.EepromWrites);
         Assert.Contains(lines, l => l.StartsWith("Done."));
+        Assert.DoesNotContain(lines, l => l.Contains("The programmer failed"));
         Assert.False(found.ReadBreakpointOnFlash); // no debug module to stop the CPU
         Assert.NotNull(found.LiveReadsWhileIdle);
         Assert.NotNull(found.StallStopsTheCpu);

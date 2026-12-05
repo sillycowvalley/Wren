@@ -1,3 +1,5 @@
+using Wren.Script;
+
 namespace Wren.Link;
 
 /// <summary>Where a block write goes: program flash, data EEPROM.</summary>
@@ -34,6 +36,14 @@ public sealed class SwimTarget
     public ITargetLink Link { get; }
 
     /// <summary>
+    /// SWIM runs at high speed: Connect set SWIM_CSR's HS bit and switched the programmer over.
+    /// Every later write to SWIM_CSR must keep HS (<see cref="WriteSwimCsr"/>): clearing it
+    /// drops the chip to low speed while the programmer stays high, and the chip answers
+    /// nothing more (an ST-LINK reports no response).
+    /// </summary>
+    public bool HighSpeed { get; private set; }
+
+    /// <summary>
     /// Enters SWIM: NRST held low, the entry sequence, SWIM_CSR set (interrupts masked, all of
     /// memory reachable, SWIM first, CPU stalled), NRST released, a communication reset so
     /// SWIM runs on the trimmed clock, then high-speed SWIM if
@@ -42,7 +52,10 @@ public sealed class SwimTarget
     public void Connect()
     {
         WaitedForAccess = 0;
+        bool wasHigh = HighSpeed;
+        HighSpeed = false;
         Link.EnterSwimMode();
+        if (wasHigh) Link.SetHighSpeed(false); // connecting again without leaving SWIM: the entry sequence is low speed
         Link.AssertReset();
         Link.EnterSequence();
         WriteByte(SwimCsr, 0xA1);
@@ -72,16 +85,34 @@ public sealed class SwimTarget
         {
             WriteByte(SwimCsr, (byte)(csr | 0x10)); // HS
             Link.SetHighSpeed(true);
+            HighSpeed = true;
         }
     }
+
+    /// <summary>Writes SWIM_CSR with its HS bit kept as Connect left it.</summary>
+    public void WriteSwimCsr(byte value) =>
+        WriteByte(SwimCsr, (byte)(HighSpeed ? value | CsrHs : value & ~CsrHs));
+
+    private const byte CsrHs = 0x10;
 
     /// <summary>Resets the target through SWIM and leaves SWIM, so the firmware runs.</summary>
     public void Run()
     {
         ReleaseDebugModule();
         WriteByte(SwimCsr, (byte)(ReadByte(SwimCsr) | 0x04)); // RST
-        Link.GenerateReset();
+        try
+        {
+            Link.GenerateReset();
+        }
+        catch (LinkException ex) when (Link is StLink && ex.Message.StartsWith("SWIM:", StringComparison.Ordinal))
+        {
+            // With RST set the SRST resets SWIM with the rest of the chip, so its
+            // acknowledgement can be lost: an ST-LINK then reports no response, though the
+            // chip has reset and runs. A USB failure is not this, and still fails.
+            DiagnosticLog.Write($"Run: SRST not acknowledged ({ex.Message}); the chip resets with SWIM, so this is expected");
+        }
         Link.LeaveSwimMode();
+        HighSpeed = false;
     }
 
     /// <summary>
