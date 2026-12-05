@@ -15,7 +15,9 @@
   Facts: the OLED Thing's J2 header and VCC from docs/OledThing.md (the LED Thing's header,
   with VDD, from docs/LedThing.md); the
   ST-LINK's pins are named as printed on the common ST-LINK V2 dongle's label, and on ST's
-  own ST-LINK/V2 SWIM connector (UM1075).
+  own ST-LINK/V2 SWIM connector (UM1075); the driver from src/Wren.Link/WinUsbPipe.cs (Wren
+  opens the ST-LINK through WinUSB, which ST's STSW-LINK009 driver gives it; Windows has none
+  of its own for an ST-LINK V2).
 -->
 <html lang="en">
 <head>
@@ -150,7 +152,7 @@
     <div class="card note">
       <h2>In Wren</h2>
       <ol>
-        <li>Plug the ST-LINK in. Wren uses it through Windows' own driver (WinUSB).</li>
+        <li>Install ST's ST-LINK driver (<b>STSW-LINK009</b>, free from st.com; STVP and STM32CubeProgrammer install it too), then plug the ST-LINK in.</li>
         <li><b>Tools → Firmware…</b> sets the Thing up: Install kernel once.</li>
         <li>Then <b>Debug → Target → Thing on the programmer</b>: F5, Ctrl+F5 and the stepping keys work on the Thing.</li>
       </ol>
