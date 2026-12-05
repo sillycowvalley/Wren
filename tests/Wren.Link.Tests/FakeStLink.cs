@@ -30,11 +30,29 @@ public sealed class FakeStLink : IUsbPipe
 
     public List<string> Log { get; } = new();
 
+    /// <summary>A clone that stalls GET_TARGET_VOLTAGE in every mode, not just DFU.</summary>
+    public bool VoltageStalls { get; set; }
+
+    /// <summary>When set, the command with this first byte stalls its reply.</summary>
+    public byte? StallOn { get; set; }
+
+    /// <summary>
+    /// The IN pipe is stalled, as a real ST-LINK leaves it after a command it will not
+    /// answer: every transfer fails until the pipes are reset.
+    /// </summary>
+    public bool Stalled { get; private set; }
+
+    public int Resets { get; private set; }
+    public bool Disposed { get; private set; }
+
+    private const string StallMessage = "A device attached to the system is not functioning. (Win32 error 31)";
+
     private int busyLeft;
     private bool resetHeld;
 
     public void Write(ReadOnlySpan<byte> data)
     {
+        if (Stalled) throw new LinkException($"writing {data.Length} bytes to pipe 02: {StallMessage}");
         if (pendingBytes > 0)
         {
             // The rest of a WRITEMEM's data, after its command packet.
@@ -51,11 +69,19 @@ public sealed class FakeStLink : IUsbPipe
 
     public void Read(Span<byte> buffer)
     {
+        if (Stalled) throw new LinkException($"reading {buffer.Length} bytes from pipe 81: {StallMessage}");
         if (replies.Count < buffer.Length) throw new InvalidOperationException($"Read {buffer.Length} bytes, but only {replies.Count} are waiting");
         for (int i = 0; i < buffer.Length; i++) buffer[i] = replies.Dequeue();
     }
 
-    public void Dispose() { }
+    public void Reset()
+    {
+        Resets++;
+        Stalled = false;
+        replies.Clear();
+    }
+
+    public void Dispose() => Disposed = true;
 
     private void Reply(params byte[] bytes)
     {
@@ -64,6 +90,11 @@ public sealed class FakeStLink : IUsbPipe
 
     private void Command(byte[] c)
     {
+        if (c[0] == StallOn)
+        {
+            Stalled = true;
+            return;
+        }
         switch (c[0])
         {
             case StLink.GetVersion:
@@ -73,6 +104,11 @@ public sealed class FakeStLink : IUsbPipe
                 return;
             }
             case StLink.GetVdd: // 3.3 V: 2 x 1.2 V x 1375 / 1000
+                if (Mode == StLink.ModeDfu || VoltageStalls)
+                {
+                    Stalled = true; // a real ST-LINK in DFU mode stalls this reply
+                    return;
+                }
                 Reply(BitConverter.GetBytes(1000u).Concat(BitConverter.GetBytes(1375u)).ToArray());
                 return;
             case StLink.GetCurrentMode:

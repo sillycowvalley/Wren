@@ -1,3 +1,5 @@
+using Wren.Script;
+
 namespace Wren.Link;
 
 /// <summary>The two bulk endpoints of an ST-LINK: commands and data out, replies in.</summary>
@@ -8,6 +10,9 @@ public interface IUsbPipe : IDisposable
 
     /// <summary>Reads exactly buffer.Length bytes from the IN endpoint.</summary>
     void Read(Span<byte> buffer);
+
+    /// <summary>Clears a stall on both endpoints and drops anything left waiting in them.</summary>
+    void Reset();
 }
 
 /// <summary>A failure talking to the ST-LINK or, through it, to the target.</summary>
@@ -46,6 +51,12 @@ public sealed class StLink : ITargetLink
 
     private readonly IUsbPipe pipe;
 
+    /// <summary>The command packet being carried out, for a failure's report.</summary>
+    private byte[] current = Array.Empty<byte>();
+
+    /// <summary>The last few command packets, for the diagnostic log when one fails.</summary>
+    private readonly Queue<byte[]> recent = new();
+
     public StLink(IUsbPipe pipe) => this.pipe = pipe;
 
     /// <summary>How long a SWIM command may stay busy before it is a failure.</summary>
@@ -66,16 +77,65 @@ public sealed class StLink : ITargetLink
     {
         var packet = new byte[16];
         Array.Copy(bytes, packet, Math.Min(16, bytes.Length));
-        pipe.Write(packet);
-        if (bytes.Length > 16) pipe.Write(bytes.AsSpan(16));
+        current = packet;
+        recent.Enqueue(packet);
+        if (recent.Count > 8) recent.Dequeue();
+        Transfer(() =>
+        {
+            pipe.Write(packet);
+            if (bytes.Length > 16) pipe.Write(bytes.AsSpan(16));
+        });
     }
 
     public byte[] Receive(int length)
     {
         var buffer = new byte[length];
-        pipe.Read(buffer);
+        Transfer(() => pipe.Read(buffer));
         return buffer;
     }
+
+    /// <summary>A USB transfer; a failure names the command it was part of and goes to the diagnostic log.</summary>
+    private void Transfer(Action transfer)
+    {
+        try
+        {
+            transfer();
+        }
+        catch (LinkException ex)
+        {
+            string message = $"ST-LINK command {Describe(current)} failed, {ex.Message}";
+            DiagnosticLog.Write($"{message}\nCommands before it, oldest first:\n" +
+                string.Join("\n", recent.Select(Describe)));
+            throw new LinkException(message, ex);
+        }
+    }
+
+    /// <summary>A command packet by name and bytes, e.g. "GET_CURRENT_MODE (F5 00 00 ...)".</summary>
+    public static string Describe(byte[] packet)
+    {
+        if (packet.Length == 0) return "(none)";
+        int last = Array.FindLastIndex(packet, b => b != 0);
+        string bytes = string.Join(" ", packet.Take(Math.Max(2, last + 1)).Select(b => b.ToString("X2")));
+        return $"{Name(packet)} ({bytes})";
+    }
+
+    private static string Name(byte[] p) => p[0] switch
+    {
+        GetVersion => "GET_VERSION",
+        GetCurrentMode => "GET_CURRENT_MODE",
+        GetVdd => "GET_TARGET_VOLTAGE",
+        Debug when p[1] == DebugExit => "DEBUG_EXIT",
+        Dfu when p[1] == DfuExit => "DFU_EXIT",
+        Swim => "SWIM_" + (p[1] switch
+        {
+            SwimEnter => "ENTER", SwimExit => "EXIT", SwimReadCap => "READ_CAP", SwimSpeed => "SPEED",
+            SwimEnterSeq => "ENTER_SEQ", SwimGenRst => "GEN_RST", SwimReset => "RESET",
+            SwimAssertReset => "ASSERT_RESET", SwimDeassertReset => "DEASSERT_RESET",
+            SwimReadStatus => "READSTATUS", SwimWriteMem => "WRITEMEM", SwimReadMem => "READMEM",
+            SwimReadBuf => "READBUF", SwimReadBufSize => "READBUFSIZE", _ => p[1].ToString("X2"),
+        }),
+        _ => "unknown",
+    };
 
     /// <summary>A SWIM command, then status polls until it is done.</summary>
     public void SwimCommand(params byte[] bytes)
@@ -123,12 +183,33 @@ public sealed class StLink : ITargetLink
         return Receive(2)[0];
     }
 
-    /// <summary>Target voltage in volts, or null when this ST-LINK cannot measure it (many clones).</summary>
+    /// <summary>
+    /// Leaves DFU mode, the mode an ST-LINK starts in when plugged in. The target voltage can
+    /// only be asked for out of it: an ST-LINK in DFU mode stalls the reply.
+    /// </summary>
+    public void LeaveDfuMode()
+    {
+        if (ReadMode() == ModeDfu) Command(Dfu, DfuExit);
+    }
+
+    /// <summary>
+    /// Target voltage in volts, or null when this ST-LINK cannot measure it (many clones), is
+    /// still in DFU mode, or failed to answer: a failure is cleared so the connection carries on.
+    /// </summary>
     public double? ReadTargetVoltage(StLinkVersion version)
     {
-        if (version.Jtag < 13) return null;
-        Command(GetVdd);
-        byte[] b = Receive(8);
+        if (version.Jtag < 13 || ReadMode() == ModeDfu) return null;
+        byte[] b;
+        try
+        {
+            Command(GetVdd);
+            b = Receive(8);
+        }
+        catch (LinkException)
+        {
+            pipe.Reset();
+            return null;
+        }
         uint reference = BitConverter.ToUInt32(b, 0), target = BitConverter.ToUInt32(b, 4);
         return reference == 0 ? null : 2.0 * target * 1.2 / reference;
     }
@@ -190,7 +271,7 @@ public sealed class StLink : ITargetLink
             SwimCommand(Swim, SwimReadMem, (byte)(size >> 8), (byte)size,
                 (byte)(a >> 24), (byte)(a >> 16), (byte)(a >> 8), (byte)a);
             Command(Swim, SwimReadBuf);
-            pipe.Read(result.AsSpan(done, size));
+            Transfer(() => pipe.Read(result.AsSpan(done, size)));
             done += size;
         }
         return result;

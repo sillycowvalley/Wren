@@ -224,4 +224,50 @@ public class LinkTests
         var (_, _, link) = Connect();
         Assert.Equal(FlashContents.Empty, link.Programmer.ReadStatus(Kernel.Image).Flash);
     }
+
+    [Fact]
+    public void AFreshlyPluggedStLinkLeavesDfuBeforeTheVoltageIsAskedFor()
+    {
+        var thing = new OledThing();
+        var fake = new FakeStLink(thing.Mcu);
+        Assert.Equal(StLink.ModeDfu, fake.Mode);
+        var link = new ThingLink(fake);
+        Assert.False(fake.Stalled);
+        Assert.Contains("Target voltage: 3.30 V", link.About);
+        link.Link.Sleep = _ => { };
+        link.Target.Connect();
+        Assert.True(fake.Connected);
+    }
+
+    [Fact]
+    public void AnStLinkThatStallsTheVoltageIsClearedAndStillConnects()
+    {
+        var thing = new OledThing();
+        var fake = new FakeStLink(thing.Mcu) { VoltageStalls = true };
+        var link = new ThingLink(fake);
+        Assert.Equal(1, fake.Resets);
+        Assert.Contains(link.About, line => line.StartsWith("Target voltage: not measured"));
+        link.Link.Sleep = _ => { };
+        link.Target.Connect();
+        Assert.True(fake.Connected);
+    }
+
+    [Fact]
+    public void AFailedTransferNamesTheCommandItsBytesThePipeAndTheError()
+    {
+        var thing = new OledThing();
+        var fake = new FakeStLink(thing.Mcu) { StallOn = StLink.GetCurrentMode };
+        var ex = Assert.Throws<LinkException>(() => ThingLink.OpenUsb(fake));
+        Assert.Equal("ST-LINK command GET_CURRENT_MODE (F5 00) failed, reading 2 bytes from pipe 81: " +
+            "A device attached to the system is not functioning. (Win32 error 31)", ex.Message);
+        Assert.True(fake.Disposed); // closed again, so the next Connect can open it
+    }
+
+    [Fact]
+    public void CommandsAreDescribedByNameAndBytes()
+    {
+        Assert.Equal("SWIM_READMEM (F4 0B 00 01 00 00 7F 80)",
+            StLink.Describe(new byte[] { 0xF4, 0x0B, 0x00, 0x01, 0x00, 0x00, 0x7F, 0x80, 0, 0, 0, 0, 0, 0, 0, 0 }));
+        Assert.Equal("GET_VERSION (F1 00)", StLink.Describe(new byte[16] { 0xF1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0 }));
+    }
 }

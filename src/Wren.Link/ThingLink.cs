@@ -17,12 +17,13 @@ public sealed class ThingLink : IDisposable
     {
         var stLink = new StLink(pipe);
         Version = stLink.ReadVersion();
+        stLink.LeaveDfuMode();
         double? volts = stLink.ReadTargetVoltage(Version);
         Link = stLink;
         About = new[]
         {
             Version.ToString(),
-            volts is double v ? $"Target voltage: {v:F2} V" : "Target voltage: this ST-LINK cannot measure it",
+            volts is double v ? $"Target voltage: {v:F2} V" : "Target voltage: not measured (many clone ST-LINKs cannot)",
         };
         Target = new SwimTarget(Link);
         Programmer = new ThingProgrammer(Target);
@@ -93,7 +94,7 @@ public sealed class ThingLink : IDisposable
         {
             case UsbDeviceInfo usb:
                 if (!OperatingSystem.IsWindows()) throw new LinkException("ST-LINKs work on Windows only for now.");
-                return new ThingLink(WinUsbPipe.Open(usb));
+                return OpenUsb(WinUsbPipe.Open(usb));
             case SerialProgrammerInfo serial:
             {
                 lock (Held)
@@ -116,6 +117,20 @@ public sealed class ThingLink : IDisposable
             }
             default:
                 throw new ArgumentException("Unknown programmer", nameof(programmer));
+        }
+    }
+
+    /// <summary>Through an ST-LINK on a pipe just opened; the pipe is closed again if that fails, so a retry can open it.</summary>
+    public static ThingLink OpenUsb(IUsbPipe pipe)
+    {
+        try
+        {
+            return new ThingLink(pipe);
+        }
+        catch
+        {
+            pipe.Dispose();
+            throw;
         }
     }
 

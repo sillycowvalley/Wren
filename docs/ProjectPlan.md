@@ -123,8 +123,13 @@ The detailed design, for approval, is in [Design.md](Design.md).
 ## Open questions
 
 1. **The USB driver (first).** Wren.Link opens the ST-LINK through WinUSB, which ST's
-   own ST-LINK driver (STSW-LINK009) uses, so it should work beside STVP without Zadig.
-   To check, with the ST-LINK plugged in and nothing else using it:
+   own ST-LINK driver (STSW-LINK009) uses, so it works beside STVP without Zadig: the
+   first bench run found and opened an ST-LINK V2 (PID 3748), then its first command
+   failed, because Wren asked for the target voltage while the ST-LINK was still in DFU
+   mode, which stalls that reply. Wren now leaves DFU mode first, clears stalled pipes on
+   open, and names the command, its bytes, the pipe and the Windows error in every USB
+   failure (also in the diagnostic log). Still to confirm on the bench, with the ST-LINK
+   plugged in and nothing else using it:
    1. In Visual Studio, run **Wren** and choose **Tools → Firmware…**.
    2. The log should list the ST-LINK. If it says "No ST-LINK found", open Device
       Manager and note where the ST-LINK appears and what driver it shows.
