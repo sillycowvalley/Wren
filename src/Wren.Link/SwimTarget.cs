@@ -1,3 +1,5 @@
+using Wren.Script;
+
 namespace Wren.Link;
 
 /// <summary>Where a block write goes: program flash, data EEPROM.</summary>
@@ -98,7 +100,17 @@ public sealed class SwimTarget
     {
         ReleaseDebugModule();
         WriteByte(SwimCsr, (byte)(ReadByte(SwimCsr) | 0x04)); // RST
-        Link.GenerateReset();
+        try
+        {
+            Link.GenerateReset();
+        }
+        catch (LinkException ex) when (Link is StLink && ex.Message.StartsWith("SWIM:", StringComparison.Ordinal))
+        {
+            // With RST set the SRST resets SWIM with the rest of the chip, so its
+            // acknowledgement can be lost: an ST-LINK then reports no response, though the
+            // chip has reset and runs. A USB failure is not this, and still fails.
+            DiagnosticLog.Write($"Run: SRST not acknowledged ({ex.Message}); the chip resets with SWIM, so this is expected");
+        }
         Link.LeaveSwimMode();
         HighSpeed = false;
     }

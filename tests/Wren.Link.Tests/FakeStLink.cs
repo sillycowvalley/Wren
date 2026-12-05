@@ -50,6 +50,14 @@ public sealed class FakeStLink : IUsbPipe
     private int busyLeft;
     private bool resetHeld;
     private bool noResponse;
+    private int noResponseLeft;
+
+    /// <summary>
+    /// After an SRST that keeps SWIM, READSTATUS answers no response this many times before
+    /// OK, while the chip resets. After one with SWIM_CSR.RST set, SWIM resets with the chip
+    /// and the SRST is never acknowledged. Both as a real ST-LINK V2 shows them.
+    /// </summary>
+    public int ResetNoResponsePolls { get; set; } = 2;
 
     public void Write(ReadOnlySpan<byte> data)
     {
@@ -129,7 +137,7 @@ public sealed class FakeStLink : IUsbPipe
     private void Swim(byte[] c)
     {
         Log.Add($"SWIM {c[1]:X2}");
-        if (c[1] != StLink.SwimReadStatus && c[1] != StLink.SwimReadBuf) noResponse = false;
+        if (c[1] != StLink.SwimReadStatus && c[1] != StLink.SwimReadBuf) { noResponse = false; noResponseLeft = 0; }
         if ((c[1] is StLink.SwimWriteMem or StLink.SwimReadMem or StLink.SwimGenRst) && Connected
             && HighSpeed != ((swimCsr & 0x10) != 0))
         {
@@ -162,6 +170,7 @@ public sealed class FakeStLink : IUsbPipe
             case StLink.SwimReadStatus:
                 if (StatusError is byte error) Reply(error, 0, 0, 0);
                 else if (noResponse) Reply(StLink.StatusNoResponse, 0, 0, 0);
+                else if (noResponseLeft > 0) { noResponseLeft--; Reply(StLink.StatusNoResponse, 0, 0, 0); }
                 else if (busyLeft > 0) { busyLeft--; Reply(StLink.StatusBusy, 0, 0, 0); }
                 else Reply(StLink.StatusOk, 0, 0, 0);
                 return;
@@ -184,8 +193,13 @@ public sealed class FakeStLink : IUsbPipe
             case StLink.SwimGenRst:
                 if ((swimCsr & 0x20) != 0)                                  // SWIM_DM: SRST resets the chip
                 {
-                    if ((swimCsr & 0x04) != 0) { swimCsr = 0; Device.Debug.SwimActive = false; }   // RST: SWIM leaves too
+                    bool swimLeaves = (swimCsr & 0x04) != 0;
+                    if (swimLeaves) { swimCsr = 0; Device.Debug.SwimActive = false; }   // RST: SWIM leaves too
                     Device.Reset();
+                    busyLeft = BusyPolls;
+                    if (swimLeaves) noResponse = true;                      // never acknowledged
+                    else noResponseLeft = ResetNoResponsePolls;            // acknowledged once the chip is up
+                    return;
                 }
                 break;
             case StLink.SwimWriteMem:

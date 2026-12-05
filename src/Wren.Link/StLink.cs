@@ -144,28 +144,47 @@ public sealed class StLink : ITargetLink
         WaitForSwim();
     }
 
+    /// <summary>
+    /// Polls READSTATUS until the command is done. An error status is not final at once: a
+    /// real ST-LINK can report one for a moment (no response while the chip resets after an
+    /// SRST, say), so it fails only once the same error has come back
+    /// <see cref="ErrorPolls"/> times in a row, 10 ms apart, as stm8flash waits.
+    /// </summary>
     private void WaitForSwim()
     {
         var started = DateTime.UtcNow;
+        byte error = StatusOk;
+        int repeats = 0;
         while (true)
         {
             Command(Swim, SwimReadStatus);
             byte[] status = Receive(4);
             if (status[0] == StatusOk) return;
-            if (status[0] != StatusBusy)
+            if (status[0] == StatusBusy)
             {
-                string what = status[0] switch
+                repeats = 0;
+                if (DateTime.UtcNow - started > BusyTimeout) throw new LinkException("SWIM: the target stayed busy");
+                Sleep(1);
+                continue;
+            }
+            repeats = status[0] == error ? repeats + 1 : 1;
+            error = status[0];
+            if (repeats >= ErrorPolls)
+            {
+                string what = error switch
                 {
                     StatusNoResponse => "the target did not answer (is it powered, and is SWIM wired to PD1?)",
                     StatusBadState => "the ST-LINK is in the wrong state",
-                    _ => $"error {status[0]:X2}",
+                    _ => $"error {error:X2}",
                 };
                 throw new LinkException($"SWIM: {what}");
             }
-            if (DateTime.UtcNow - started > BusyTimeout) throw new LinkException("SWIM: the target stayed busy");
-            Sleep(1);
+            Sleep(10);
         }
     }
+
+    /// <summary>How many times in a row READSTATUS must give the same error before it is a failure.</summary>
+    public const int ErrorPolls = 4;
 
     // ---- ST-LINK ----
 
