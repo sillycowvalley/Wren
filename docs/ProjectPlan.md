@@ -130,9 +130,14 @@ The detailed design, for approval, is in [Design.md](Design.md).
    clearing it leaves the chip at low speed and the ST-LINK reports no response. An
    error from READSTATUS fails only once it has repeated four times, 10 ms apart, as
    stm8flash waits; an SRST that resets SWIM too (SWIM_CSR.RST, as Run does) may go
-   unacknowledged, and Run carries on. Running (Ctrl+F5) and debugging (F5) through it
-   await a bench test; installing a kernel and writing Digicool's firmware
-   back through it are not yet tried. A USB failure names the command, its
+   unacknowledged, and Run carries on. The debugger's start resets with SWIM kept
+   (`SwimTarget.ResetKeepingSwim`): an unacknowledged SRST is logged, the chip gets five
+   reads of SWIM_CSR to answer, and one that answers only at low speed has HS set again;
+   on the bench F5 had failed with "the target did not answer" while Ctrl+F5 ran. Which of
+   those the maintainer's ST-LINK needs, the diagnostic log's `Reset:` lines say: to be read
+   from a bench run. Installing a kernel, uploading and Ctrl+F5 work through it; F5 with
+   this change awaits a bench test, and writing Digicool's firmware back through it is not
+   yet tried. A USB failure names the command, its
    bytes, the pipe and the Windows error, in the Firmware window's log and the
    diagnostic log. Mac and Linux need libusb, which is not written yet. The Pico
    programmer works anywhere.

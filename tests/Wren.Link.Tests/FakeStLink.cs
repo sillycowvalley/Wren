@@ -59,6 +59,14 @@ public sealed class FakeStLink : IUsbPipe
     /// </summary>
     public int ResetNoResponsePolls { get; set; } = 2;
 
+    /// <summary>An SRST that keeps SWIM also clears SWIM_CSR's HS bit: the chip comes back at low speed.</summary>
+    public bool ResetDropsHighSpeed { get; set; }
+
+    /// <summary>After an SRST that keeps SWIM, the chip never answers again (a dead Thing).</summary>
+    public bool SilentAfterReset { get; set; }
+
+    private bool silent;
+
     public void Write(ReadOnlySpan<byte> data)
     {
         if (Stalled) throw new LinkException($"writing {data.Length} bytes to pipe 02: {StallMessage}");
@@ -137,7 +145,7 @@ public sealed class FakeStLink : IUsbPipe
     private void Swim(byte[] c)
     {
         Log.Add($"SWIM {c[1]:X2}");
-        if (c[1] != StLink.SwimReadStatus && c[1] != StLink.SwimReadBuf) { noResponse = false; noResponseLeft = 0; }
+        if (c[1] != StLink.SwimReadStatus && c[1] != StLink.SwimReadBuf) { noResponse = silent; noResponseLeft = 0; }
         if ((c[1] is StLink.SwimWriteMem or StLink.SwimReadMem or StLink.SwimGenRst) && Connected
             && HighSpeed != ((swimCsr & 0x10) != 0))
         {
@@ -195,6 +203,8 @@ public sealed class FakeStLink : IUsbPipe
                 {
                     bool swimLeaves = (swimCsr & 0x04) != 0;
                     if (swimLeaves) { swimCsr = 0; Device.Debug.SwimActive = false; }   // RST: SWIM leaves too
+                    else if (ResetDropsHighSpeed) swimCsr &= 0xEF;
+                    if (!swimLeaves && SilentAfterReset) silent = true;
                     Device.Reset();
                     busyLeft = BusyPolls;
                     if (swimLeaves) noResponse = true;                      // never acknowledged

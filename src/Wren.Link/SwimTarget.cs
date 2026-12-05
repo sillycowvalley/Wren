@@ -95,6 +95,72 @@ public sealed class SwimTarget
 
     private const byte CsrHs = 0x10;
 
+    /// <summary>How many times a read of SWIM_CSR is tried after a reset before the chip counts as silent.</summary>
+    public const int ResetAnswerTries = 5;
+
+    /// <summary>
+    /// Resets the chip with SWIM kept (SWIM_CSR.RST clear): SWIM_CSR is written as csr asks
+    /// (HS kept), then an SRST, then the chip must answer again before this returns.
+    /// <list type="bullet">
+    /// <item>An ST-LINK can report no response to the SRST itself while the chip resets,
+    /// for longer than its status polls wait: that is logged, not a failure.</item>
+    /// <item>The chip is then given <see cref="ResetAnswerTries"/> reads of SWIM_CSR to answer.</item>
+    /// <item>If it still does not answer at high speed, the reset may have left it at low
+    /// speed: the programmer drops to low speed, sets HS on the chip again and goes back up.</item>
+    /// </list>
+    /// A chip that answers none of these fails with the last SWIM error; a USB failure always
+    /// fails at once. Through a Pico (low speed, its SRST always acknowledged) the first read answers.
+    /// </summary>
+    public void ResetKeepingSwim(byte csr)
+    {
+        WriteSwimCsr(csr);
+        try
+        {
+            Link.GenerateReset();
+        }
+        catch (LinkException ex) when (Link is StLink && IsSwimError(ex))
+        {
+            DiagnosticLog.Write($"Reset: SRST not acknowledged ({ex.Message}); waiting for the chip to answer");
+        }
+        Link.Sleep(20);
+        LinkException? last = null;
+        for (int i = 0; i < ResetAnswerTries; i++)
+        {
+            try
+            {
+                ReadByte(SwimCsr);
+                if (i > 0) DiagnosticLog.Write($"Reset: the chip answered after {i + 1} tries");
+                return;
+            }
+            catch (LinkException ex) when (IsSwimError(ex))
+            {
+                last = ex;
+                Link.Sleep(10);
+            }
+        }
+        if (HighSpeed)
+        {
+            Link.SetHighSpeed(false);
+            try
+            {
+                ReadByte(SwimCsr);
+                WriteByte(SwimCsr, (byte)(csr | CsrHs));
+                Link.SetHighSpeed(true);
+                DiagnosticLog.Write("Reset: the chip came back at low speed; high speed set again");
+                return;
+            }
+            catch (LinkException ex) when (IsSwimError(ex))
+            {
+                last = ex;
+            }
+        }
+        DiagnosticLog.Write($"Reset: the chip did not answer after the SRST ({last!.Message})");
+        throw last;
+    }
+
+    /// <summary>A failure SWIM reported (no response, a bad state), as against one on USB.</summary>
+    private static bool IsSwimError(LinkException ex) => ex.Message.StartsWith("SWIM:", StringComparison.Ordinal);
+
     /// <summary>Resets the target through SWIM and leaves SWIM, so the firmware runs.</summary>
     public void Run()
     {

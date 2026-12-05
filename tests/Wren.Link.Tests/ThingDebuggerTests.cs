@@ -115,6 +115,32 @@ public class ThingDebuggerTests
         Assert.False(thing.Mcu.Debug.SwimActive);
     }
 
+    [Theory]
+    [InlineData(StLink.ErrorPolls + 2, false)]   // the SRST answered no response for longer than its polls wait
+    [InlineData(2, true)]                         // the SRST left the chip at low speed
+    public void StartsUnderTheDebuggerThroughAnStLinkWhoseResetIsSlowOrDropsHighSpeed(int noResponsePolls, bool dropsHighSpeed)
+    {
+        var (thing, d, fake) = ReadyOnStLink();
+        fake.ResetNoResponsePolls = noResponsePolls;
+        fake.ResetDropsHighSpeed = dropsHighSpeed;
+        d.Breakpoints.Add(10);
+        d.Start(Compile(Source), debug: true);
+        Assert.True(fake.HighSpeed);
+        UntilPaused(thing, d);
+        Assert.Equal(10, d.CurrentLine);
+        d.Stop();
+        Assert.False(thing.Mcu.Debug.SwimActive);
+    }
+
+    [Fact]
+    public void ADebugStartFailsWhenTheThingNeverAnswersAfterTheReset()
+    {
+        var (_, d, fake) = ReadyOnStLink();
+        fake.SilentAfterReset = true;
+        var ex = Assert.Throws<LinkException>(() => d.Start(Compile(Source), debug: true));
+        Assert.StartsWith("SWIM: the target did not answer", ex.Message);
+    }
+
     [Fact]
     public void StartsAgainThroughAnStLinkWhenTheThingHoldsTheProgram()
     {

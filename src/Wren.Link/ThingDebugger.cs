@@ -159,9 +159,8 @@ public sealed class ThingDebugger : IDisposable
         }
         // A reset with SWIM kept: the debug module's registers return to their reset values
         // and the CPU waits at the reset vector (UM0470 4.3.1).
-        link.Target.WriteSwimCsr(CsrDebug);          // HS kept: an ST-LINK stays at high speed
-        link.Link.GenerateReset();
-        link.Link.Sleep(20);
+        Trace("Start: reset with the debug module on");
+        link.Target.ResetKeepingSwim(CsrDebug);      // HS kept: an ST-LINK stays at high speed
         link.Target.WriteByte(DmEnfctr, 0xFE);         // TIM4 frozen while stalled: MILLIS and EVERY pause too
         skipVpc = -1;
         pausedAtStatement = pausedBeforeFetch = false;
