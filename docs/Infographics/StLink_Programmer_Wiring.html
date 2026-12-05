@@ -17,7 +17,8 @@
   ST-LINK's pins are named as printed on the common ST-LINK V2 dongle's label, and on ST's
   own ST-LINK/V2 SWIM connector (UM1075); the driver from src/Wren.Link/WinUsbPipe.cs (Wren
   opens the ST-LINK through WinUSB, which ST's STSW-LINK009 driver gives it; Windows has none
-  of its own for an ST-LINK V2).
+  of its own for an ST-LINK V2). The Thing is drawn from above as it sits on the bench: the
+  OLED module over the middle, its carrier's four pins down the right, J2 along the bottom.
 -->
 <html lang="en">
 <head>
@@ -90,39 +91,63 @@
       <text x="362" y="615" class="hdrdim" text-anchor="end">5.0V</text><circle cx="385" cy="610" r="9" fill="#5b616d"/>
       <text x="260" y="690" text-anchor="middle" class="dongle2">the common dongle's header; check your label</text>
 
-      <!-- The Thing, as on the Pico sheet: J2 down its left edge, VCC top right -->
-      <rect x="640" y="280" width="340" height="380" rx="12" fill="#1d4f9c" stroke="#123a75" stroke-width="3"/>
-      <rect x="790" y="330" width="160" height="80" rx="4" fill="#0b0f18" stroke="#555"/>
-      <text x="870" y="377" text-anchor="middle" font-size="18" fill="#6aa0ff" letter-spacing="3">OLED</text>
-      <text x="660" y="315" class="thing">The Thing</text>
-      <text x="660" y="640" class="thing2">The OLED Thing's J2, from docs/OledThing.md</text>
-      <circle cx="958" cy="305" r="11" fill="#d8b65a" stroke="#7a5d10" stroke-width="2"/>
-      <text x="940" y="311" class="thpin" text-anchor="end">VCC</text>
-      <rect x="652" y="440" width="34" height="140" fill="#111" rx="3"/>
-      <text x="698" y="432" class="thing2">J2 (SWIM header)</text>
-      <rect x="663" y="454" width="12" height="12" fill="#d8b65a" stroke="#7a5d10"/><text x="698" y="466" class="thpin">1  GND</text>
-      <rect x="663" y="504" width="12" height="12" fill="#d8b65a" stroke="#7a5d10"/><text x="698" y="516" class="thpin">2  SWIM</text>
-      <rect x="663" y="554" width="12" height="12" fill="#d8b65a" stroke="#7a5d10"/><text x="698" y="566" class="thpin">3  NRST</text>
-
-      <!-- Wires -->
-      <path d="M385,400 C520,400 540,460 669,460" fill="none" stroke="#111" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M385,400 C520,400 540,460 669,460" fill="none" stroke="#2b2b2b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M385,470 C520,470 540,510 669,510" fill="none" stroke="#111" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M385,470 C520,470 540,510 669,510" fill="none" stroke="#f2c218" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M385,330 C560,330 500,560 669,560" fill="none" stroke="#111" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M385,330 C560,330 500,560 669,560" fill="none" stroke="#2f7be0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M385,540 C470,540 470,760 580,760 L1030,760 L1030,305 L958,305" fill="none" stroke="#111" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M385,540 C470,540 470,760 580,760 L1030,760 L1030,305 L958,305" fill="none" stroke="#e23a2e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
-      <circle cx="385" cy="400" r="6" fill="#2b2b2b" stroke="#111" stroke-width="1.5"/>
-      <circle cx="669" cy="460" r="6" fill="#2b2b2b" stroke="#111" stroke-width="1.5"/>
-      <circle cx="385" cy="470" r="6" fill="#f2c218" stroke="#111" stroke-width="1.5"/>
-      <circle cx="669" cy="510" r="6" fill="#f2c218" stroke="#111" stroke-width="1.5"/>
+      <text x="653" y="150" font-size="22" font-weight="bold" fill="#14213d">8-bit OLED Thing</text>
+      <text x="653" y="170" font-size="14" fill="#5a6275">top view, as it sits on the bench</text>
+      <!-- The 8-bit OLED Thing, top view: pins from docs/OledThing.md -->
+      <rect x="653" y="180" width="357" height="492" rx="7.2" fill="#1c1d21" stroke="#0a0a0c" stroke-width="2"/>
+      <rect x="623" y="336" width="27" height="186" rx="4.8" fill="#c8962e" stroke="#7a5a14" stroke-width="1.5"/>
+      <rect x="647" y="255" width="297" height="345" rx="3.6" fill="#2a2f3a" stroke="#5c6474" stroke-width="1.5"/>
+      <rect x="731" y="270" width="201" height="315" fill="#07090e"/>
+      <text x="831.2" y="435" text-anchor="middle" font-size="15" fill="#6aa0ff" letter-spacing="3">OLED</text>
+      <rect x="944" y="246" width="87" height="348" rx="3" fill="#1f63c4" stroke="#164a95" stroke-width="1.5"/>
+      <rect x="981.8" y="304.8" width="20.4" height="20.4" fill="#c9ccd1" stroke="#7d828c"/>
+      <circle cx="992" cy="315" r="4.6" fill="#8d93a0"/>
+      <circle cx="992" cy="375" r="10.2" fill="#c9ccd1" stroke="#7d828c"/>
+      <circle cx="992" cy="375" r="4.6" fill="#8d93a0"/>
+      <circle cx="992" cy="435" r="10.2" fill="#c9ccd1" stroke="#7d828c"/>
+      <circle cx="992" cy="435" r="4.6" fill="#8d93a0"/>
+      <circle cx="992" cy="495" r="10.2" fill="#c9ccd1" stroke="#7d828c"/>
+      <circle cx="992" cy="495" r="4.6" fill="#8d93a0"/>
+      <rect x="669.8" y="199.8" width="20.4" height="20.4" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="680" cy="210" r="4.8" fill="#111"/>
+      <text x="680" y="244.8" text-anchor="middle" font-size="12" fill="#8d93a0">b7</text>
+      <circle cx="740" cy="210" r="10.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="740" cy="210" r="4.8" fill="#111"/>
+      <text x="740" y="244.8" text-anchor="middle" font-size="12" fill="#8d93a0">PD3</text>
+      <circle cx="800" cy="210" r="10.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="800" cy="210" r="4.8" fill="#111"/>
+      <text x="800" y="244.8" text-anchor="middle" font-size="12" fill="#8d93a0">PD2</text>
+      <circle cx="860" cy="210" r="10.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="860" cy="210" r="4.8" fill="#111"/>
+      <text x="860" y="244.8" text-anchor="middle" font-size="12" fill="#8d93a0">INV</text>
+      <circle cx="920" cy="210" r="10.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="920" cy="210" r="4.8" fill="#111"/>
+      <text x="920" y="244.8" text-anchor="middle" font-size="12" fill="#8d93a0">GND</text>
+      <circle cx="980" cy="210" r="10.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="980" cy="210" r="4.8" fill="#111"/>
+      <text x="980" y="244.8" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">VCC</text>
+      <circle cx="680" cy="642" r="10.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="680" cy="642" r="4.8" fill="#111"/>
+      <text x="680" y="622.8" text-anchor="middle" font-size="12" fill="#8d93a0">b0</text>
+      <circle cx="800" cy="642" r="10.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="800" cy="642" r="4.8" fill="#111"/>
+      <text x="800" y="622.8" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">NRST</text>
+      <circle cx="860" cy="642" r="10.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="860" cy="642" r="4.8" fill="#111"/>
+      <text x="860" y="622.8" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">SWIM</text>
+      <circle cx="920" cy="642" r="10.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="920" cy="642" r="4.8" fill="#111"/>
+      <text x="920" y="622.8" text-anchor="middle" font-size="14" font-weight="bold" fill="#fff">GND</text>
+      <circle cx="980" cy="642" r="10.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="980" cy="642" r="4.8" fill="#111"/>
+      <text x="980" y="622.8" text-anchor="middle" font-size="12" fill="#8d93a0">GND</text>
+      <path d="M385,330 C500,330 485,710 600,710 L780,710 Q800,710 800,690 L800,642" fill="none" stroke="#111" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M385,330 C500,330 485,710 600,710 L780,710 Q800,710 800,690 L800,642" fill="none" stroke="#2f7be0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M385,470 C500,470 485,735 600,735 L840,735 Q860,735 860,715 L860,642" fill="none" stroke="#111" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M385,470 C500,470 485,735 600,735 L840,735 Q860,735 860,715 L860,642" fill="none" stroke="#f2c218" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M385,400 C500,400 485,760 600,760 L900,760 Q920,760 920,740 L920,642" fill="none" stroke="#111" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M385,400 C500,400 485,760 600,760 L900,760 Q920,760 920,740 L920,642" fill="none" stroke="#2b2b2b" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M385,540 C470,540 470,810 580,810 L1050,810 L1050,210 L980,210" fill="none" stroke="#111" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M385,540 C470,540 470,810 580,810 L1050,810 L1050,210 L980,210" fill="none" stroke="#e23a2e" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
       <circle cx="385" cy="330" r="6" fill="#2f7be0" stroke="#111" stroke-width="1.5"/>
-      <circle cx="669" cy="560" r="6" fill="#2f7be0" stroke="#111" stroke-width="1.5"/>
+      <circle cx="800" cy="642" r="6" fill="#2f7be0" stroke="#111" stroke-width="1.5"/>
+      <circle cx="385" cy="470" r="6" fill="#f2c218" stroke="#111" stroke-width="1.5"/>
+      <circle cx="860" cy="642" r="6" fill="#f2c218" stroke="#111" stroke-width="1.5"/>
+      <circle cx="385" cy="400" r="6" fill="#2b2b2b" stroke="#111" stroke-width="1.5"/>
+      <circle cx="920" cy="642" r="6" fill="#2b2b2b" stroke="#111" stroke-width="1.5"/>
       <circle cx="385" cy="540" r="6" fill="#e23a2e" stroke="#111" stroke-width="1.5"/>
-      <circle cx="958" cy="305" r="6" fill="#e23a2e" stroke="#111" stroke-width="1.5"/>
-      <text x="700" y="795" class="callout">3.3V (or 5.0V) → VCC</text>
-      <text x="540" y="880" class="small" text-anchor="middle">RST → NRST,  SWIM → SWIM,  GND → GND,  3.3V → VCC</text>
+      <circle cx="980" cy="210" r="6" fill="#e23a2e" stroke="#111" stroke-width="1.5"/>
+      <text x="700" y="848" class="callout">3.3V (or 5.0V) → VCC</text>
+      <text x="540" y="900" class="small" text-anchor="middle">RST → NRST,  SWIM → SWIM,  GND → GND,  3.3V → VCC</text>
     </svg>
   </div>
   <div class="side">

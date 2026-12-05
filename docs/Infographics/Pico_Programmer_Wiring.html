@@ -12,7 +12,9 @@
     6. The result is 3840 x 2160. Save it over Pico_Programmer_Wiring.png.
 
   Fonts: "Liberation Sans" and "DejaVu Sans Mono", falling back to Arial and Consolas.
-  The drawing is inline SVG; the steps match docs/PicoLink.md.
+  The drawing is inline SVG; the steps match docs/PicoLink.md. The Thing is drawn from above
+  as it sits on the bench: the OLED module over the middle, its carrier's four pins down the
+  right, J2 along the bottom; pins from docs/OledThing.md.
 -->
 <html lang="en">
 <head>
@@ -577,39 +579,62 @@
 <g transform="translate(540.0,696.0) rotate(63.43494882292201)"><rect x="-26" y="-9" width="52" height="18" rx="8" fill="#e8d3a6" stroke="#8a7346" stroke-width="1.5"/><rect x="-17" y="-9" width="5" height="18" fill="#e8c53a"/><rect x="-8" y="-9" width="5" height="18" fill="#7b3fa0"/><rect x="1" y="-9" width="5" height="18" fill="#7b4a1e"/><rect x="14" y="-9" width="4" height="18" fill="#c9a227"/></g>
 <circle cx="514" cy="644" r="6" fill="#9aa0a6" stroke="#111" stroke-width="1.5"/>
 <circle cx="566" cy="748" r="6" fill="#9aa0a6" stroke="#111" stroke-width="1.5"/>
-<rect x="760" y="306" width="290" height="296" rx="8" fill="#1d4f9c" stroke="#123a75" stroke-width="2"/>
-<rect x="870" y="346" width="150" height="76" rx="3" fill="#0b0f18" stroke="#555"/>
-<text x="945" y="390" class="oled" text-anchor="middle">OLED</text>
-<text x="776" y="330" class="thing">8-bit OLED Thing</text>
-<text x="776" y="590" class="thing2">J2 order from docs/OledThing.md, checked on the silk</text>
-<rect x="1019" y="321" width="18" height="18" rx="9" fill="#d8b65a" stroke="#7a5d10" stroke-width="2"/>
-<text x="1012" y="335" class="thpin" text-anchor="end">VCC</text>
-<rect x="766" y="446" width="28" height="84" fill="#111" rx="3"/>
-<text x="802" y="440" class="thpin">J2 (SWIM header)</text>
-<rect x="774" y="456" width="12" height="12" fill="#d8b65a" stroke="#7a5d10"/>
-<text x="802" y="467" class="thpin">1  GND</text>
-<rect x="774" y="482" width="12" height="12" fill="#d8b65a" stroke="#7a5d10"/>
-<text x="802" y="493" class="thpin">2  SWIM</text>
-<rect x="774" y="508" width="12" height="12" fill="#d8b65a" stroke="#7a5d10"/>
-<text x="802" y="519" class="thpin">3  NRST</text>
-<path d="M488,644 C608,644 670,488 780,488" fill="none" stroke="#111" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M488,644 C608,644 670,488 780,488" fill="none" stroke="#f2c218" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="488" cy="644" r="6" fill="#f2c218" stroke="#111" stroke-width="1.5"/>
-<circle cx="780" cy="488" r="6" fill="#f2c218" stroke="#111" stroke-width="1.5"/>
-<path d="M488,618 C608,618 670,514 780,514" fill="none" stroke="#111" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M488,618 C608,618 670,514 780,514" fill="none" stroke="#2f7be0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="794" y="192" font-size="18" font-weight="bold" fill="#14213d">8-bit OLED Thing, top view</text>
+<!-- The 8-bit OLED Thing, top view: pins from docs/OledThing.md -->
+<rect x="794.4" y="204" width="285.6" height="393.6" rx="5.8" fill="#1c1d21" stroke="#0a0a0c" stroke-width="2"/>
+<rect x="770.4" y="328.8" width="21.6" height="148.8" rx="3.8" fill="#c8962e" stroke="#7a5a14" stroke-width="1.5"/>
+<rect x="789.6" y="264" width="237.6" height="276" rx="2.9" fill="#2a2f3a" stroke="#5c6474" stroke-width="1.5"/>
+<rect x="856.8" y="276" width="160.8" height="252" fill="#07090e"/>
+<text x="937" y="408" text-anchor="middle" font-size="12.8" fill="#6aa0ff" letter-spacing="3">OLED</text>
+<rect x="1027.2" y="256.8" width="69.6" height="278.4" rx="2.4" fill="#1f63c4" stroke="#164a95" stroke-width="1.5"/>
+<rect x="1057.4" y="303.8" width="16.4" height="16.4" fill="#c9ccd1" stroke="#7d828c"/>
+<circle cx="1065.6" cy="312" r="3.7" fill="#8d93a0"/>
+<circle cx="1065.6" cy="360" r="8.2" fill="#c9ccd1" stroke="#7d828c"/>
+<circle cx="1065.6" cy="360" r="3.7" fill="#8d93a0"/>
+<circle cx="1065.6" cy="408" r="8.2" fill="#c9ccd1" stroke="#7d828c"/>
+<circle cx="1065.6" cy="408" r="3.7" fill="#8d93a0"/>
+<circle cx="1065.6" cy="456" r="8.2" fill="#c9ccd1" stroke="#7d828c"/>
+<circle cx="1065.6" cy="456" r="3.7" fill="#8d93a0"/>
+<rect x="807.8" y="219.8" width="16.4" height="16.4" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="816" cy="228" r="3.8" fill="#111"/>
+<text x="816" y="255.8" text-anchor="middle" font-size="10.2" fill="#8d93a0">b7</text>
+<circle cx="864" cy="228" r="8.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="864" cy="228" r="3.8" fill="#111"/>
+<text x="864" y="255.8" text-anchor="middle" font-size="10.2" fill="#8d93a0">PD3</text>
+<circle cx="912" cy="228" r="8.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="912" cy="228" r="3.8" fill="#111"/>
+<text x="912" y="255.8" text-anchor="middle" font-size="10.2" fill="#8d93a0">PD2</text>
+<circle cx="960" cy="228" r="8.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="960" cy="228" r="3.8" fill="#111"/>
+<text x="960" y="255.8" text-anchor="middle" font-size="10.2" fill="#8d93a0">INV</text>
+<circle cx="1008" cy="228" r="8.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="1008" cy="228" r="3.8" fill="#111"/>
+<text x="1008" y="255.8" text-anchor="middle" font-size="10.2" fill="#8d93a0">GND</text>
+<circle cx="1056" cy="228" r="8.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="1056" cy="228" r="3.8" fill="#111"/>
+<text x="1056" y="255.8" text-anchor="middle" font-size="11.9" font-weight="bold" fill="#fff">VCC</text>
+<circle cx="816" cy="573.6" r="8.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="816" cy="573.6" r="3.8" fill="#111"/>
+<text x="816" y="558.2" text-anchor="middle" font-size="10.2" fill="#8d93a0">b0</text>
+<circle cx="912" cy="573.6" r="8.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="912" cy="573.6" r="3.8" fill="#111"/>
+<text x="912" y="558.2" text-anchor="middle" font-size="11.9" font-weight="bold" fill="#fff">NRST</text>
+<circle cx="960" cy="573.6" r="8.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="960" cy="573.6" r="3.8" fill="#111"/>
+<text x="960" y="558.2" text-anchor="middle" font-size="11.9" font-weight="bold" fill="#fff">SWIM</text>
+<circle cx="1008" cy="573.6" r="8.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="1008" cy="573.6" r="3.8" fill="#111"/>
+<text x="1008" y="558.2" text-anchor="middle" font-size="11.9" font-weight="bold" fill="#fff">GND</text>
+<circle cx="1056" cy="573.6" r="8.2" fill="#d8b65a" stroke="#7a5d10" stroke-width="1.5"/><circle cx="1056" cy="573.6" r="3.8" fill="#111"/>
+<text x="1056" y="558.2" text-anchor="middle" font-size="10.2" fill="#8d93a0">GND</text>
+<path d="M488,618 L892,618 Q912,618 912,598 L912,573.6" fill="none" stroke="#111" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M488,618 L892,618 Q912,618 912,598 L912,573.6" fill="none" stroke="#2f7be0" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M488,644 L940,644 Q960,644 960,624 L960,573.6" fill="none" stroke="#111" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M488,644 L940,644 Q960,644 960,624 L960,573.6" fill="none" stroke="#f2c218" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M592,670 L988,670 Q1008,670 1008,650 L1008,573.6" fill="none" stroke="#111" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M592,670 L988,670 Q1008,670 1008,650 L1008,573.6" fill="none" stroke="#2b2b2b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M566,202 C660,100 1102,100 1102,200 Q1102,228 1074,228 L1056,228" fill="none" stroke="#111" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M566,202 C660,100 1102,100 1102,200 Q1102,228 1074,228 L1056,228" fill="none" stroke="#e23a2e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
 <circle cx="488" cy="618" r="6" fill="#2f7be0" stroke="#111" stroke-width="1.5"/>
-<circle cx="780" cy="514" r="6" fill="#2f7be0" stroke="#111" stroke-width="1.5"/>
-<path d="M592,436 C712,436 670,462 780,462" fill="none" stroke="#111" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M592,436 C712,436 670,462 780,462" fill="none" stroke="#2b2b2b" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-<circle cx="592" cy="436" r="6" fill="#2b2b2b" stroke="#111" stroke-width="1.5"/>
-<circle cx="780" cy="462" r="6" fill="#2b2b2b" stroke="#111" stroke-width="1.5"/>
-<path d="M566,202 C686,90 1028,210 1028,330" fill="none" stroke="#111" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>
-<path d="M566,202 C686,90 1028,210 1028,330" fill="none" stroke="#e23a2e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+<circle cx="912" cy="573.6" r="6" fill="#2f7be0" stroke="#111" stroke-width="1.5"/>
+<circle cx="488" cy="644" r="6" fill="#f2c218" stroke="#111" stroke-width="1.5"/>
+<circle cx="960" cy="573.6" r="6" fill="#f2c218" stroke="#111" stroke-width="1.5"/>
+<circle cx="592" cy="670" r="6" fill="#2b2b2b" stroke="#111" stroke-width="1.5"/>
+<circle cx="1008" cy="573.6" r="6" fill="#2b2b2b" stroke="#111" stroke-width="1.5"/>
 <circle cx="566" cy="202" r="6" fill="#e23a2e" stroke="#111" stroke-width="1.5"/>
-<circle cx="1028" cy="330" r="6" fill="#e23a2e" stroke="#111" stroke-width="1.5"/>
+<circle cx="1056" cy="228" r="6" fill="#e23a2e" stroke="#111" stroke-width="1.5"/>
 <text x="608" y="259" class="callout" text-anchor="start">3V3(OUT) → + rail</text>
-<text x="608" y="682" class="callout" text-anchor="start">GND (pin 23, j18) → − rail</text>
+<text x="608" y="704" class="callout" text-anchor="start">GND (pin 23, j18) → − rail</text>
 <rect x="602" y="736" width="140" height="24" rx="12" fill="#fff" stroke="#8a7346" stroke-width="1.5"/>
 <text x="672" y="753" class="callout" text-anchor="middle">470 Ω pull-up</text>
 
