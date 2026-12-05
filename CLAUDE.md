@@ -17,7 +17,9 @@ Digicool Things "8-bit OLED Thing" and "8-bit LED Thing". See `docs/ProjectPlan.
 - Decisions of substance are his: ask with AskUserQuestion, recommendation first.
 - Documents state current truth and open issues, never a change log.
 - "rt" means "Roger that".
-- Keep answers simple and direct.
+- Keep answers simple and direct: fewer words, each carrying meaning. The answer or the
+  action first, in a line ("Merge #35. It will cause release of beta 5."); details only if
+  he asks.
 
 ## Public-repo rules
 - Wren never carries Digicool's factory firmware: the Firmware window fetches it from Digicool's
