@@ -38,7 +38,7 @@ A Thing's flash is rated for only ~100 writes, so firmware reaches it last:
 | **Wren** | The Avalonia app (Windows, Mac, Linux). | Runs and debugs Wren BASIC on the emulated Thing. |
 | **Wren.Asm** | An STM8 assembler, ST's syntax (PM0044). | Done. Every instruction form checked against sdasstm8. |
 | **Wren.Emu** | An STM8 emulator, the SSD1315 model and the OLED Thing and LED Thing boards. | Done for the Thing's needs. CPU checked against ucsim. |
-| **Wren.Link** | SWIM through an ST-LINK V2 (USB) or a Pico (serial), replacing STVP. | With Wren's PicoLink sketch on a Pico it installs both kernels, uploads and debugs programs, and writes Digicool's firmware back, on real OLED Things and LED Things. The ST-LINK is not yet tried. See [PicoLink.md](PicoLink.md). |
+| **Wren.Link** | SWIM through an ST-LINK V2 (USB) or a Pico (serial), replacing STVP. | With Wren's PicoLink sketch on a Pico it installs both kernels, uploads and debugs programs, and writes Digicool's firmware back, on real OLED Things and LED Things. Through an ST-LINK V2 it connects and reads an OLED Thing; the rest is not yet tried. See [PicoLink.md](PicoLink.md). |
 | **Wren.Script** | The Wren BASIC compiler, the FAT planner and the debugging session. | Done. Tested against the kernel on the emulator. |
 
 Each library has its own test project (`Wren.Asm.Tests` and so on) and stays UI-free.
@@ -122,16 +122,14 @@ The detailed design, for approval, is in [Design.md](Design.md).
 
 ## Open questions
 
-1. **The USB driver (first).** Wren.Link opens the ST-LINK through WinUSB, which ST's
-   own ST-LINK driver (STSW-LINK009) uses, so it should work beside STVP without Zadig.
-   To check, with the ST-LINK plugged in and nothing else using it:
-   1. In Visual Studio, run **Wren** and choose **Tools → Firmware…**.
-   2. The log should list the ST-LINK. If it says "No ST-LINK found", open Device
-      Manager and note where the ST-LINK appears and what driver it shows.
-   3. Wire the ST-LINK to the S103 board (RST, SWIM, GND, and 3.3 V to the board), click
-      **Connect**, and copy the log back: version, target voltage, and what the board holds.
-   Mac and Linux need libusb, which is not written yet. The Pico programmer works
-   anywhere.
+1. **ST-LINK beyond Connect.** Through ST's own ST-LINK driver (STSW-LINK009), with no
+   Zadig, an ST-LINK V2 (firmware JTAG 37, SWIM 7) connects to an OLED Thing powered
+   from its 3.3 V pin: it reads the target voltage, enters SWIM, and reads the board,
+   kernel and program. Installing a kernel, uploading, debugging and writing Digicool's
+   firmware back through it are not yet tried. A USB failure names the command, its
+   bytes, the pipe and the Windows error, in the Firmware window's log and the
+   diagnostic log. Mac and Linux need libusb, which is not written yet. The Pico
+   programmer works anywhere.
 2. **ST-LINK clones.** Do the clones behave like a genuine V2 (firmware version, SWIM
    speed)?
 3. **Extra EEPROM.** Do all of Michael's Things have the S103's 640 B of EEPROM

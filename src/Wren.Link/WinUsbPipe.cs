@@ -46,6 +46,9 @@ public sealed class WinUsbPipe : IUsbPipe
         outPipe = model == StLinkModel.V2 ? (byte)0x02 : (byte)0x01;
         SetTimeout(outPipe, 2000);
         SetTimeout(inPipe, 2000);
+        // A pipe left stalled, or holding a stale reply, by another program or by a failed
+        // attempt would fail the first command: start both clean.
+        Reset();
     }
 
     /// <summary>ST-LINKs on USB, by their device paths.</summary>
@@ -92,8 +95,10 @@ public sealed class WinUsbPipe : IUsbPipe
     public void Write(ReadOnlySpan<byte> data)
     {
         byte[] buffer = data.ToArray();
-        if (!WinUsb_WritePipe(winUsb, outPipe, buffer, (uint)buffer.Length, out uint sent, IntPtr.Zero) || sent != buffer.Length)
-            throw new LinkException($"USB write failed: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
+        if (!WinUsb_WritePipe(winUsb, outPipe, buffer, (uint)buffer.Length, out uint sent, IntPtr.Zero))
+            throw Failure($"writing {buffer.Length} bytes to pipe {outPipe:X2}", Marshal.GetLastWin32Error());
+        if (sent != buffer.Length)
+            throw new LinkException($"writing {buffer.Length} bytes to pipe {outPipe:X2}: only {sent} were sent");
     }
 
     public void Read(Span<byte> buffer)
@@ -103,12 +108,25 @@ public sealed class WinUsbPipe : IUsbPipe
         while (done < buffer.Length)
         {
             if (!WinUsb_ReadPipe(winUsb, inPipe, chunk, (uint)(buffer.Length - done), out uint got, IntPtr.Zero))
-                throw new LinkException($"USB read failed: {new Win32Exception(Marshal.GetLastWin32Error()).Message}");
-            if (got == 0) throw new LinkException("USB read returned nothing");
+                throw Failure($"reading {buffer.Length} bytes from pipe {inPipe:X2}" + (done > 0 ? $" (after {done})" : ""), Marshal.GetLastWin32Error());
+            if (got == 0) throw new LinkException($"reading {buffer.Length} bytes from pipe {inPipe:X2}: the ST-LINK sent nothing");
             chunk.AsSpan(0, (int)got).CopyTo(buffer[done..]);
             done += (int)got;
         }
     }
+
+    /// <summary>Clears a stall on both pipes and drops anything left waiting in them.</summary>
+    public void Reset()
+    {
+        foreach (byte pipe in new[] { outPipe, inPipe })
+        {
+            WinUsb_ResetPipe(winUsb, pipe);
+            WinUsb_FlushPipe(winUsb, pipe);
+        }
+    }
+
+    private static LinkException Failure(string what, int error) =>
+        new($"{what}: {new Win32Exception(error).Message} (Win32 error {error})");
 
     public void Dispose()
     {
@@ -203,6 +221,12 @@ public sealed class WinUsbPipe : IUsbPipe
     [DllImport("winusb.dll", SetLastError = true)]
     private static extern bool WinUsb_ReadPipe(IntPtr handle, byte pipe, byte[] buffer, uint length,
         out uint transferred, IntPtr overlapped);
+
+    [DllImport("winusb.dll", SetLastError = true)]
+    private static extern bool WinUsb_ResetPipe(IntPtr handle, byte pipe);
+
+    [DllImport("winusb.dll", SetLastError = true)]
+    private static extern bool WinUsb_FlushPipe(IntPtr handle, byte pipe);
 
     [DllImport("winusb.dll", SetLastError = true)]
     private static extern bool WinUsb_SetPipePolicy(IntPtr handle, byte pipe, uint policy, uint length, ref uint value);
