@@ -133,11 +133,11 @@ The detailed design, for approval, is in [Design.md](Design.md).
    unacknowledged, and Run carries on. The debugger's start resets with SWIM kept
    (`SwimTarget.ResetKeepingSwim`): an unacknowledged SRST is logged, the chip gets five
    reads of SWIM_CSR to answer, and one that answers only at low speed has HS set again;
-   on the bench F5 had failed with "the target did not answer" while Ctrl+F5 ran. Which of
-   those the maintainer's ST-LINK needs, the diagnostic log's `Reset:` lines say: to be read
-   from a bench run. Installing a kernel, uploading and Ctrl+F5 work through it; F5 with
-   this change awaits a bench test, and writing Digicool's firmware back through it is not
-   yet tried. A USB failure names the command, its
+   before that, F5 failed on the bench with "the target did not answer" while Ctrl+F5 ran.
+   Installing a kernel, uploading, Ctrl+F5 and F5 work through it on the bench; which of
+   the reset's cases the maintainer's ST-LINK needs, the diagnostic log's `Reset:` lines
+   say, not yet read. Writing Digicool's firmware back through it is not yet tried. A USB
+   failure names the command, its
    bytes, the pipe and the Windows error, in the Firmware window's log and the
    diagnostic log. Mac and Linux need libusb, which is not written yet. The Pico
    programmer works anywhere.
