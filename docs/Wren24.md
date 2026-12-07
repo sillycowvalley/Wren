@@ -4,10 +4,10 @@
 firmware yet.**
 
 Wren 24 is Wren's own board: an STM8S103F3 with a small OLED, in a 0.6" DIP-24 shape for a
-breadboard or any 0.6" DIP socket, with USB-C on one end for power and programming. Its
-chip pins are wired like Digicool's 8-bit OLED Thing (`docs/OledThing.md`), so Wren's
-kernel and the OLED Thing's programs run on it. The design is Wren's own: none of
-Digicool's artwork or names.
+breadboard or any 0.6" DIP socket, with USB-C on one end for power and programming. It runs
+at 3.3 V or 5 V. Its chip pins are wired like Digicool's 8-bit OLED Thing
+(`docs/OledThing.md`), so Wren's kernel and the OLED Thing's programs run on it. The design
+is Wren's own: none of Digicool's artwork or names.
 
 ![Wren 24 block diagram and outline](Infographics/Wren24_Block.png)
 
@@ -17,14 +17,15 @@ Digicool's artwork or names.
 |---|---|
 | Name | Wren 24 |
 | Shape | 0.6" DIP-24: 2 rows of 12 pins, 2.54 mm pitch, rows 15.24 mm apart |
-| Chip | STM8S103F3P6, **TSSOP-20** (the UFQFPN-20 has no JLC stock) |
-| Chip wiring | As the OLED Thing, except PD5/PD6, which become the USB serial port |
+| Chip | STM8S103F3P6, **TSSOP-20** (below: TSSOP-20 or UFQFPN-20) |
+| Chip wiring | As the OLED Thing, except PD5/PD6 (D6, D5), which become the USB serial port |
+| Pin names | **D0-D7** for the 8 input bits, as on the OLED Thing's silk |
 | OLED | A module on a through-hole 4-pin socket: 0.49" 64x32, 0.91" 128x32 and 0.96" 128x64 all fit |
-| USB | USB-C, CH340N USB-serial on UART1 (PD5 TX, PD6 RX), auto-reset from RTS |
+| USB | USB-C; **CH343P** USB-serial on UART1 (PD5 TX, PD6 RX); auto-reset from RTS |
 | Programming | Kernel installed once over SWIM; after that programs upload and debug over USB |
-| Supply | 5 V from USB through a Schottky diode, or 2.95-5.5 V into the VCC pin (open item 1) |
+| Supply | **3.3 V or 5 V.** From the DIP pins: whatever VCC it is given (2.95-5.5 V). From USB: a 3-pin header and shunt chooses 5 V, 3.3 V, or none |
 | Assembly | JLC places every SMD part, **top side only**; Michael solders only through-hole parts |
-| Board | 17.8 x 35.6 mm (0.7" x 1.4"), 2 layers (estimate; the layout pass confirms it) |
+| Board | 17.8 x 40.6 mm (0.7" x 1.6"), 2 layers (estimate; the layout pass confirms it) |
 
 ## DIP-24 pin map
 
@@ -32,16 +33,20 @@ Pin 1 is at the USB end, top left, looking down on the parts. The order follows 
 TSSOP-20 pins round the package, as the common blue STM8S103 board does, so a pin sits where
 someone used to that board looks for it. The two extra pins on each side are at the far end.
 
-| DIP | Name | Chip pin (TSSOP-20) | Function | Why here |
+The silk names the 8 input bits **D0-D7**, as the OLED Thing's does (`docs/OledThing.md`
+calls them b0-b7). Every other port pin is named in full (PD2, PD3, PA1...), never a bare
+"D2", so D2 the bit (PC5) is never mistaken for port pin PD2.
+
+| DIP | Silk | Chip pin (TSSOP-20) | Function | Why here |
 |---|---|---|---|---|
-| 1 | PD4 | PD4 (1) | b7 input | Chip pin 1, the blue board's D4 |
-| 2 | TX | PD5 (2) | UART1 TX; to the CH340N through 1 kΩ | Blue board's D5 |
-| 3 | RX | PD6 (3) | UART1 RX; from the CH340N through 1 kΩ | Blue board's D6 |
+| 1 | D7 | PD4 (1) | Input bit 7 | Chip pin 1 |
+| 2 | D6 TX | PD5 (2) | UART1 TX; to the CH343P through 1 kΩ | Chip pin 2 |
+| 3 | D5 RX | PD6 (3) | UART1 RX; from the CH343P through 1 kΩ | Chip pin 3 |
 | 4 | NRST | NRST (4) | Reset: programmer, auto-reset | Blue board's RST |
 | 5 | HEX | PA1 (5) | Mode input, pull-up | Blue board's A1 |
 | 6 | BAR | PA2 (6) | Mode input, pull-up | Blue board's A2 |
 | 7 | GND | VSS (7) | Ground | Blue board's GND |
-| 8 | 5V USB | (USB VBUS) | USB's 5 V before the diode: **out only** | Blue board's 5V |
+| 8 | 5V USB | (USB VBUS) | USB's 5 V, raw: **out only** | Blue board's 5V |
 | 9 | VCC | VDD (9) | The board's supply, in or out | Blue board's 3V3 spot |
 | 10 | INV | PA3 (10) | Mode input, pull-up | Blue board's A3 |
 | 11 | NC | | Spare, not connected | Extra pin |
@@ -50,20 +55,23 @@ someone used to that board looks for it. The two extra pins on each side are at 
 | 14 | NC | | Spare, not connected | Extra pin |
 | 15 | SDA | PB5 (11) | I2C data, shared with the OLED | Blue board's B5 |
 | 16 | SCL | PB4 (12) | I2C clock, shared with the OLED | Blue board's B4 |
-| 17 | PC3 | PC3 (13) | b4 input | Blue board's C3 |
-| 18 | PC4 | PC4 (14) | b3 input | |
-| 19 | PC5 | PC5 (15) | b2 input | |
-| 20 | PC6 | PC6 (16) | b1 input | |
-| 21 | PC7 | PC7 (17) | b0 input | |
+| 17 | D4 | PC3 (13) | Input bit 4 | Blue board's C3 |
+| 18 | D3 | PC4 (14) | Input bit 3 | |
+| 19 | D2 | PC5 (15) | Input bit 2 | |
+| 20 | D1 | PC6 (16) | Input bit 1 | |
+| 21 | D0 | PC7 (17) | Input bit 0 | |
 | 22 | SWIM | PD1 (18) | SWIM, for the programmer | Blue board's D1 |
 | 23 | PD2 | PD2 (19) | Hold input | Blue board's D2 |
 | 24 | PD3 | PD3 (20) | Latch input | Blue board's D3 |
 
 - **Every chip pin is on a DIP pin** except VCAP. PB4/PB5 are there so other I2C parts can
   share the bus; the OLED module carries the pull-ups (with no OLED fitted, add them).
-- **b5 and b6 (PD6, PD5) are the serial port**, so on Wren 24 the kernel reads them as 1
+- **D5 and D6 (PD6, PD5) are the serial port**, so on Wren 24 the kernel reads them as 1
   (open item 4). The 1 kΩ resistors let a breadboard device drive RX, or listen on TX,
   when USB is not in use.
+- **Mode inputs (HEX, BAR, INV).** The OLED Thing ties HEX and INV low with solder jumpers.
+  On Wren 24 they are DIP pins with the kernel's pull-ups: a wire to GND on the breadboard
+  does what the Thing's jumper does, and can be moved.
 - **Programmer:** SWIM pin 22, NRST pin 4, GND pin 7, and the programmer's 3.3 V or 5 V to
   VCC pin 9 (or USB for power). The same three wires as on a Thing.
 
@@ -77,29 +85,80 @@ not say.
 | Ref | Part | Package | Fitted by | LCSC | Class | JLC stock |
 |---|---|---|---|---|---|---|
 | U1 | STM8S103F3P6TR | TSSOP-20 | JLC | C92081 | Extended | 863 |
-| U2 | CH340N USB-serial, internal clock | SOP-8 | JLC | C2977777 | Extended | 47,585 |
+| U2 | CH343P USB-serial, separate I/O supply (VIO) | QFN-16 3x3 | JLC | C2846043 | Extended | 15,003 |
+| U3 | XC6206P332MR 3.3 V LDO, 200 mA | SOT-23 | JLC | C5446 | Basic | 663,469 |
 | J1 | USB-C receptacle TYPE-C-31-M-12 | SMD, mid-mount | JLC | C165948 | Extended | 326,851 |
-| D1 | B5819W Schottky, 1 A 40 V (VBUS to VCC) | SOD-123 | JLC | C8598 | ? (TTLSim lists Basic) | 1,659,659 |
+| D1 | B5819W Schottky, 1 A 40 V (VBUS to the 5 V position) | SOD-123 | JLC | C8598 | ? (TTLSim lists Basic) | 1,659,659 |
 | D2 | 1N4148W (RTS to NRST) | SOD-123 | JLC | C81598 | Basic | 3,111,823 |
 | R1, R2 | 5.1 kΩ, CC1 and CC2 to GND, one each | 0805 | JLC | C27834 | Basic | 2,677,357 |
-| R3, R4 | 1 kΩ, CH340N TXD/RXD to RX/TX | 0805 | JLC | C17513 | Basic | 33,386,698 |
+| R3, R4 | 1 kΩ, CH343P TXD/RXD to RX/TX | 0805 | JLC | C17513 | Basic | 33,386,698 |
 | R5 | 4.7 kΩ, power LED | 0805 | JLC | C17673 | Basic | 4,946,828 |
 | LED1 | Green LED, power | 0805 | JLC | C2297 | Basic | 3,483,384 |
-| C1 | 1 µF, VCAP (ST asks 470 nF-3.3 µF) | 0805 | JLC | C28323 | ? | 2,847,965 |
-| C2, C3, C4, C5 | 100 nF: NRST, VDD, CH340N VCC, CH340N V3 | 0805 | JLC | C49678 | Basic | 13,404,606 |
-| C6 | 10 µF, bulk on VCC | 0805 | JLC | C15850 | Basic | 7,345,624 |
+| C1, C7, C8 | 1 µF: VCAP (ST asks 470 nF-3.3 µF); U3 in; U3 out | 0805 | JLC | C28323 | ? | 2,847,965 |
+| C2-C6 | 100 nF: NRST, VDD, CH343P VDD5, V3, VIO | 0805 | JLC | C49678 | Basic | 13,404,606 |
+| C9 | 10 µF, bulk on VCC | 0805 | JLC | C15850 | Basic | 7,345,624 |
 | P1, P2 | 1x12 male header, 2.54 mm, **turned (round) pins** | Through-hole | Michael | none (placeholder) | | |
 | P3 | 1x4 female socket, 2.54 mm, for the OLED module | Through-hole | Michael | none (placeholder) | | |
+| J2 | 1x3 male header and a shunt: the USB supply selector | Through-hole | Michael | none (placeholder) | | |
 
-**16 JLC-placed parts (11 BOM lines, 3 of them Extended) and 3 through-hole parts.**
-Turned-pin headers fit DIP sockets and breadboards; square header pins are too thick for
-many sockets. A through-hole part's LCSC number is only EasyEDA's placeholder, marked "Do
-not place" at the order. The STM8 stock is low: C55961 (STM8S103F3P6, the same chip off a
-cut tape, 778 at JLC) is the fallback.
+**22 JLC-placed parts (13 BOM lines, 4 of them Extended) and 4 through-hole parts** (the
+shunt is a loose part). Turned-pin headers fit DIP sockets and breadboards; square header
+pins are too thick for many sockets. A through-hole part's LCSC number is only EasyEDA's
+placeholder, marked "Do not place" at the order. The STM8 stock is low: C55961
+(STM8S103F3P6, the same chip off a cut tape, 778 at JLC) is the fallback.
 
 Left out, on purpose: a reset button (reset comes from Wren over USB, or NRST to GND on the
-breadboard), a polyfuse (the board draws a few mA; the host limits USB current), USB ESD
-protection (open item 14), and a 3.3 V regulator (open item 1).
+breadboard), a polyfuse (the board draws a few mA; the host limits USB current) and USB ESD
+protection (open item 14).
+
+### TSSOP-20 or UFQFPN-20
+
+The OLED Thing has its S003 in UFQFPN-20 (3 x 3 mm) on the back, which is part of why it is
+only about 18 x 25 mm.
+
+| | TSSOP-20 (chosen) | UFQFPN-20 |
+|---|---|---|
+| JLC stock today | C92081: 863; C55961: 778 | C18209: 0; C443979: 0 |
+| Footprint with pads | about 6.5 x 7.3 mm | about 4 x 4 mm |
+| Board saved | | about 2.5 mm of length |
+| Joints | Leads visible: a bad joint can be seen and touched up | Under the body: X-ray only, no rework by Michael |
+
+The QFN cannot be bought placed today, and 2.5 mm hardly matters on a 40 mm board.
+**TSSOP-20.** (The CH343P is a QFN; no SOP part has the separate I/O supply that lets the
+board run at both voltages.)
+
+## Power: 3.3 V or 5 V
+
+The STM8S103 runs at 2.95-5.5 V. The OLED modules take 3.3-5 V (the 0.91" and 0.96" have
+their own regulator; the OLED Thing runs its 0.49" module straight from VCC up to 5.5 V).
+What makes both voltages easy is the USB-serial chip: the **CH343P** takes its core supply
+(VDD5) from USB's 5 V, and its TX/RX pins from its own **VIO** pin, which is wired to the
+board's VCC. So its serial levels are always the chip's levels, 3.3 V or 5 V, with no level
+shifter. A CH340 cannot do this: it must be wired for one voltage or the other (its V3 pin).
+
+**From the DIP pins**, the board simply runs at the VCC it is given. **From USB**, the
+selector J2 (a 3-pin header beside the OLED socket, with one shunt) decides:
+
+| J2 shunt | VCC from USB | Use it |
+|---|---|---|
+| **5V** (pins 1-2) | VBUS through D1: about 4.6 V | USB alone, 5 V |
+| **3V3** (pins 2-3) | U3 LDO from VBUS: 3.3 V | USB alone, 3.3 V |
+| **Off** (parked on one pin) | None: the breadboard's VCC runs the board | On a breadboard with its own rail, 3.3 V or 5 V |
+
+With the shunt **off**, USB still reaches the CH343P's VDD5 (and pin 8), so uploading and
+debugging work, but **USB and the breadboard rail never touch**: nothing flows into the
+rail from USB, or from the rail into the computer. That is the answer to back-feed: the
+board's sheet says "on a powered rail, shunt off".
+
+| What can go wrong | What stops it |
+|---|---|
+| Shunt on **5V**, board on a rail | D1 stops the rail feeding the computer. A 5 V rail is fine (the higher wins); a 3.3 V rail would be pushed to 4.6 V: the sheet says shunt off |
+| Shunt on **3V3**, board on a 5 V rail | The rail would push back into the LDO's output: the sheet says shunt off |
+| Something feeds pin 8 | Pin 8 is raw VBUS, out only (open item 5) |
+
+Why a shunt and not something cleverer: an automatic power switch (ideal-diode chips, a
+second regulator) would add parts and a part number to verify for a case a shunt settles
+in a second. A shunt is through-hole, costs nothing, and shows its state.
 
 ## Outline
 
@@ -108,34 +167,41 @@ To scale in the infographic. USB-C at the top end, flush with the edge.
 | Zone (from the USB end) | mm | Holds |
 |---|---|---|
 | USB | 0-8.5 | J1, centred between the pin rows |
-| Power | 8.5-11 | R1, R2, D1 |
-| USB serial | 11-18.5 | U2, C4, C5, R3, R4, D2 |
-| Chip | 18.5-27 | U1, C1, C2, C3, C6, LED1, R5 |
-| OLED socket | 28-35.6 | P3 (and its second row, below) |
+| Power and USB serial | 8.5-18 | R1, R2, D1, U3, C7, C8, U2, C4-C6, R3, R4, D2 |
+| Chip | 18-27 | U1, C1-C3, C9, LED1, R5 |
+| OLED socket | 28-34 | P3 (two rows, below) |
+| Selector | 35.5-40.6 | J2 |
 
 - **Width 17.8 mm**: the pin rows at 1.27 mm from each edge. JLC's 2.5 mm SMD-to-edge rule
   leaves a 12.8 mm strip for the SMD parts between the rows.
-- **Length 35.6 mm**: the 12 pins span 27.9 mm (a DIP-24 body is 30.5 mm). The board runs
-  5.1 mm (two pitches) past pin 1 at the USB end, which is room for the USB-C and the parts
-  beside it. In a DIP socket the USB end overhangs the socket by that much.
-- **One side fits** at this size, on paper. Two sides would bring it to the DIP-24 body's
-  30.5 mm, but costs more and TTLSim's layout tools refuse bottom-side SMD parts today
-  (below). If the layout pass cannot route it, the board grows longer at the USB end before
-  it goes two-sided.
-- **The OLED module** stands on P3 at the far end and lies back over the board, face up. A
-  standard female socket (8.5 mm) holds it clear of the SMD parts and of the USB-C plug.
-  - 0.49" (64x32): over the far half of the board.
+- **Length 40.6 mm**: the 12 pins span 27.9 mm (a DIP-24 body is 30.5 mm), pin 1 at
+  6.35 mm from the USB end. The board runs 5 mm past the pins at the USB end (the USB-C and
+  its parts) and 6.3 mm past them at the far end (J2). In a DIP socket both ends overhang.
+- **J2 is at the far end** because the OLED module lies back over the board from its socket:
+  a shunt under a 0.96" module would hold it up.
+- **One side fits** at this size, on paper. If the layout pass cannot route it, the board
+  grows longer before it goes two-sided (below).
+- **The OLED module** stands on P3 and lies back over the board, face up. A standard female
+  socket (8.5 mm) holds it clear of the SMD parts and of the USB-C plug.
+  - 0.49" (64x32): over the middle of the board.
   - 0.96" (128x64, about 27 x 27 mm): over most of the board, about 5 mm past each long
     edge. It sits above breadboard wires next to the board, not on them.
-  - 0.91" (128x32, about 38 x 12 mm, pins on a short end): about 6 mm past the USB end,
-    above the plug. It can also face outward, off the far end.
+  - 0.91" (128x32, about 38 x 12 mm, pins on a short end): to about the USB end. It can also
+    face outward, off the far end, over J2.
 - **VCC/GND order.** Most modules are GND, VCC, SCL, SDA; some are VCC, GND, SCL, SDA. The
-  board has **two rows of four holes** for P3, side by side 2.54 mm apart: row A "GND
-  first", row B "VCC first", each labelled in silk. Michael solders the socket into the row
-  that matches the module's own printing. `docs/Wren24.md` and the silk both say to check
-  the module before soldering.
+  board has **two rows of four holes** for P3, 2.54 mm apart: row A "GND first", row B "VCC
+  first", each labelled in silk. Michael solders the socket into the row that matches the
+  module's own printing; this document and the silk both say to check first.
 - **No SMD part under a through-hole part**: all SMD parts are on top, so the header and
   socket legs have only solder joints underneath.
+
+### Sizes compared
+
+| Board | Size | Pins |
+|---|---|---|
+| OLED Thing | about 18 x 25 mm | 0.1" pins on all four sides; S003 (UFQFPN-20) and 3 caps on the back, OLED on the front |
+| Blue STM8S103 board | about 18 x 36 mm (estimated from its two 10-pin rows and end header) | Two 10-pin rows, a 4-pin SWIM header across the far end |
+| Wren 24 | 17.8 x 40.6 mm | DIP-24 on the long edges only; SMD on top only |
 
 ### One side or two
 
@@ -144,33 +210,13 @@ To scale in the infographic. USB-C at the top end, flush with the edge.
 | JLC service | Economic PCBA | Standard PCBA (Economic is top side only) |
 | Setup fee | $8.18 | $51.12 ($25.56 one side) |
 | Stencil | $1.53 | $16.42 ($8.21 one side) |
-| Extended parts | $3 loading fee each (3 here) | Standard charges feeder loading on Basic parts too |
-| Board | 17.8 x 35.6 mm | could be 17.8 x 30.5 mm |
+| Extended parts | $3 loading fee each (4 here) | Standard charges feeder loading on Basic parts too |
+| Board | 17.8 x 40.6 mm | about 17.8 x 33 mm |
 | TTLSim tools | Work as they are | `check` and the pass fail "SMD part on the bottom": tool work first |
 
 The fees are from JLC's "PCB assembly price" help page, read 2026-12-07, not from a quote:
-the order page has the last word. About $58 more per order for 5 mm less board. **Top
-side only.**
-
-## Power
-
-| Source | What happens |
-|---|---|
-| USB only | VBUS through D1 (about 0.3-0.4 V drop): VCC about 4.6-4.7 V. Chip, CH340N and OLED all on VCC |
-| VCC pin only | 2.95-5.5 V from the breadboard or the programmer. CH340N idles (no USB) |
-| Both | The higher wins. D1 stops VCC feeding back into the computer's USB |
-
-- The STM8 runs at 2.95-5.5 V. The CH340N runs at 5 V (its V3 pin takes a 100 nF) or at
-  3.3 V (V3 tied to VCC): at 5 V it is fed from VCC, after D1, so its TXD/RXD always match
-  the chip's levels.
-- **5 V is recommended** (open item 1): breadboard logic, Arduino Mega signal sources and
-  74HC parts are 5 V, the OLED Thing itself runs at 5 V on its programmer, and the OLED
-  modules take 3.3-5 V.
-- **Back-feed into the breadboard:** with USB plugged in, VCC is about 4.6 V and reaches the
-  breadboard's rail through the VCC pins. A rail fed by a 5 V supply is fine (the higher
-  wins). A 3.3 V rail would be pushed to 4.6 V: open item 6.
-- **Pin 8 (5V USB)** brings USB power out to the breadboard, before D1: never feed it
-  (open item 5).
+the order page has the last word. About $58 more per order for about 7 mm less board.
+**Top side only.**
 
 ## Compared with the common blue STM8S103 board
 
@@ -178,8 +224,8 @@ side only.**
 |---|---|---|
 | Shape | Two 10-pin rows, plus a 4-pin SWIM header across the end | DIP-24, 0.6", all pins on the two long edges |
 | Chip | STM8S103F3, TSSOP-20 | The same |
-| USB-C | Power only | Power **and** programming (CH340N) |
-| Supply | AMS1117-3.3: chip at 3.3 V | 5 V through a diode (open item 1) |
+| USB-C | Power only | Power **and** programming (CH343P) |
+| Supply | AMS1117-3.3: chip at 3.3 V | 3.3 V or 5 V, chosen by a shunt (or the rail's own VCC) |
 | Program upload | SWIM only | SWIM once, then USB |
 | OLED | None | 4-pin socket for 0.49", 0.91", 0.96" modules |
 | Mode inputs | Bare pins | HEX, BAR, INV named, with pull-ups in the kernel |
@@ -243,7 +289,7 @@ leaves a board that only SWIM can mend: SWIM stays on pin 22 for that.
 
 - `BOARD` gains `BOARD_WREN24 equ 3`. Today the kernel writes `IF BOARD = BOARD_OLED ...
   ELSE` (LED) `... ENDIF`; those become `IF BOARD <> BOARD_LED` where Wren 24 shares the
-  OLED code, with Wren 24's own code (UART, PD5/PD6 pull-ups off, b5/b6 read as 1, the
+  OLED code, with Wren 24's own code (UART, PD5/PD6 pull-ups off, D5/D6 read as 1, the
   breakpoint check) in `IF BOARD = BOARD_WREN24` blocks, nested where needed (Wren.Asm's
   `IF` nests).
 - **The OLED Thing's and LED Thing's kernels stay byte-identical.** Before the first kernel
@@ -253,7 +299,7 @@ leaves a board that only SWIM can mend: SWIM stays on pin 22 for that.
 
 ### Wren.Link: a serial transport to the kernel
 
-- A new `KernelLink` beside `ThingLink`: the CH340N's COM port (found by USB vendor 1A86),
+- A new `KernelLink` beside `ThingLink`: the CH343P's COM port (found by USB vendor 1A86),
   the frames above, and memory reads and writes. `ThingProgrammer`'s upload (FAT in EEPROM,
   then store blocks) and its wear readings run through it as they run through SWIM today,
   behind a small memory interface both transports offer.
@@ -284,8 +330,8 @@ leaves a board that only SWIM can mend: SWIM stays on pin 22 for that.
 The tools are TTLSim's (sillycowvalley/TTLSim): its capture and headless EasyEDA export,
 `reggie16-layout pass`, `check` and `smd-place`, and the `board-round` skill, with
 `Documentation/PCB_LAYOUT_GUIDELINES.md` (USB-C, Surface-mount parts, Ordering at JLC).
-TTLSim knows the USB-C, TSSOP-20, SOIC-8, SOD-123 and 0805 footprints already; it has no
-STM8S103 or CH340N part yet (open item 3).
+TTLSim knows the USB-C, TSSOP-20, SOT-23, SOD-123 and 0805 footprints already; it has no
+STM8S103, CH343P (QFN-16) or XC6206 part yet (open item 3).
 
 ## Phases after approval
 
@@ -296,33 +342,34 @@ STM8S103 or CH340N part yet (open item 3).
 | 4 | Kernel: `BOARD_WREN24`, serial loader, debug hooks; Wren.Emu UART and `Wren24` board | Claude | OLED and LED kernel hashes unchanged; all tests pass; emulator tests: upload, run, breakpoints, step, variables, kernel update over the emulated UART |
 | 5 | Wren.Link `KernelLink`, `KernelDebugger`, `FakeWren24` | Claude | Wren.Link.Tests pass against `FakeWren24` |
 | 6 | App: Board **Wren 24**, Target **Wren 24 on USB** | Claude | App tests pass |
-| 7 | Bring-up on the real boards | Michael | Install kernel over SWIM; upload, debug and update the kernel over USB; OLED reads the right way up |
+| 7 | Bring-up on the real boards | Michael | Install kernel over SWIM; upload, debug and update the kernel over USB, at 5 V and at 3.3 V; OLED reads the right way up |
 
 Phases 2-3 and 4-6 can run side by side: the firmware needs no board until phase 7.
 
 ## Open items
 
-1. **5 V or 3.3 V?** Recommended: 5 V, USB through D1, no regulator (matches breadboard
-   logic and the Things). The other choices: 3.3 V from an AMS1117 as on the blue board
-   (the breadboard then needs 3.3 V logic or level care), or a solder jumper choosing
-   either (Michael would solder a bridge).
+1. **The CH343P with USB unplugged.** On a powered rail with no USB, VIO is powered and
+   VDD5 is not. WCH's datasheet says VIO draws 2 µA in suspend; whether VIO without VDD5
+   is allowed is checked in the datasheet at capture. If not, a diode from VCC to VDD5 or
+   powering VDD5 from VCC at 5 V are the fixes.
 2. **Store blocks for the loader.** Reserving 12 store blocks with FAT value $FD is the
    plan; say if Wren 24 should rather drop an OLED kernel feature to keep all 54.
-3. **TTLSim has no STM8S103 or CH340N part.** The capture needs both. They are added to
-   TTLSim on a branch there (Michael merges), or Wren 24's capture is drawn by hand in
-   EasyEDA instead. Recommended: add them to TTLSim.
-4. **b5 and b6 are lost.** On Wren 24 they read 1. A program that reads all eight b inputs
+3. **TTLSim has no STM8S103, CH343P or XC6206 part**, and no QFN-16 footprint. The capture
+   needs them. They are added to TTLSim on a branch there (Michael merges), or Wren 24's
+   capture is drawn by hand in EasyEDA instead. Recommended: add them to TTLSim.
+4. **D5 and D6 are lost.** On Wren 24 they read 1. A program that reads all eight D inputs
    runs, but sees those two as open.
 5. **Pin 8 (5V USB) can be fed by mistake.** Feeding it from a breadboard supply would push
    into the computer's VBUS. Keep it (useful for powering the breadboard from USB) or make
    it NC?
-6. **USB with a 3.3 V breadboard rail** pushes the rail to 4.6 V. The rule "a 3.3 V rail
-   and USB never together" goes in the board's sheet, unless open item 1 picks 3.3 V.
+6. **J2 left on a powered rail.** With the shunt on 5V or 3V3 while a rail also feeds VCC,
+   the two supplies meet (Power, above). The board's sheet and the silk say "on a powered
+   rail, shunt off".
 7. **HSI accuracy at 115200 baud.** The HSI is trimmed to 1 % at 25 °C and drifts with
    temperature; UART wants under about 3 %. Checked at bring-up; 57600 is the fallback.
 8. **Auto-reset from RTS.** Windows may toggle RTS when a port opens, resetting the board,
-   and another terminal program may hold it in reset. Wren drives RTS itself. The CH340N's
-   pins (RTS on pin 4) are checked against WCH's datasheet at capture.
+   and another terminal program may hold it in reset. Wren drives RTS itself. The CH343P's
+   RTS pin is checked against WCH's datasheet at capture.
 9. **The OLED's orientation.** The kernel flips the display for the OLED Thing's module,
    which is mounted turned 180°. On Wren 24 the module may need the other way: a Wren 24
    `IF` block if so, found at bring-up.
@@ -333,11 +380,12 @@ Phases 2-3 and 4-6 can run side by side: the firmware needs no board until phase
 12. **Support the blue board directly?** It has the same chip. Wren already emulates it with
     an OLED wired on (Board → Development board). With a USB-serial dongle on PD5/PD6 and
     an OLED on PB4/PB5 it could run the Wren 24 kernel unchanged: a later Board choice.
-13. **STM8 stock.** 863 at JLC on 2026-12-07 (C92081), 778 of C55961. Checked on the day.
+13. **Stock.** STM8: 863 at JLC on 2026-12-07 (C92081), 778 of C55961. CH343P: 15,003.
+    Checked on the day.
 14. **No USB ESD protection.** Normal for a hobby board; a USBLC6-2 (SOT-23-6) would add a
     line and some room if wanted.
 15. **Board detection.** Install kernel tells the OLED Thing from the LED Thing; Wren 24 and
     an OLED Thing both answer with an OLED. The Board menu's choice decides, and Install
     kernel checks the chip's 640 B EEPROM (an S103) before writing a Wren 24 kernel.
-16. **CH340 driver on Windows.** Windows 10 and 11 usually fetch it on first plug-in; the
-    bring-up sheet says what to do if not.
+16. **CH343 driver on Windows.** Windows 10 and 11 may need WCH's driver (Windows Update
+    usually fetches it). Checked at bring-up; the bring-up sheet says what to do.
