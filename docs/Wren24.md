@@ -1,7 +1,8 @@
 # Wren 24
 
 **Status: plan, awaiting Michael's approval. Nothing is captured, laid out or changed in the
-firmware yet.**
+firmware yet. Wren 24 is a design exercise: it is taken to a routed board and fab outputs,
+like the 6502 board, and not ordered.**
 
 Wren 24 is Wren's own board: an STM8S103F3 with a small OLED, in a 0.6" DIP-24 shape for a
 breadboard or any 0.6" DIP socket, with USB-C on one end for power and programming. It runs
@@ -17,11 +18,14 @@ is Wren's own: none of Digicool's artwork or names.
 |---|---|
 | Name | Wren 24 |
 | Shape | 0.6" DIP-24: 2 rows of 12 pins, 2.54 mm pitch, rows 15.24 mm apart |
-| Chip | STM8S103F3P6, **TSSOP-20** (below: TSSOP-20 or UFQFPN-20) |
+| Scope | Routed board and fab outputs (Gerbers, BOM, CPL). No order, no bring-up |
+| Chip | STM8S103F3P6, **TSSOP-20** (Michael kept it over USB-native chips; below: TSSOP-20 or UFQFPN-20) |
 | Chip wiring | As the OLED Thing, except PD5/PD6 (D6, D5), which become the USB serial port |
 | Pin names | **D0-D7** for the 8 input bits, as on the OLED Thing's silk |
 | OLED | A module on a through-hole 4-pin socket: 0.49" 64x32, 0.91" 128x32 and 0.96" 128x64 all fit |
-| USB | USB-C; **CH343P** USB-serial on UART1 (PD5 TX, PD6 RX); auto-reset from RTS |
+| USB | USB-C; **CH343P** USB-serial on UART1 (PD5 TX, PD6 RX); auto-reset from DTR |
+| Reset | No button: DTR auto-reset over USB, SWIM, or the NRST pin |
+| LEDs | Power; USB TX and RX activity; a user LED shared with D7 (PD4), which `LEDS` lights |
 | Programming | Kernel installed once over SWIM; after that programs upload and debug over USB |
 | Supply | **3.3 V or 5 V.** From the DIP pins: whatever VCC it is given (2.95-5.5 V). From USB: a 3-pin header and shunt chooses 5 V, 3.3 V, or none |
 | Assembly | JLC places every SMD part, **top side only**; Michael solders only through-hole parts |
@@ -39,10 +43,10 @@ calls them b0-b7). Every other port pin is named in full (PD2, PD3, PA1...), nev
 
 | DIP | Silk | Chip pin (TSSOP-20) | Function | Why here |
 |---|---|---|---|---|
-| 1 | D7 | PD4 (1) | Input bit 7 | Chip pin 1 |
+| 1 | D7 | PD4 (1) | Input bit 7; **user LED** (active low, cut-trace JP1) | Chip pin 1 |
 | 2 | D6 TX | PD5 (2) | UART1 TX; to the CH343P through 1 kΩ | Chip pin 2 |
 | 3 | D5 RX | PD6 (3) | UART1 RX; from the CH343P through 1 kΩ | Chip pin 3 |
-| 4 | NRST | NRST (4) | Reset: programmer, auto-reset | Blue board's RST |
+| 4 | NRST | NRST (4) | Reset: programmer, DTR auto-reset | Blue board's RST |
 | 5 | HEX | PA1 (5) | Mode input, pull-up | Blue board's A1 |
 | 6 | BAR | PA2 (6) | Mode input, pull-up | Blue board's A2 |
 | 7 | GND | VSS (7) | Ground | Blue board's GND |
@@ -69,6 +73,19 @@ calls them b0-b7). Every other port pin is named in full (PD2, PD3, PA1...), nev
 - **D5 and D6 (PD6, PD5) are the serial port**, so on Wren 24 the kernel reads them as 1
   (open item 4). The 1 kΩ resistors let a breadboard device drive RX, or listen on TX,
   when USB is not in use.
+- **The user LED shares D7 (PD4)**, so it costs no pin. It is wired VCC → LED4 → R8
+  6.8 kΩ → JP1 → PD4: it lights when the pin is low. With the pin high or open (the
+  kernel's pull-up) there is no voltage across it, so D7 still reads 1 when left open.
+  When something drives D7 low, the LED shows it, and that driver sinks **0.47 mA at 5 V,
+  0.22 mA at 3.3 V** ((VCC − 1.8 V) / 6.8 kΩ); a 74HC or Mega output does not notice. The
+  red NCD0805R1 is bright enough at 0.2 mA to see indoors. JP1 is a cut-trace jumper (two
+  pads joined by a thin trace): a knife cut takes the LED off the pin for good, no
+  soldering. Why D7: not PB5 (I2C), not PD5/PD6 (the UART), not PC4, PD2 or PD3 (their
+  analog inputs would read the LED's current); D7 is pin 1, beside the other LEDs.
+- **Wren BASIC reaches it with `LEDS`**, the LED Thing's opcode ($76): on Wren 24, `LEDS 1`
+  makes PD4 an output, low, and the LED lights; `LEDS 0` makes PD4 an input with its
+  pull-up again (D7 back to an input). The Wren 24 kernel's opcode table ends at $76, as
+  the LED Thing's does, and the compiler allows `LEDS` on both.
 - **Mode inputs (HEX, BAR, INV).** The OLED Thing ties HEX and INV low with solder jumpers.
   On Wren 24 they are DIP pins with the kernel's pull-ups: a wire to GND on the breadboard
   does what the Thing's jumper does, and can be moved.
@@ -88,27 +105,39 @@ not say.
 | U2 | CH343P USB-serial, separate I/O supply (VIO) | QFN-16 3x3 | JLC | C2846043 | Extended | 15,003 |
 | U3 | XC6206P332MR 3.3 V LDO, 200 mA | SOT-23 | JLC | C5446 | Basic | 663,469 |
 | J1 | USB-C receptacle TYPE-C-31-M-12 | SMD, mid-mount | JLC | C165948 | Extended | 326,851 |
-| D1 | B5819W Schottky, 1 A 40 V (VBUS to the 5 V position) | SOD-123 | JLC | C8598 | ? (TTLSim lists Basic) | 1,659,659 |
-| D2 | 1N4148W (RTS to NRST) | SOD-123 | JLC | C81598 | Basic | 3,111,823 |
+| D1 | B5819W Schottky, 1 A 40 V (VBUS to the 5 V position) | SOD-123 | JLC | C8598 | Basic | 1,659,659 |
+| D2 | 1N4148W (DTR to NRST) | SOD-123 | JLC | C81598 | Basic | 3,111,823 |
 | R1, R2 | 5.1 kΩ, CC1 and CC2 to GND, one each | 0805 | JLC | C27834 | Basic | 2,677,357 |
 | R3, R4 | 1 kΩ, CH343P TXD/RXD to RX/TX | 0805 | JLC | C17513 | Basic | 33,386,698 |
 | R5 | 4.7 kΩ, power LED | 0805 | JLC | C17673 | Basic | 4,946,828 |
+| R6, R7 | 2.2 kΩ, USB activity LEDs | 0805 | JLC | C17520 | Basic | 2,350,669 |
+| R8 | 6.8 kΩ, user LED | 0805 | JLC | C17772 | Basic | 332,157 |
 | LED1 | Green LED, power | 0805 | JLC | C2297 | Basic | 3,483,384 |
-| C1, C7, C8 | 1 µF: VCAP (ST asks 470 nF-3.3 µF); U3 in; U3 out | 0805 | JLC | C28323 | ? | 2,847,965 |
+| LED2, LED3 | Yellow LEDs, USB RX and TX activity | 0805 | JLC | C2296 | Basic | 617,339 |
+| LED4 | Red LED, user (on D7) | 0805 | JLC | C84256 | Basic | 2,576,431 |
+| JP1 | Cut-trace jumper, user LED | Copper only | (board) | none | | |
+| C1, C7, C8 | 1 µF: VCAP (ST asks 470 nF-3.3 µF); U3 in; U3 out | 0805 | JLC | C28323 | Basic | 2,847,965 |
 | C2-C6 | 100 nF: NRST, VDD, CH343P VDD5, V3, VIO | 0805 | JLC | C49678 | Basic | 13,404,606 |
 | C9 | 10 µF, bulk on VCC | 0805 | JLC | C15850 | Basic | 7,345,624 |
 | P1, P2 | 1x12 male header, 2.54 mm, **turned (round) pins** | Through-hole | Michael | none (placeholder) | | |
 | P3 | 1x4 female socket, 2.54 mm, for the OLED module | Through-hole | Michael | none (placeholder) | | |
 | J2 | 1x3 male header and a shunt: the USB supply selector | Through-hole | Michael | none (placeholder) | | |
 
-**22 JLC-placed parts (13 BOM lines, 4 of them Extended) and 4 through-hole parts** (the
-shunt is a loose part). Turned-pin headers fit DIP sockets and breadboards; square header
+**27 JLC-placed parts (17 BOM lines, 3 of them Extended: U1, U2, J1) and 4 through-hole
+parts** (the shunt is a loose part). Turned-pin headers fit DIP sockets and breadboards; square header
 pins are too thick for many sockets. A through-hole part's LCSC number is only EasyEDA's
 placeholder, marked "Do not place" at the order. The STM8 stock is low: C55961
 (STM8S103F3P6, the same chip off a cut tape, 778 at JLC) is the fallback.
 
-Left out, on purpose: a reset button (reset comes from Wren over USB, or NRST to GND on the
-breadboard), a polyfuse (the board draws a few mA; the host limits USB current) and USB ESD
+**The USB activity LEDs** need no special pins: the CH343P has none for them, so each LED
+hangs from VCC through 2.2 kΩ onto a serial line that idles high, and flickers as the line
+carries data. LED2 (RX, data into the board) sits on the CH343P's TXD; LED3 (TX, data out
+of the board) on PD5 itself, on the chip's side of R4, so each LED is on a line a
+push-pull output drives directly. They draw 1.4 mA at 5 V, 0.6 mA at 3.3 V, only while a
+bit is low.
+
+Left out, on purpose: a reset button (Michael's decision: DTR auto-reset, SWIM, or the
+NRST pin), a polyfuse (the board draws a few mA; the host limits USB current) and USB ESD
 protection (open item 14).
 
 ### TSSOP-20 or UFQFPN-20
@@ -148,12 +177,12 @@ selector J2 (a 3-pin header beside the OLED socket, with one shunt) decides:
 With the shunt **off**, USB still reaches the CH343P's VDD5 (and pin 8), so uploading and
 debugging work, but **USB and the breadboard rail never touch**: nothing flows into the
 rail from USB, or from the rail into the computer. That is the answer to back-feed: the
-board's sheet says "on a powered rail, shunt off".
+silk says "on a powered rail, shunt off".
 
 | What can go wrong | What stops it |
 |---|---|
-| Shunt on **5V**, board on a rail | D1 stops the rail feeding the computer. A 5 V rail is fine (the higher wins); a 3.3 V rail would be pushed to 4.6 V: the sheet says shunt off |
-| Shunt on **3V3**, board on a 5 V rail | The rail would push back into the LDO's output: the sheet says shunt off |
+| Shunt on **5V**, board on a rail | D1 stops the rail feeding the computer. A 5 V rail is fine (the higher wins); a 3.3 V rail would be pushed to 4.6 V: the silk says shunt off |
+| Shunt on **3V3**, board on a 5 V rail | The rail would push back into the LDO's output: the silk says shunt off |
 | Something feeds pin 8 | Pin 8 is raw VBUS, out only (open item 5) |
 
 Why a shunt and not something cleverer: an automatic power switch (ideal-diode chips, a
@@ -168,7 +197,7 @@ To scale in the infographic. USB-C at the top end, flush with the edge.
 |---|---|---|
 | USB | 0-8.5 | J1, centred between the pin rows |
 | Power and USB serial | 8.5-18 | R1, R2, D1, U3, C7, C8, U2, C4-C6, R3, R4, D2 |
-| Chip | 18-27 | U1, C1-C3, C9, LED1, R5 |
+| Chip and LEDs | 18-27 | U1, C1-C3, C9, LED1-LED4, R5-R8, JP1 |
 | OLED socket | 28-34 | P3 (two rows, below) |
 | Selector | 35.5-40.6 | J2 |
 
@@ -229,8 +258,8 @@ the order page has the last word. About $58 more per order for about 7 mm less b
 | Program upload | SWIM only | SWIM once, then USB |
 | OLED | None | 4-pin socket for 0.49", 0.91", 0.96" modules |
 | Mode inputs | Bare pins | HEX, BAR, INV named, with pull-ups in the kernel |
-| LEDs | PWR, and TEST on PB5 (fights I2C SDA) | PWR only; nothing on PB5 |
-| Reset | Tact button | Auto-reset from Wren over USB; NRST on pin 4 |
+| LEDs | PWR, and TEST on PB5 (fights I2C SDA) | PWR, USB RX and TX, a user LED shared with D7; nothing on PB5 |
+| Reset | Tact button | No button: DTR auto-reset over USB; NRST on pin 4 |
 | Pin order | Chip order round the package | The same order, two spare pins at each far end |
 
 ## Firmware
@@ -244,8 +273,11 @@ Measured on this branch's kernel with Wren.Asm:
 | OLED Thing | $925C | 4,686 | **19** |
 | LED Thing | $89CA | 2,429 | 2,213 |
 
-The serial loader cannot fit below $9270 beside the OLED code. **Plan: the Wren 24 kernel
-puts its serial code in the first 12 blocks of the program store** ($9280-$957F, 768 bytes)
+The serial loader cannot fit below $9270 beside the OLED code. **Michael's decision: the
+Wren 24 kernel takes the room from its own program store**, in the Wren 24 build only. The
+S103's flash is rated about 10,000 writes against the S003's 100, so Wren 24 needs less
+spare store for wear-levelling. **The Wren 24 kernel puts its serial code in the first 12
+blocks of the program store** ($9280-$957F, 768 bytes)
 and its FAT marks those blocks reserved with a new value, $FD ("kernel"). The FAT format,
 its version, the info block's place and the store address all stay as they are; Wren's
 planner treats $FD as never free; programs on Wren 24 get 42 blocks (2,688 bytes; the OLED
@@ -263,7 +295,8 @@ kernel offers.
 | Run, stop, reset | 40 |
 | Breakpoints: a table of 8 bytecode addresses checked in `vm_next` while debugging; stop loop; step one opcode | 120 |
 | Kernel update: a small updater copied into RAM, polling the UART and writing any flash block | 160 |
-| **Total** | **about 640 (12 blocks reserved: 768)** |
+| `LEDS` for the user LED (PD4 output low, or input with pull-up) | 20 |
+| **Total** | **about 660 (12 blocks reserved: 768; the store keeps 42 of its 54)** |
 
 The protocol sketch (Wren sends, the kernel answers; one frame at a time):
 
@@ -300,7 +333,7 @@ leaves a board that only SWIM can mend: SWIM stays on pin 22 for that.
 ### Wren.Link: a serial transport to the kernel
 
 - A new `KernelLink` beside `ThingLink`: the CH343P's COM port (found by USB vendor 1A86),
-  the frames above, and memory reads and writes. `ThingProgrammer`'s upload (FAT in EEPROM,
+  DTR pulsed to reset the board, the frames above, and memory reads and writes. `ThingProgrammer`'s upload (FAT in EEPROM,
   then store blocks) and its wear readings run through it as they run through SWIM today,
   behind a small memory interface both transports offer.
 - A `KernelDebugger` beside `ThingDebugger`: breakpoints in the kernel's table (8 lines at
@@ -335,16 +368,16 @@ STM8S103, CH343P (QFN-16) or XC6206 part yet (open item 3).
 
 ## Phases after approval
 
-| # | Phase | Who | Gate |
-|---|---|---|---|
-| 2 | Capture, export, layout pass (`board-round` steps 1-6) | Claude | Export clean (no `EDA`/`TTL` warnings); `check` clean: SMD on top, 2.5 mm from edges, USB-C flush with edge rails |
-| 3 | Route, DRC, Gerbers (`board-round` steps 7-11) | Michael routes; Claude checks the routed board | Routed check (every net, every supply pin), DRC, Gerbers checked; stock checked on the day; order |
-| 4 | Kernel: `BOARD_WREN24`, serial loader, debug hooks; Wren.Emu UART and `Wren24` board | Claude | OLED and LED kernel hashes unchanged; all tests pass; emulator tests: upload, run, breakpoints, step, variables, kernel update over the emulated UART |
-| 5 | Wren.Link `KernelLink`, `KernelDebugger`, `FakeWren24` | Claude | Wren.Link.Tests pass against `FakeWren24` |
-| 6 | App: Board **Wren 24**, Target **Wren 24 on USB** | Claude | App tests pass |
-| 7 | Bring-up on the real boards | Michael | Install kernel over SWIM; upload, debug and update the kernel over USB, at 5 V and at 3.3 V; OLED reads the right way up |
+| # | Phase | Who | Gate | When |
+|---|---|---|---|---|
+| 2 | Capture, export, layout pass (`board-round` steps 1-6) | Claude | Export clean (no `EDA`/`TTL` warnings); `check` clean: SMD on top, 2.5 mm from edges, USB-C flush with edge rails | Next |
+| 3 | Route, DRC, fab outputs (`board-round` steps 7-11) | Michael routes; Claude checks the routed board | Routed check (every net, every supply pin), DRC, Gerbers checked; Gerbers, BOM and CPL in `hardware/Wren24/` | After 2 |
+| 4 | Kernel: `BOARD_WREN24`, serial loader, debug hooks, `LEDS`; Wren.Emu UART and `Wren24` board | Claude | OLED and LED kernel hashes unchanged; all tests pass; emulator tests: upload, run, breakpoints, step, variables, user LED, kernel update over the emulated UART | Not scheduled |
+| 5 | Wren.Link `KernelLink`, `KernelDebugger`, `FakeWren24` | Claude | Wren.Link.Tests pass against `FakeWren24` | Not scheduled |
+| 6 | App: Board **Wren 24**, Target **Wren 24 on USB** | Claude | App tests pass | Not scheduled |
 
-Phases 2-3 and 4-6 can run side by side: the firmware needs no board until phase 7.
+The project ends at phase 3: no order and no bring-up. Phases 4-6 need no board and stay
+here for when they are wanted.
 
 ## Open items
 
@@ -363,29 +396,32 @@ Phases 2-3 and 4-6 can run side by side: the firmware needs no board until phase
    into the computer's VBUS. Keep it (useful for powering the breadboard from USB) or make
    it NC?
 6. **J2 left on a powered rail.** With the shunt on 5V or 3V3 while a rail also feeds VCC,
-   the two supplies meet (Power, above). The board's sheet and the silk say "on a powered
-   rail, shunt off".
-7. **HSI accuracy at 115200 baud.** The HSI is trimmed to 1 % at 25 °C and drifts with
-   temperature; UART wants under about 3 %. Checked at bring-up; 57600 is the fallback.
-8. **Auto-reset from RTS.** Windows may toggle RTS when a port opens, resetting the board,
-   and another terminal program may hold it in reset. Wren drives RTS itself. The CH343P's
-   RTS pin is checked against WCH's datasheet at capture.
-9. **The OLED's orientation.** The kernel flips the display for the OLED Thing's module,
-   which is mounted turned 180°. On Wren 24 the module may need the other way: a Wren 24
-   `IF` block if so, found at bring-up.
+   the two supplies meet (Power, above). The silk says "on a powered rail, shunt off".
+7. **HSI accuracy at 115200 baud** (if the board is ever built). The HSI is trimmed to
+   1 % at 25 °C and drifts with temperature; UART wants under about 3 %. 57600 is the fallback.
+8. **Auto-reset from DTR.** Windows may toggle DTR when a port opens, resetting the board,
+   and another terminal program may hold it in reset. Wren drives DTR itself. The CH343P's
+   DTR pin is checked against WCH's datasheet at capture.
+9. **The OLED's orientation** (if the board is ever built). The kernel flips the display
+   for the OLED Thing's module, which is mounted turned 180°. On Wren 24 the module may need the other way: a Wren 24
+   `IF` block if so, found then.
 10. **Larger OLEDs.** The kernel stays 64x32 in this project. 128x32 and 128x64 modules fit
     the board but show the 64x32 picture in their corner until later kernel work.
 11. **Two OLED rows, one wrong.** Soldering the socket into the wrong row reverses the
-    module's power. The silk names each row; the bring-up sheet shows both.
+    module's power. The silk names each row.
 12. **Support the blue board directly?** It has the same chip. Wren already emulates it with
     an OLED wired on (Board → Development board). With a USB-serial dongle on PD5/PD6 and
     an OLED on PB4/PB5 it could run the Wren 24 kernel unchanged: a later Board choice.
-13. **Stock.** STM8: 863 at JLC on 2026-12-07 (C92081), 778 of C55961. CH343P: 15,003.
-    Checked on the day.
+13. **Stock**, only if the board is ever ordered. STM8: 863 at JLC on 2026-12-07 (C92081),
+    778 of C55961. CH343P: 15,003.
 14. **No USB ESD protection.** Normal for a hobby board; a USBLC6-2 (SOT-23-6) would add a
     line and some room if wanted.
 15. **Board detection.** Install kernel tells the OLED Thing from the LED Thing; Wren 24 and
     an OLED Thing both answer with an OLED. The Board menu's choice decides, and Install
     kernel checks the chip's 640 B EEPROM (an S103) before writing a Wren 24 kernel.
-16. **CH343 driver on Windows.** Windows 10 and 11 may need WCH's driver (Windows Update
-    usually fetches it). Checked at bring-up; the bring-up sheet says what to do.
+16. **CH343 driver on Windows** (if the board is ever built). Windows 10 and 11 may need
+    WCH's driver; Windows Update usually fetches it.
+17. **LED2 with USB unplugged.** With VIO powered and VDD5 not, the CH343P's TXD may sit low
+    and light LED2 steadily. Checked with open item 1 in the datasheet.
+18. **The cut-trace jumper in TTLSim.** JP1 is copper only (two pads and a thin trace). TTLSim
+    may have no such footprint: added with the parts of open item 3.
