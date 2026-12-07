@@ -167,6 +167,17 @@ What makes both voltages easy is the USB-serial chip: the **CH343P** takes its c
 board's VCC. So its serial levels are always the chip's levels, 3.3 V or 5 V, with no level
 shifter. A CH340 cannot do this: it must be wired for one voltage or the other (its V3 pin).
 
+From WCH's CH343 datasheet (CH343DS1):
+
+| Point | What the board does |
+|---|---|
+| VIO powered while VDD5 and V3 are at 0 V (USB unplugged) | Allowed: VIO draws nothing with the inputs high or open, and feeds nothing back into VDD5 or V3 |
+| VBUS pin (9) | Straight to USB VBUS (6.5 V maximum, internal pull-down): the chip sleeps when USB goes |
+| V3 (6) | 100 nF to GND only, since VDD5 is 5 V |
+| DTR# (12) | No pull-down: a pull-down at power-up turns it into TNOW (half duplex). D2's anode is on NRST, so it pulls nothing down |
+| ACT# (10), DCD#, RTS#, DSR#, CTS#, RI# | Left open (ACT# is an output; the inputs have pull-ups) |
+| Windows | Windows' own CDC driver works; WCH's VCP driver is optional |
+
 **From the DIP pins**, the board simply runs at the VCC it is given. **From USB**, the
 selector J2 (a 3-pin header beside the OLED socket, with one shunt) decides:
 
@@ -383,10 +394,8 @@ here for when they are wanted.
 
 ## Open items
 
-1. **The CH343P with USB unplugged.** On a powered rail with no USB, VIO is powered and
-   VDD5 is not. WCH's datasheet says VIO draws 2 µA in suspend; whether VIO without VDD5
-   is allowed is checked in the datasheet at capture. If not, a diode from VCC to VDD5 or
-   powering VDD5 from VCC at 5 V are the fixes.
+<!-- 1 retired -->
+
 2. **Store blocks for the loader.** Reserving 12 store blocks with FAT value $FD is the
    plan; say if Wren 24 should rather drop an OLED kernel feature to keep all 54.
 3. **TTLSim has no STM8S103, CH343P or XC6206 part**, and no QFN-16 footprint. The capture
@@ -421,9 +430,10 @@ here for when they are wanted.
 15. **Board detection.** Install kernel tells the OLED Thing from the LED Thing; Wren 24 and
     an OLED Thing both answer with an OLED. The Board menu's choice decides, and Install
     kernel checks the chip's 640 B EEPROM (an S103) before writing a Wren 24 kernel.
-16. **CH343 driver on Windows** (if the board is ever built). Windows 10 and 11 may need
-    WCH's driver; Windows Update usually fetches it.
-17. **LED2 with USB unplugged.** With VIO powered and VDD5 not, the CH343P's TXD may sit low
-    and light LED2 steadily. Checked with open item 1 in the datasheet.
+<!-- 16 retired -->
+
+17. **LED2 with USB unplugged.** With VIO powered and VDD5 not, WCH's datasheet says VIO
+    draws nothing and feeds nothing back, but not what TXD does; if it sat low it would light
+    the RX LED steadily. Checked if the board is ever built.
 18. **The cut-trace jumper in TTLSim.** JP1 is copper only (two pads and a thin trace). TTLSim
     may have no such footprint: added with the parts of open item 3.
