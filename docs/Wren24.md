@@ -288,8 +288,8 @@ Measured on this branch's kernel with Wren.Asm:
 
 The serial loader cannot fit below $9270 beside the OLED code. **Michael's decision: the
 Wren 24 kernel takes the room from its own program store**, in the Wren 24 build only. The
-S103's flash is rated about 10,000 writes against the S003's 100, so Wren 24 needs less
-spare store for wear-levelling. **The Wren 24 kernel puts its serial code in the first 12
+S103's program flash is rated 100,000 writes (ST DocID15441, Table 37) against the
+S003's 100, so Wren 24 needs less spare store for wear-levelling. **The Wren 24 kernel puts its serial code in the first 12
 blocks of the program store** ($9280-$957F, 768 bytes)
 and its FAT marks those blocks reserved with a new value, $FD ("kernel"). The FAT format,
 its version, the info block's place and the store address all stay as they are; Wren's

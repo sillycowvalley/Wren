@@ -22,7 +22,7 @@ A Thing's flash is rated for only ~100 writes, so firmware reaches it last:
 
 - **Development board:** STM8S103F3P6 "minimum system" boards. They have the same core,
   peripherals and pins as the S003, including I2C on PB4/PB5, so the same binary runs on
-  both. 8 KB flash like the S003, but rated ~10k writes instead of ~100, and 640 B
+  both. 8 KB flash like the S003, but rated 100k writes instead of ~100, and 640 B
   EEPROM. The board's test LED is usually on PB5 (SDA); remove it if I2C misbehaves.
   Cheap boards sometimes carry a relabelled S003; it would still work, with an
   unguaranteed flash rating.
