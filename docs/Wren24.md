@@ -31,7 +31,7 @@ is Wren's own: none of Digicool's artwork or names.
 | Programming | Kernel installed once over SWIM; after that programs upload and debug over USB |
 | Supply | **3.3 V or 5 V.** From the DIP pins: whatever VCC it is given (2.95-5.5 V). From USB: a 3-pin header and shunt chooses 5 V, 3.3 V, or none |
 | Assembly | JLC places every SMD part, **top side only**; Michael solders only through-hole parts |
-| Board | 17.8 x 40.6 mm (0.7" x 1.6"), 2 layers (estimate; the layout pass confirms it) |
+| Board | 43.18 x 17.78 mm (1.7" x 0.7"), 2 layers, all SMD on the top |
 
 ## DIP-24 pin map
 
@@ -45,7 +45,7 @@ calls them b0-b7). Every other port pin is named in full (PD2, PD3, PA1...), nev
 
 | DIP | Silk | Chip pin (TSSOP-20) | Function | Why here |
 |---|---|---|---|---|
-| 1 | D7 | PD4 (1) | Input bit 7; **user LED** (active low, cut-trace JP1) | Chip pin 1 |
+| 1 | D7 | PD4 (1) | Input bit 7; **user LED** (active low, cut-trace J3) | Chip pin 1 |
 | 2 | D6 TX | PD5 (2) | UART1 TX; to the CH343P through 1 kΩ | Chip pin 2 |
 | 3 | D5 RX | PD6 (3) | UART1 RX; from the CH343P through 1 kΩ | Chip pin 3 |
 | 4 | NRST | NRST (4) | Reset: programmer, DTR auto-reset | Blue board's RST |
@@ -75,12 +75,12 @@ calls them b0-b7). Every other port pin is named in full (PD2, PD3, PA1...), nev
 - **D5 and D6 (PD6, PD5) are the serial port**, so on Wren 24 the kernel reads them as 1
   (open item 4). The 1 kΩ resistors let a breadboard device drive RX, or listen on TX,
   when USB is not in use.
-- **The user LED shares D7 (PD4)**, so it costs no pin. It is wired VCC → LED4 → R8
-  6.8 kΩ → JP1 → PD4: it lights when the pin is low. With the pin high or open (the
+- **The user LED shares D7 (PD4)**, so it costs no pin. It is wired VCC → D6 → R8
+  6.8 kΩ → J3 → PD4: it lights when the pin is low. With the pin high or open (the
   kernel's pull-up) there is no voltage across it, so D7 still reads 1 when left open.
   When something drives D7 low, the LED shows it, and that driver sinks **0.47 mA at 5 V,
   0.22 mA at 3.3 V** ((VCC − 1.8 V) / 6.8 kΩ); a 74HC or Mega output does not notice. The
-  red NCD0805R1 is bright enough at 0.2 mA to see indoors. JP1 is a cut-trace jumper (two
+  red NCD0805R1 is bright enough at 0.2 mA to see indoors. J3 is a cut-trace jumper (two
   pads joined by a thin trace): a knife cut takes the LED off the pin for good, no
   soldering. Why D7: not PB5 (I2C), not PD5/PD6 (the UART), not PC4, PD2 or PD3 (their
   analog inputs would read the LED's current); D7 is pin 1, beside the other LEDs.
@@ -96,44 +96,23 @@ calls them b0-b7). Every other port pin is named in full (PD2, PD3, PA1...), nev
 
 ## Parts
 
-Every LCSC number below was read from its JLC part page on 2026-12-07. "JLC stock" is that
-day's figure: check it again on the day of the order (TTLSim `PCB_LAYOUT_GUIDELINES.md`,
-Ordering at JLC). Class: Basic or Extended as JLC's page gave it; "?" where the page did
-not say.
+The parts, with their designators, LCSC numbers and stock, are in
+[`hardware/Wren24/Wren24_BOM.md`](../hardware/Wren24/Wren24_BOM.md), the board's parts key.
 
-| Ref | Part | Package | Fitted by | LCSC | Class | JLC stock |
-|---|---|---|---|---|---|---|
-| U1 | STM8S103F3P6TR | TSSOP-20 | JLC | C92081 | Extended | 863 |
-| U2 | CH343P USB-serial, separate I/O supply (VIO) | QFN-16 3x3 | JLC | C2846043 | Extended | 15,003 |
-| U3 | XC6206P332MR 3.3 V LDO, 200 mA | SOT-23 | JLC | C5446 | Basic | 663,469 |
-| J1 | USB-C receptacle TYPE-C-31-M-12 | SMD, mid-mount | JLC | C165948 | Extended | 326,851 |
-| D1 | B5819W Schottky, 1 A 40 V (VBUS to the 5 V position) | SOD-123 | JLC | C8598 | Basic | 1,659,659 |
-| D2 | 1N4148W (DTR to NRST) | SOD-123 | JLC | C81598 | Basic | 3,111,823 |
-| R1, R2 | 5.1 kΩ, CC1 and CC2 to GND, one each | 0805 | JLC | C27834 | Basic | 2,677,357 |
-| R3, R4 | 1 kΩ, CH343P TXD/RXD to RX/TX | 0805 | JLC | C17513 | Basic | 33,386,698 |
-| R5 | 4.7 kΩ, power LED | 0805 | JLC | C17673 | Basic | 4,946,828 |
-| R6, R7 | 2.2 kΩ, USB activity LEDs | 0805 | JLC | C17520 | Basic | 2,350,669 |
-| R8 | 6.8 kΩ, user LED | 0805 | JLC | C17772 | Basic | 332,157 |
-| LED1 | Green LED, power | 0805 | JLC | C2297 | Basic | 3,483,384 |
-| LED2, LED3 | Yellow LEDs, USB RX and TX activity | 0805 | JLC | C2296 | Basic | 617,339 |
-| LED4 | Red LED, user (on D7) | 0805 | JLC | C84256 | Basic | 2,576,431 |
-| JP1 | Cut-trace jumper, user LED | Copper only | (board) | none | | |
-| C1, C7, C8 | 1 µF: VCAP (ST asks 470 nF-3.3 µF); U3 in; U3 out | 0805 | JLC | C28323 | Basic | 2,847,965 |
-| C2-C6 | 100 nF: NRST, VDD, CH343P VDD5, V3, VIO | 0805 | JLC | C49678 | Basic | 13,404,606 |
-| C9 | 10 µF, bulk on VCC | 0805 | JLC | C15850 | Basic | 7,345,624 |
-| P1, P2 | 1x12 male header, 2.54 mm, **turned (round) pins** | Through-hole | Michael | none (placeholder) | | |
-| P3 | 1x4 female socket, 2.54 mm, for the OLED module | Through-hole | Michael | none (placeholder) | | |
-| J2 | 1x3 male header and a shunt: the USB supply selector | Through-hole | Michael | none (placeholder) | | |
+| Kind | Parts |
+|---|---|
+| Placed by JLC, top side | U1 STM8S103F3P6TR, U2 CH343P, U3 XC6206P332MR, J1 USB-C, D1 B5819W, D2 1N4148W, D3-D6 LEDs (PWR green, RX and TX yellow, USER red), R1-R8, C1-C9: 27 parts, 17 BOM lines, 3 Extended (U1, U2, J1) |
+| Fitted by Michael | H1, H2: 1x12 turned-pin headers (the DIP rows); one 1x4 female socket in H3 or H4 (the OLED rows); J2: 1x3 header and shunt |
+| Copper only | J3, the USER LED's cut-trace jumper |
 
-**27 JLC-placed parts (17 BOM lines, 3 of them Extended: U1, U2, J1) and 4 through-hole
-parts** (the shunt is a loose part). Turned-pin headers fit DIP sockets and breadboards; square header
-pins are too thick for many sockets. A through-hole part's LCSC number is only EasyEDA's
-placeholder, marked "Do not place" at the order. The STM8 stock is low: C55961
-(STM8S103F3P6, the same chip off a cut tape, 778 at JLC) is the fallback.
+Turned-pin headers fit DIP sockets and breadboards; square header pins are too thick for
+many sockets. A through-hole part's LCSC number is only EasyEDA's placeholder, marked "Do
+not place" at an order. The STM8 stock is low: C55961 (the same chip off a cut tape) is
+the fallback.
 
 **The USB activity LEDs** need no special pins: the CH343P has none for them, so each LED
 hangs from VCC through 2.2 kΩ onto a serial line that idles high, and flickers as the line
-carries data. LED2 (RX, data into the board) sits on the CH343P's TXD; LED3 (TX, data out
+carries data. D4 (RX, data into the board) sits on the CH343P's TXD; D5 (TX, data out
 of the board) on PD5 itself, on the chip's side of R4, so each LED is on a line a
 push-pull output drives directly. They draw 1.4 mA at 5 V, 0.6 mA at 3.3 V, only while a
 bit is low.
@@ -204,38 +183,50 @@ in a second. A shunt is through-hole, costs nothing, and shows its state.
 
 ## Outline
 
-To scale in the infographic. USB-C at the top end, flush with the edge.
+The board lies with the USB-C at its west end, flush with the edge; H1 (DIP pins 1-12)
+runs along the south edge and H2 (pins 24-13) along the north, pin 1 at the west of each.
+The capture is `hardware/Wren24/Wren24.ttlproj`, the board `hardware/Wren24/EDA/Wren24.epro2`
+and its layout description `Wren24.board.json`.
 
-| Zone (from the USB end) | mm | Holds |
+| Zone (from the USB end) | x, mm | Holds |
 |---|---|---|
-| USB | 0-8.5 | J1, centred between the pin rows |
-| Power and USB serial | 8.5-18 | R1, R2, D1, U3, C7, C8, U2, C4-C6, R3, R4, D2 |
-| Chip and LEDs | 18-27 | U1, C1-C3, C9, LED1-LED4, R5-R8, JP1 |
-| OLED socket | 28-34 | P3 (two rows, below) |
-| Selector | 35.5-40.6 | J2 |
+| USB | 0-8.5 | J1, centred between the pin rows; J3 beside its tails |
+| USB serial and power | 8.5-21 | C4, C6, C7, C8 in a column; U2 with U3 above it; D1, C5 below; R1-R4 in a column |
+| Chip | 21-28 | U1; D2, C1, C2 below it; C3, C9, D3, R5 above |
+| LEDs | 28-34 | D4-D6 and R6-R8 in three columns |
+| Supply selector | 35.6 | J2, between the last DIP pins |
+| OLED rows | 38.7, 41.3 | H3 (row A), H4 (row B) |
 
-- **Width 17.8 mm**: the pin rows at 1.27 mm from each edge. JLC's 2.5 mm SMD-to-edge rule
-  leaves a 12.8 mm strip for the SMD parts between the rows.
-- **Length 40.6 mm**: the 12 pins span 27.9 mm (a DIP-24 body is 30.5 mm), pin 1 at
-  6.35 mm from the USB end. The board runs 5 mm past the pins at the USB end (the USB-C and
-  its parts) and 6.3 mm past them at the far end (J2). In a DIP socket both ends overhang.
-- **J2 is at the far end** because the OLED module lies back over the board from its socket:
-  a shunt under a 0.96" module would hold it up.
-- **One side fits** at this size, on paper. If the layout pass cannot route it, the board
-  grows longer before it goes two-sided (below).
-- **The OLED module** stands on P3 and lies back over the board, face up. A standard female
-  socket (8.5 mm) holds it clear of the SMD parts and of the USB-C plug.
-  - 0.49" (64x32): over the middle of the board.
+- **43.18 x 17.78 mm**: the pin rows 1.27 mm from each long edge, 15.24 mm apart. The 12
+  pins span 27.9 mm (a DIP-24 body is 30.5 mm), pin 1 at 8.89 mm from the USB end, so the
+  names of pins 1 and 24 clear the USB-C's plated slots on the back. In a DIP socket both
+  ends overhang.
+- **Every SMD part on the top**, 2.6 mm or more from the edges, at JLC's spacing or more,
+  each capacitor's silk 1.55 mm or more from its IC's (TTLSim's checks).
+- **The OLED rows stand past the DIP pins**, so the pin names at that end keep their room,
+  and the module lies back west over the board from them, face up. A standard female
+  socket (8.5 mm) holds it clear of the SMD parts, the USB-C plug and J2's shunt (a shunt
+  stands 8.5 mm; the module's own header puts its board about 11 mm up). To move the
+  shunt, unplug the module.
+  - 0.49" (64x32): over the LEDs and U1.
   - 0.96" (128x64, about 27 x 27 mm): over most of the board, about 5 mm past each long
-    edge. It sits above breadboard wires next to the board, not on them.
-  - 0.91" (128x32, about 38 x 12 mm, pins on a short end): to about the USB end. It can also
-    face outward, off the far end, over J2.
-- **VCC/GND order.** Most modules are GND, VCC, SCL, SDA; some are VCC, GND, SCL, SDA. The
-  board has **two rows of four holes** for P3, 2.54 mm apart: row A "GND first", row B "VCC
-  first", each labelled in silk. Michael solders the socket into the row that matches the
-  module's own printing; this document and the silk both say to check first.
-- **No SMD part under a through-hole part**: all SMD parts are on top, so the header and
-  socket legs have only solder joints underneath.
+    edge, above the breadboard wires beside it.
+  - 0.91" (128x32, about 38 x 12 mm, pins on a short end): to about the USB end.
+- **VCC/GND order.** Most modules are GND, VCC, SCL, SDA; some are VCC, GND, SCL, SDA. Row A
+  (H3) is GND first, row B (H4) VCC first; the back's silk marks each row's pin 1. Michael
+  solders the socket into the row that matches the module's own printing.
+- **No SMD part under a through-hole part**, so the header and socket legs have only solder
+  joints on the back.
+
+## Silk
+
+The board is too narrow for TTLSim's house silk on the top, so it uses TTLSim's bottom silk
+(the description's `bottomSilk`): the back carries, mirrored, every DIP pin's name beside
+its pin, each header's designator and name (`H1  PINS 1-12`, `J2  USB SUPPLY` with its ends
+`5V` and `3V3`, `H3  A` and `H4  B` with their pin-1 marks `GND` and `VCC`, `J3  LED CUT`)
+and the board's name. The top keeps the designators that fit beside their parts. The
+parts key (each part's value) is off the board, in `Wren24_BOM.md`, Michael's ruling for
+this board: JLC places the SMD parts from the BOM and CPL. The Tigger has no room.
 
 ### Sizes compared
 
@@ -243,7 +234,7 @@ To scale in the infographic. USB-C at the top end, flush with the edge.
 |---|---|---|
 | OLED Thing | about 18 x 25 mm | 0.1" pins on all four sides; S003 (UFQFPN-20) and 3 caps on the back, OLED on the front |
 | Blue STM8S103 board | about 18 x 36 mm (estimated from its two 10-pin rows and end header) | Two 10-pin rows, a 4-pin SWIM header across the far end |
-| Wren 24 | 17.8 x 40.6 mm | DIP-24 on the long edges only; SMD on top only |
+| Wren 24 | 17.8 x 43.2 mm | DIP-24 on the long edges only; SMD on top only |
 
 ### One side or two
 
@@ -253,7 +244,7 @@ To scale in the infographic. USB-C at the top end, flush with the edge.
 | Setup fee | $8.18 | $51.12 ($25.56 one side) |
 | Stencil | $1.53 | $16.42 ($8.21 one side) |
 | Extended parts | $3 loading fee each (4 here) | Standard charges feeder loading on Basic parts too |
-| Board | 17.8 x 40.6 mm | about 17.8 x 33 mm |
+| Board | 17.8 x 43.2 mm | about 17.8 x 35 mm |
 | TTLSim tools | Work as they are | `check` and the pass fail "SMD part on the bottom": tool work first |
 
 The fees are from JLC's "PCB assembly price" help page, read 2026-12-07, not from a quote:
@@ -432,8 +423,8 @@ here for when they are wanted.
     kernel checks the chip's 640 B EEPROM (an S103) before writing a Wren 24 kernel.
 <!-- 16 retired -->
 
-17. **LED2 with USB unplugged.** With VIO powered and VDD5 not, WCH's datasheet says VIO
+17. **The RX LED (D4) with USB unplugged.** With VIO powered and VDD5 not, WCH's datasheet says VIO
     draws nothing and feeds nothing back, but not what TXD does; if it sat low it would light
     the RX LED steadily. Checked if the board is ever built.
-18. **The cut-trace jumper in TTLSim.** JP1 is copper only (two pads and a thin trace). TTLSim
+18. **The cut-trace jumper in TTLSim.** J3 is copper only (two pads and a thin trace). TTLSim
     may have no such footprint: added with the parts of open item 3.
