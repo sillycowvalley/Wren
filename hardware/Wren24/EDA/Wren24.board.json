@@ -4,6 +4,8 @@
   "height": 17.78,
   "layers": 2,
   "edgeRails": true,
+  "bottomSilk": true,
+  "tiggerFrom": "Data/Circuits/Altoid-86/EDA/Touchstone86.epro2",
   "power": [
     "VBUS",
     "USB5",
