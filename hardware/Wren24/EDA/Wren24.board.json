@@ -4,6 +4,7 @@
   "height": 17.78,
   "layers": 4,
   "edgeRails": true,
+  "railEdges": "Top & Bottom",
   "bottomSilk": true,
   "tiggerFrom": "Data/Circuits/Altoid-86/EDA/Touchstone86.epro2",
   "power": [
@@ -12,6 +13,11 @@
     "USB3V3"
   ],
   "routeInset": 0.3,
+  "signalWidth": 0.2,
+  "signalVia": [
+    0.45,
+    0.2
+  ],
   "pinNames": {
     "H1": [
       "D7",
@@ -115,7 +121,7 @@
       90
     ],
     "D1": [
-      14.94,
+      29.35,
       3.5,
       0
     ],
@@ -145,17 +151,17 @@
       90
     ],
     "D2": [
-      23.04,
+      14.94,
       3.5,
       0
     ],
     "C1": [
-      26.89,
+      25.45,
       3.5,
       0
     ],
     "C2": [
-      30.04,
+      22.35,
       3.5,
       0
     ],
