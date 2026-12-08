@@ -1,9 +1,8 @@
 # Wren 24
 
-**Status: to be routed again. The capture has one OLED row (H3), and the board
-needs a fresh export, pass and route from it; that waits on TTLSim's fixes for the USB-C slot,
-the cut-trace jumper and the headers' 3D models (`hardware/Wren24/EDA/Wren24.epro2` still holds
-the earlier route, with a second OLED row H4). Wren 24 is a design exercise: it is taken to a routed
+**Status: waiting for Michael's route. `hardware/Wren24/EDA/Wren24.epro2` is exported and laid out
+with TTLSim's footprint fixes (USB-C slots and 3D model, the cut-trace jumper as one net,
+bottom silk unmirrored, 3D bodies) and `Wren24.dsn` is written from it. Wren 24 is a design exercise: it is taken to a routed
 board and fab outputs, like the 6502 board, and not ordered.**
 
 Wren 24 is Wren's own board: an STM8S103F3 with a small OLED, in a 0.6" DIP-24 shape for a
@@ -216,24 +215,17 @@ and its layout description `Wren24.board.json`.
   marks its pin 1 `GND`. A module printed VCC, GND, SCL, SDA must not go in it.
 - **No SMD part under a through-hole part**, so the header and socket legs have only solder
   joints on the back.
+- **3D view as fitted.** In EasyEDA's 3D view H1 and H2 hang below the board, pins down, as
+  they go into a breadboard (the description's `under3d`); J2 stands on top with its shunt; H3
+  shows only its holes (`no3d`), since its socket and module vary.
 
 ### The route
 
 Four layers (JLC04161H-7628): signal on Top and Bottom, a GND plane on Inner1, VCC on
-Inner2. Routed by Michael in Freerouting from `Wren24.dsn` and written into the board from
-`Wren24.ses`:
-
-| Figure | Value |
-|---|---|
-| Tracks | 446 segments, about 0.6 m, all 0.2 mm |
-| Vias | 70, 0.45 mm on a 0.2 mm drill (JLC's free small via) |
-| Nets joined by their own copper | 34 of 34 |
-| Clearance under 0.152 mm | none |
-| Planes | GND and VCC each one piece; every pin of theirs on its plane |
-| Routing boundary | 0.3 mm inside the edge |
-
-TTLSim's layout pass, `check` (given the capture, so it measures every decoupler) and the
-routed check are clean on the routed board.
+Inner2. Michael routes it in Freerouting from `Wren24.dsn`: 0.2 mm tracks on JLC's free small via
+(0.45 mm on a 0.2 mm drill), inside a boundary 0.3 mm in from the edge. The route's figures go
+here once it is written into the board. TTLSim's layout pass and `check` (given the capture,
+so it measures every decoupler) are clean on the laid-out board.
 
 ## Silk
 
