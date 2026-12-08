@@ -4,7 +4,7 @@
   (structure
     (layer F.Cu (type signal) (property (index 0)))
     (layer B.Cu (type signal) (property (index 1)))
-    (boundary (path pcb 0 1000 1000 42180 1000 42180 16780 1000 16780 1000 1000))
+    (boundary (path pcb 0 300 300 42880 300 42880 17480 300 17480 300 300))
     (via "Via610")
     (rule (width 254) (clearance 152))
     (keepout "" (circle F.Cu 1200 6296 11790))
