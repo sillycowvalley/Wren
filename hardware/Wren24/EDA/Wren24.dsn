@@ -209,8 +209,8 @@
       (pin Rect_1400x1000_Top "2" 0 950)
     )
     (image "IMG_J3"
-      (pin Rect_1500x1000 "1" 0 -750)
-      (pin Rect_1500x1000 "2" 0 750)
+      (pin Rect_1500x1000_Top "1" 0 -750)
+      (pin Rect_1500x1000_Top "2" 0 750)
     )
     (image "IMG_J2"
       (pin Round_1800 "3" 0 2540)
@@ -263,7 +263,7 @@
     (padstack Rect_1400x1000_Top (shape (rect F.Cu -700 -500 700 500)) (attach off))
     (padstack Rect_900x1200_Top (shape (rect F.Cu -450 -600 450 600)) (attach off))
     (padstack Rect_1000x1400_Top (shape (rect F.Cu -500 -700 500 700)) (attach off))
-    (padstack Rect_1500x1000 (shape (rect F.Cu -750 -500 750 500)) (shape (rect In1.Cu -750 -500 750 500)) (shape (rect In2.Cu -750 -500 750 500)) (shape (rect B.Cu -750 -500 750 500)) (attach off))
+    (padstack Rect_1500x1000_Top (shape (rect F.Cu -750 -500 750 500)) (attach off))
     (padstack Round_1800 (shape (circle F.Cu 1800)) (shape (circle In1.Cu 1800)) (shape (circle In2.Cu 1800)) (shape (circle B.Cu 1800)) (attach off))
     (padstack Rect_1800x1575 (shape (rect F.Cu -900 -787 900 787)) (shape (rect In1.Cu -900 -787 900 787)) (shape (rect In2.Cu -900 -787 900 787)) (shape (rect B.Cu -900 -787 900 787)) (attach off))
     (padstack Rect_1500x1500 (shape (rect F.Cu -750 -750 750 750)) (shape (rect In1.Cu -750 -750 750 750)) (shape (rect In2.Cu -750 -750 750 750)) (shape (rect B.Cu -750 -750 750 750)) (attach off))
