@@ -45,6 +45,12 @@ public sealed class Serial24
     }
 
     /// <summary>Sends a frame and returns the answer's payload; fails on "!" or no answer.</summary>
+    /// <summary>Frames that came while waiting for an answer: R (the kernel starting) and B (a stop).</summary>
+    public Queue<(char Cmd, byte[] Payload)> Notices { get; } = new();
+
+    /// <summary>The next R or B: one already set aside, else the next frame.</summary>
+    public (char Cmd, byte[] Payload)? Notice(double seconds = 0.5) => Notices.Count > 0 ? Notices.Dequeue() : Next(seconds);
+
     public byte[] Ask(char cmd, params byte[] payload)
     {
         var (answer, data) = Send(cmd, payload);
@@ -55,7 +61,12 @@ public sealed class Serial24
     public (char Cmd, byte[] Payload) Send(char cmd, params byte[] payload)
     {
         Board.FromComputer(Frame(cmd, payload));
-        return Next() ?? throw new Xunit.Sdk.XunitException($"No answer to {cmd}");
+        while (true)
+        {
+            var f = Next() ?? throw new Xunit.Sdk.XunitException($"No answer to {cmd}");
+            if (f.Cmd is 'R' or 'B') Notices.Enqueue(f);
+            else return f;
+        }
     }
 
     public byte[] Read(int address, int count) =>
@@ -92,9 +103,11 @@ public class Wren24SerialTests
             board.Mcu.Load(ProgramStore.Plan(null, program.Image, reserved: 12).Bytes());
         }
         board.PowerOn();
-        board.Mcu.Run(0.02);
+        var link = new Serial24(board);
+        Assert.Equal('R', link.Notice()!.Value.Cmd);              // the kernel starting
+        board.Mcu.Run(0.15);                                    // its window, then it loads and starts the program
         Assert.Null(board.Mcu.Cpu.Fault);
-        return (board, new Serial24(board));
+        return (board, link);
     }
 
     private static CompiledProgram Compile(string source)
@@ -180,7 +193,7 @@ public class Wren24SerialTests
         foreach (var (b, data) in upload.BlockWrites) link.WriteAll(ProgramStore.StoreAddress + b * 64, data);
         link.WriteAll(ProgramStore.FatAddress, upload.Fat);
         Assert.Equal('x', link.Send('x').Cmd);
-        board.Mcu.Run(0.05);
+        board.Mcu.Run(0.15);
         Assert.Equal(1234, (board.Mcu.Read(VarAddress(program, "n")) << 8) | board.Mcu.Read(VarAddress(program, "n") + 1));
         Assert.True(board.UserLed);
         Assert.Equal(0, board.Mcu.Read(Kernel.Symbol("vm_fault")));
@@ -195,7 +208,7 @@ public class Wren24SerialTests
         var program = Compile(Counter);
         int at = program.Lines.Single(l => l.Line == 3).Address;
         link.Ask('b', (byte)(at >> 8), (byte)at);
-        var stop = link.Next()!.Value;
+        var stop = link.Notice()!.Value;
         Assert.Equal('B', stop.Cmd);
         Assert.Equal(at, (stop.Payload[0] << 8) | stop.Payload[1]);
         int n = link.Word(VarAddress(program, "n"));
@@ -203,11 +216,11 @@ public class Wren24SerialTests
         Assert.Equal(n, link.Word(VarAddress(program, "n")));
         Assert.Equal(8, link.Ask('H')[2] & 8);                   // dbg: stopped
         link.Ask('g');
-        Assert.Equal('B', link.Next()!.Value.Cmd);               // the next tick stops again
+        Assert.Equal('B', link.Notice()!.Value.Cmd);               // the next tick stops again
         Assert.Equal(n + 1, link.Word(VarAddress(program, "n")));
         link.Ask('b');                                           // no breakpoints
         link.Ask('g');
-        Assert.Null(link.Next(0.05));
+        Assert.Null(link.Notice(0.05));
         Assert.True(link.Word(VarAddress(program, "n")) > n + 3);
     }
 
@@ -216,17 +229,17 @@ public class Wren24SerialTests
     {
         var (_, link) = Boot(Counter);
         link.Ask('s');
-        var first = link.Next()!.Value;
+        var first = link.Notice()!.Value;
         Assert.Equal('B', first.Cmd);
         int a = (first.Payload[0] << 8) | first.Payload[1];
         link.Ask('t');
-        var second = link.Next()!.Value;
+        var second = link.Notice()!.Value;
         Assert.Equal('B', second.Cmd);
         int b = (second.Payload[0] << 8) | second.Payload[1];
         Assert.True(b > a, $"${a:X4} then ${b:X4}");
         Assert.Equal(b, link.Word(Kernel.Symbol("vpc")));
         link.Ask('g');
-        Assert.Null(link.Next(0.02));
+        Assert.Null(link.Notice(0.02));
     }
 
     [Fact]
@@ -247,7 +260,7 @@ public class Wren24SerialTests
         int before = link.Word(VarAddress(program, "n"));
         Assert.True(before >= 10, $"n {before}");
         Assert.Equal('x', link.Send('x').Cmd);
-        board.Mcu.Run(0.01);                                    // the kernel starts the OLED, then the serial port
+        Assert.Equal('R', link.Notice()!.Value.Cmd);            // the kernel starting again
         int after = link.Word(VarAddress(program, "n"));
         Assert.True(after < 3, $"n {before} then {after}");   // the kernel started again: RAM cleared
         Assert.Equal('H', link.Send('H').Cmd);
@@ -262,5 +275,26 @@ public class Wren24SerialTests
         var program = Compile(InputsWatch);
         for (int i = 0; i < 40; i++) link.Read(0x9270, 16);      // traffic on both lines
         Assert.Equal(0, link.Word(VarAddress(program, "lows")));
+    }
+
+    [Fact]
+    public void AStopAskedAsTheKernelStartsStopsAtTheFirstInstruction()
+    {
+        var board = new Wren24();
+        board.Mcu.Load(KernelInfo.ForEeprom(Kernel.Image, 640).Bytes);
+        var program = Compile(Counter);
+        board.Mcu.Load(ProgramStore.Plan(null, program.Image, reserved: 12).Bytes());
+        board.PowerOn();
+        var link = new Serial24(board);
+        Assert.Equal('R', link.Next()!.Value.Cmd);
+        int line3 = program.Lines.Single(l => l.Line == 3).Address;
+        link.Ask('b', (byte)(line3 >> 8), (byte)line3);
+        link.Ask('s');
+        var stop = link.Notice()!.Value;
+        Assert.Equal('B', stop.Cmd);
+        Assert.Equal(0, link.Word(VarAddress(program, "n")));
+        link.Ask('g');
+        stop = link.Notice()!.Value;                            // the breakpoint, set before the program started
+        Assert.Equal(line3, (stop.Payload[0] << 8) | stop.Payload[1]);
     }
 }
