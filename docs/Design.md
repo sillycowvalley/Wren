@@ -39,7 +39,7 @@ Facts from RM0016 for the STM8S003 (low density):
 | 0-1 | $8000-$807F | 128 B | Interrupt vectors (locked) |
 | 2-73 | $8080-$927F | 4.6 KB | Kernel, locked by the UBC option byte; 19 bytes free before the info block |
 | 73 | $9270-$927F | 16 B | The kernel info block (Bytecode.md), the end of the kernel's last block |
-| 74-127 | $9280-$9FFF | 3.4 KB | Program store: 54 blocks (3,456 bytes) |
+| 74-127 | $9280-$9FFF | 3.4 KB | Program store: 54 blocks (3,456 bytes); on Wren 24 the first 12 hold its serial code (`docs/Wren24.md`) |
 | EEPROM | $4000-$4073 | 116 B | The FAT: header, block chain and write counts |
 | EEPROM | $4074-$407F | 12 B | Program settings (`EEREAD`/`EEWRITE`) on a 128-byte EEPROM |
 | EEPROM | $4080-$427F | 512 B | Program settings on a 640-byte EEPROM instead |
@@ -139,7 +139,7 @@ RAM budget (1 KB):
 |---|---|
 | 256 | Frame buffer (64x32, 1 bit per pixel) |
 | 256 | Program variables and arrays, sharing with the block map: the map takes one byte per block the program uses (1-54) and the variables get the rest (255-202) |
-| 128 | VM value stack |
+| 128 | VM value stack (88 on Wren 24, whose serial code takes $0080-$00A7) |
 | 64 | VM call stack |
 | 16 | Event queue (8 slots of event and value; 7 can wait) |
 | 96 | Kernel variables (timers, latches, debounce) |

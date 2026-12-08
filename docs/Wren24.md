@@ -335,51 +335,59 @@ planner treats $FD as never free; programs on Wren 24 get 42 blocks (2,688 bytes
 Thing's own program is 502). The info block's store fields already tell Wren what a
 kernel offers.
 
-### Kernel serial loader: estimate
+### The kernel's serial code
 
-| Part | Bytes |
+Built and tested in the emulator (`firmware/kernel/Serial.inc`, `tests/Wren.Script.Tests/Wren24SerialTests.cs`):
+
+| | Wren 24's kernel |
 |---|---|
-| UART1 at 115200 baud (16 MHz HSI), RX interrupt and a 16-byte ring in RAM | 50 |
-| Frames: command, length, payload, checksum; replies | 120 |
-| Hello (version, board, info block), read memory, write RAM, write EEPROM (FAT) | 90 |
-| Write a 64-byte store block (word programming, CPU stalls; no RAM code) | 60 |
-| Run, stop, reset | 40 |
-| Breakpoints: a table of 8 bytecode addresses checked in `vm_next` while debugging; stop loop; step one opcode | 120 |
-| Kernel update: a small updater copied into RAM, polling the UART and writing any flash block | 160 |
-| `LEDS` for the user LED (PD4 output low, or input with pull-up) | 20 |
-| **Total** | **about 660 (12 blocks reserved: 768; the store keeps 42 of its 54)** |
+| Main code | The OLED Thing's, ending at $926D: 3 bytes under the info block. Wren 24 adds 14 bytes there: the hook in `vm_next`, `uart_init`'s call, D5/D6 reading 1, and `LEDS` in the opcode table |
+| Serial code | $9280-$94DA, 603 of the 12 blocks' 768 bytes: UART1, frames, breakpoints, stepping, `LEDS` |
+| RAM | $0080-$00A7 for the serial code (frame, 8 breakpoints, flags); the value stack keeps $00A8-$00FF |
+| UART1 | 115200 baud (16 MHz HSI, UART_DIV 139), receive interrupt at level 2: above the tick, below the port interrupts, so a LATCH never waits for a flash write |
+| The Things | Their kernels are byte for byte as before (`KernelHashTests`) |
 
-The protocol sketch (Wren sends, the kernel answers; one frame at a time):
+A frame is a command byte, a length (0-16), that many payload bytes, and a checksum (the
+sum of the rest, modulo 256). The receive interrupt collects a frame and acts on it there,
+so Wren is answered while a handler runs or the program is stopped. Every answer is a frame
+of the same shape. Wren sends one frame and waits for its answer before the next.
 
 | Command | Payload | Answer |
 |---|---|---|
-| `H` hello | | Kernel version, board, the 16-byte info block |
-| `r` read | address, count | The bytes (RAM, EEPROM or flash) |
-| `w` write RAM | address, bytes | Status |
-| `e` write EEPROM | address, bytes | Status (the FAT, settings) |
-| `f` write flash block | block number, 64 bytes | Status; refuses the kernel's and reserved blocks |
-| `g` / `s` / `x` | | Run / stop / reset (the chip's software reset) |
-| `b` breakpoints | up to 8 bytecode addresses | Status |
-| `t` step | | Runs one opcode, then stops |
-| `c` continue | | Status |
-| `U` update | | The RAM updater takes over: `f` to any block, then `x` |
-| (kernel to Wren) `B` | the VM's program address | Sent when a breakpoint or step stops the program |
+| `H` hello | | Kernel version, board, the debug flags, `vm_fault`, then the 16-byte info block |
+| `r` read | address, count | The bytes: RAM, registers, EEPROM or flash |
+| `w` write | address, 1-14 bytes | RAM and registers directly; EEPROM and flash programmed, 4 bytes on a 4-byte boundary as one word. A write into the kernel's protected blocks is refused |
+| `b` breakpoints | up to 8 program addresses | None clears them |
+| `s` stop | | Stops before the next instruction |
+| `t` step | | Runs one instruction, then stops |
+| `g` go | | Runs on |
+| `x` reset | | Then the chip restarts (the window watchdog); RAM is cleared by the kernel's start-up |
+| (kernel to Wren) `B` | the program address | Sent when a stop, step or breakpoint stops the program |
+| (kernel to Wren) `!` | error: 1 checksum, 2 unknown command, 3 length, 4 write refused | |
 
-Stepping by line is Wren's work, as now: it steps opcodes until the line changes. The
-variables are read with `r` at any time, with no stall. A power cut during a kernel update
-leaves a board that only SWIM can mend: SWIM stays on pin 23 for that.
+- **Stopping** is at `vm_next`, before an instruction, as Wren's SWIM debugger stops. While
+  stopped the receive interrupt still answers, so variables are read with `r` at any time.
+  A step at a handler's last instruction stops at the first instruction of the next handler
+  that runs. Stepping by line is Wren's work: it steps until the line changes.
+- **An upload**: Wren writes `vm_fault` (with `w`) to park the dispatcher, plans the upload
+  around the 12 kernel blocks (`ProgramStore.Plan`'s `reserved`), writes the blocks and the
+  FAT 4 bytes at a time, then `x`. The kernel starts the OLED before the serial port, so
+  Wren waits about 10 ms after a reset (or a DTR pulse) before its next frame.
+- **Out of step**: a lost byte leaves the kernel mid-frame. Three zero bytes are a frame
+  (command 0, length 0, checksum 0) that the kernel answers "!" 2; Wren sends them until it
+  gets that answer, and is in step again.
+- **Kernel update over USB** is not built yet (open item 20). Install kernel stays a SWIM job.
 
 ### The kernel source
 
-- `BOARD` gains `BOARD_WREN24 equ 3`. Today the kernel writes `IF BOARD = BOARD_OLED ...
-  ELSE` (LED) `... ENDIF`; those become `IF BOARD <> BOARD_LED` where Wren 24 shares the
-  OLED code, with Wren 24's own code (UART, PD5/PD6 pull-ups off, D5/D6 read as 1, the
-  breakpoint check) in `IF BOARD = BOARD_WREN24` blocks, nested where needed (Wren.Asm's
-  `IF` nests).
-- **The OLED Thing's and LED Thing's kernels stay byte-identical.** Before the first kernel
-  change a test records the SHA-256 of both images from this branch; the test then holds
-  them to it for the whole project.
-- Kernel opcodes do not change: the loader is not in the opcode table.
+- `BOARD_WREN24 equ 3`. Wren 24 shares the OLED Thing's code, so those parts are in
+  `IF BOARD <> BOARD_LED`; Wren 24's own parts are in `IF BOARD = BOARD_WREN24`, and its
+  serial code is `Serial.inc`, assembled at `LOADER` ($9280) after the info block. The
+  vector table puts UART1's receive vector ($8050) among the OLED's message tables.
+- **The OLED Thing's and LED Thing's kernels stay byte-identical**: `KernelHashTests`
+  holds both images' SHA-256 to what they were before Wren 24's work.
+- Kernel opcodes do not change: the serial code is not in the opcode table; `LEDS` ($76)
+  is the LED Thing's opcode.
 
 ### Wren.Link: a serial transport to the kernel
 
@@ -394,9 +402,12 @@ leaves a board that only SWIM can mend: SWIM stays on pin 23 for that.
 
 ### Wren.Emu and the app
 
-- Wren.Emu gains UART1 (registers, RX/TX interrupts, a byte stream to the outside) and a
-  `Wren24` board: an S103, the OLED as on the OLED Thing, PD5/PD6 on the UART.
-- The app's **Board** menu gains **Wren 24**; **Debug → Target** gains **Wren 24 on USB**.
+- Wren.Emu has UART1 (8N1 at the divider's line time, TXE/TC, RXNE and overrun, IRQ 17
+  and 18), the window watchdog's reset, and a `Wren24` board: an S103, the OLED as on the
+  OLED Thing, UART1 to the CH343P (`FromComputer`, `ToComputer`), the user LED on D7
+  behind J3.
+- Wren.Script knows `Board.Wren24`: the OLED Thing's words and `LEDS`.
+- To come (phase 6): the app's **Board** menu gains **Wren 24**; **Debug → Target** gains **Wren 24 on USB**.
   Install kernel stays a SWIM job (PicoLink or ST-LINK) and writes the Wren 24 kernel and
   the reserved FAT entries. The info block's board byte is 3.
 
@@ -425,7 +436,7 @@ STM8S103, CH343P (QFN-16) or XC6206 part yet (open item 3).
 |---|---|---|---|---|
 | 2 | Capture, export, layout pass (`board-round` steps 1-6) | Claude | Export clean (no `EDA`/`TTL` warnings); `check` clean: SMD on top, 2.5 mm from edges, USB-C flush with edge rails | Done |
 | 3 | Route, DRC, fab outputs (`board-round` steps 7-11) | Michael routes; Claude checks the routed board | Routed check (every net, every supply pin), DRC, Gerbers checked; Gerbers, BOM and CPL in `hardware/Wren24/EDA/Gerbers/` | Done |
-| 4 | Kernel: `BOARD_WREN24`, serial loader, debug hooks, `LEDS`; Wren.Emu UART and `Wren24` board | Claude | OLED and LED kernel hashes unchanged; all tests pass; emulator tests: upload, run, breakpoints, step, variables, user LED, kernel update over the emulated UART | Not scheduled |
+| 4 | Kernel: `BOARD_WREN24`, serial loader, debug hooks, `LEDS`; Wren.Emu UART and `Wren24` board | Claude | OLED and LED kernel hashes unchanged; all tests pass; emulator tests: upload, run, breakpoints, step, variables, user LED, kernel update over the emulated UART | Done but the kernel update (open item 20) |
 | 5 | Wren.Link `KernelLink`, `KernelDebugger`, `FakeWren24` | Claude | Wren.Link.Tests pass against `FakeWren24` | Not scheduled |
 | 6 | App: Board **Wren 24**, Target **Wren 24 on USB** | Claude | App tests pass | Not scheduled |
 
@@ -487,3 +498,9 @@ Bring-up is not yet planned. Phases 4-6 need no board and stay here for when the
 <!-- 18 retired -->
 
 <!-- 19 retired -->
+
+20. **Kernel update over USB.** Not built. The UBC option byte protects the kernel and the
+    serial code from firmware writes, and a change to it counts only after a reset, so an
+    update needs the protection lifted, a reset, a small updater in RAM writing the new
+    kernel, then the protection set again. About 160 bytes; the serial code has 165 left.
+    Until then a new kernel goes on over SWIM, as on the Things.
