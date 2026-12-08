@@ -1,0 +1,83 @@
+
+(rules PCB Wren24.dsn
+  (snapAngle 
+    fortyfive_degree
+  )
+  (rule
+    (width 200.0)
+    (clearance 152.0)
+    (clearance 100.0 (type smd_to_turn_gap))
+    (clearance 152.0 (type sig))
+    (clearance 152.0 (type plane))
+    (clearance 220.0 (type "board_edge"))
+  )
+  (padstack "Via450_200"
+    (shape
+      (circle F.Cu 450.0 0.0 0.0)
+    )
+    (shape
+      (circle In1.Cu 450.0 0.0 0.0)
+    )
+    (shape
+      (circle In2.Cu 450.0 0.0 0.0)
+    )
+    (shape
+      (circle B.Cu 450.0 0.0 0.0)
+    )
+    (attach off)
+  )
+  (via 
+    "Via450_200" "Via450_200" default
+  )
+  (via 
+    "Via450_200-sig" "Via450_200" sig
+  )
+  (via 
+    "Via450_200-plane" "Via450_200" plane
+  )
+  (viaRule
+    default "Via450_200"
+  )
+  (viaRule
+    sig "Via450_200-sig"
+  )
+  (viaRule
+    plane "Via450_200-plane"
+  )
+  (class default
+    (clearance_class default)
+    (via_rule default)
+    (rule
+      (width 200.0)
+    )
+    (circuit 
+      (use_layer F.Cu B.Cu)
+    )
+  )
+  (class sig
+    /DTR BAR CC1 CC2 D+ "D-" D0 D1
+    D2 D3 D4 D7 HEX INV "LED_CUT" "LED_RX"
+    "LED_TX" "LED_USER" NRST PD2 PD3 RX SCL SDA
+    SWIM TX USB3V3 USB5 "USB_RXD" "USB_TXD" V3 VBUS
+    VCAP "VCC_LED1"
+    (clearance_class sig)
+    (via_rule sig)
+    (rule
+      (width 200.0)
+    )
+    (circuit 
+      (use_layer F.Cu B.Cu)
+    )
+  )
+  (class plane
+    GND VCC
+    (clearance_class plane)
+    (via_rule plane)
+    (rule
+      (width 300.0)
+    )
+    (circuit 
+      (use_layer F.Cu B.Cu)
+    )
+  )
+)
