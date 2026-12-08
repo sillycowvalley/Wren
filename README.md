@@ -93,8 +93,8 @@ END ON
 
 SUB Draw
   CLS
-  HEX 0, 0, top, 2, LARGE
-  HEX 0, 16, bottom, 2, LARGE
+  HEX 0, 0, top, 2, NORMAL
+  HEX 0, 16, bottom, 2, NORMAL
   BITS 30, 2, 32, 12, top
   BITS 30, 18, 32, 12, bottom
   SHOW

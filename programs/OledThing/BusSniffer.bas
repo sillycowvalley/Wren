@@ -23,12 +23,12 @@ ON EVERY 100 MS
   IF NOT fresh THEN EXIT ON
   fresh = FALSE
   CLS
-  TEXT 0, 0, "WRITES", SMALL
-  DEC 28, 0, writes, SMALL
+  TEXT 0, 0, "WRITES", TINY
+  DEC 28, 0, writes, TINY
   FOR i = 0 TO KEEP - 1
     row = i / 5
     col = i MOD 5
-    IF writes > KEEP - 1 - i THEN HEX col * 13, 7 + row * 6, written((oldest + i) MOD KEEP), 2, SMALL
+    IF writes > KEEP - 1 - i THEN HEX col * 13, 7 + row * 6, written((oldest + i) MOD KEEP), 2, TINY
   NEXT
   SHOW
 END ON

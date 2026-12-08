@@ -1,8 +1,8 @@
 ' A font viewer: steps through the kernel's characters, 32 to 126, one at a time, so each
-' glyph can be checked. At the top, the character in LARGE (the NORMAL font drawn twice the
+' glyph can be checked. At the top, the character in NORMAL (the SMALL font drawn twice the
 ' size, so each pixel is a 2 x 2 block), with its code in decimal on the left and in hex on
-' the right. Below, a row of its neighbours in SMALL and a row in NORMAL, the character
-' itself boxed in white in each. SMALL has no lowercase: from 96 up the kernel draws the
+' the right. Below, a row of its neighbours in TINY and a row in SMALL, the character
+' itself boxed in white in each. TINY has no lowercase: from 96 up the kernel draws the
 ' character 32 below, and so does this row.
 '
 ' Pull PD3 low to step forward and PD2 low to step back; each wraps round. Pull HEX (PA1)
@@ -68,23 +68,23 @@ END SUB
 
 SUB Draw
   CLS
-  ' The character in LARGE, in a 12 x 16 cell at x = 27: the rest of the string spills
+  ' The character in NORMAL, in a 12 x 16 cell at x = 27: the rest of the string spills
   ' across the top 16 rows, so those are cleared on either side of it.
-  Row 27, 0, 12, LARGE
+  Row 27, 0, 12, NORMAL
   FILL 0, 0, 27, 16, 0
   FILL 39, 0, 25, 16, 0
   IF code < 100 THEN
-    DEC 12, 2, code, NORMAL
+    DEC 12, 2, code, SMALL
   ELSE
-    DEC 6, 2, code, NORMAL
+    DEC 6, 2, code, SMALL
   END IF
-  TEXT 41, 2, "$", NORMAL
-  HEX 47, 2, code, 2, NORMAL
-  IF auto THEN TEXT 0, 10, "AUTO", SMALL
-  ' The neighbours: SMALL (4 x 6 cells) and NORMAL (6 x 8 cells), the character inverted.
-  Row MIDDLE + 1, 17, 4, SMALL
+  TEXT 41, 2, "$", SMALL
+  HEX 47, 2, code, 2, SMALL
+  IF auto THEN TEXT 0, 10, "AUTO", TINY
+  ' The neighbours: TINY (4 x 6 cells) and SMALL (6 x 8 cells), the character inverted.
+  Row MIDDLE + 1, 17, 4, TINY
   INVERT MIDDLE, 16, 5, 7
-  Row MIDDLE, 24, 6, NORMAL
+  Row MIDDLE, 24, 6, SMALL
   INVERT MIDDLE - 1, 23, 7, 9
   SHOW
 END SUB

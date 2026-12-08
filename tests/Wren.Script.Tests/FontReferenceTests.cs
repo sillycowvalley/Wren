@@ -18,10 +18,10 @@ public class FontReferenceTests
 
     private static readonly Font[] Fonts =
     {
-        new("SMALL", 0, 16, 5, 6, "3 x 6 glyphs on a 4-pixel pitch: 16 across, 5 lines. Characters 32-95; from 96 the kernel draws the character 32 below, so lowercase is drawn as capitals."),
-        new("NORMAL", 1, 10, 4, 8, "5 x 7 glyphs on a 6-pixel pitch: 10 across, 4 lines. Digits and capitals are 6 rows tall; the 7th row is for descenders."),
-        new("LARGE", 2, 5, 2, 16, "NORMAL drawn twice the size: 10 x 14 in a 12 x 16 cell, 5 across, 2 lines. Digits and capitals are 12 rows tall."),
-        new("BIG", 3, 3, 1, 32, "NORMAL drawn 3 times across and 4 times down: 15 x 28 in an 18 x 32 cell, 3 across. Digits and capitals are 24 rows tall: drawn at y = 4 they are centred."),
+        new("TINY", 0, 16, 5, 6, "3 x 6 glyphs on a 4-pixel pitch: 16 across, 5 lines. Characters 32-95; from 96 the kernel draws the character 32 below, so lowercase is drawn as capitals."),
+        new("SMALL", 1, 10, 4, 8, "5 x 7 glyphs on a 6-pixel pitch: 10 across, 4 lines. Digits and capitals are 6 rows tall; the 7th row is for descenders."),
+        new("NORMAL", 2, 5, 2, 16, "SMALL drawn twice the size: 10 x 14 in a 12 x 16 cell, 5 across, 2 lines. Digits and capitals are 12 rows tall."),
+        new("LARGE", 3, 3, 1, 32, "SMALL drawn 3 times across and 4 times down: 15 x 28 in an 18 x 32 cell, 3 across. Digits and capitals are 24 rows tall: drawn at y = 4 they are centred."),
     };
 
     [Fact]

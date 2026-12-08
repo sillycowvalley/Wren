@@ -369,7 +369,7 @@ public class DemoTests
             pin(false);
             run.For(0.06);
         }
-        // The character's cells: LARGE at the top, then SMALL and NORMAL inverted in their rows.
+        // The character's cells: NORMAL at the top, then TINY and SMALL inverted in their rows.
         void Shows(int code)
         {
             Assert.Equal(0, run.VmFault);
@@ -383,9 +383,9 @@ public class DemoTests
                 {
                     bool large = x >= 27 && x < 39 && y < 16;
                     bool small = x >= 31 && x < 35 && y >= 17 && y < 23, normal = x >= 30 && x < 36 && y >= 24;
-                    if (large) Assert.True(expected.Lit[y, x] == run.Thing.Oled.Pixel(x, y), $"'{(char)code}' LARGE at {x},{y}\n{run.Panel}");
-                    if (small) Assert.True(expected.Lit[y, x] != run.Thing.Oled.Pixel(x, y), $"'{(char)code}' SMALL at {x},{y}");
-                    if (normal) Assert.True(expected.Lit[y, x] != run.Thing.Oled.Pixel(x, y), $"'{(char)code}' NORMAL at {x},{y}");
+                    if (large) Assert.True(expected.Lit[y, x] == run.Thing.Oled.Pixel(x, y), $"'{(char)code}' NORMAL at {x},{y}\n{run.Panel}");
+                    if (small) Assert.True(expected.Lit[y, x] != run.Thing.Oled.Pixel(x, y), $"'{(char)code}' TINY at {x},{y}");
+                    if (normal) Assert.True(expected.Lit[y, x] != run.Thing.Oled.Pixel(x, y), $"'{(char)code}' SMALL at {x},{y}");
                 }
         }
 

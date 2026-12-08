@@ -28,7 +28,7 @@ public static class Names
         ["TRUE"] = -1, ["FALSE"] = 0, ["ON"] = 1, ["OFF"] = 0,
         ["PA1"] = 0, ["PA2"] = 1, ["PA3"] = 2, ["PD2"] = 3, ["PD3"] = 4,
         ["M0"] = 2, ["M1"] = 1, ["M2"] = 0,
-        ["SMALL"] = 0, ["NORMAL"] = 1, ["LARGE"] = 2, ["BIG"] = 3,
+        ["TINY"] = 0, ["SMALL"] = 1, ["NORMAL"] = 2, ["LARGE"] = 3,
     };
 
     /// <summary>
@@ -38,7 +38,7 @@ public static class Names
     public static readonly Dictionary<string, Board> OnlyOn = new[]
     {
         "CLS", "SHOW", "PIXEL", "LINE", "BOX", "FILL", "INVERT", "CONTRAST", "INVERSE", "FLIP", "TEXT",
-        "HEX", "DEC", "BIN", "BITS", "BAR", "ANALOG", "SMALL", "NORMAL", "LARGE", "BIG",
+        "HEX", "DEC", "BIN", "BITS", "BAR", "ANALOG", "TINY", "SMALL", "NORMAL", "LARGE",
         "PA1", "PA2", "PA3", "PD2", "PD3",
     }.Select(w => (w, Board.OledThing)).Concat(new[] { "LEDS", "M0", "M1", "M2" }.Select(w => (w, Board.LedThing)))
      .ToDictionary(p => p.w, p => p.Item2);

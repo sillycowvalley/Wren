@@ -245,8 +245,8 @@
 
 <span class="k">ON LATCH</span> PD3          <span class="k">SUB</span> Draw
   top = <span class="k">VALUE</span>           CLS
-  Draw                  HEX 0, 0, top, 2, LARGE
-<span class="k">END ON</span>                  HEX 0, 16, bottom, 2, LARGE
+  Draw                  HEX 0, 0, top, 2, NORMAL
+<span class="k">END ON</span>                  HEX 0, 16, bottom, 2, NORMAL
                         BITS 30, 2, 32, 12, top
 <span class="k">ON LATCH</span> PD2            BITS 30, 18, 32, 12, bottom
   bottom = <span class="k">VALUE</span>        SHOW
@@ -315,7 +315,7 @@
         <tr><td class="k"><code>BITS x, y, w, h, v</code></td><td>Eight cells for v's low byte, b7 on the left: filled for 1, outlined for 0</td></tr>
         <tr><td class="k"><code>BAR x, y, w, h, v, max</code></td><td>A bar filled in proportion to v / max</td></tr>
       </table>
-      <p class="note" style="margin-top:4px">The font defaults to <code>NORMAL</code>; (x, y) is the top-left corner of the text.</p>
+      <p class="note" style="margin-top:4px">The font defaults to <code>SMALL</code>; (x, y) is the top-left corner of the text.</p>
     </div>
 
     <div class="panel">
@@ -355,7 +355,7 @@
         <tr><td class="k"><code>ABS(v)</code>, <code>MIN(a, b)</code>, <code>MAX(a, b)</code></td><td>The usual</td></tr>
         <tr><td class="k"><code>LOST</code></td><td>Events lost because the queue was full</td></tr>
       </table>
-      <p class="note" style="margin-top:4px">Constants: <code>TRUE</code> -1, <code>FALSE</code> 0, <code>ON</code> 1, <code>OFF</code> 0; pins <span class="only oled">OLED</span> <code>PA1 PA2 PA3 PD2 PD3</code>, <span class="only led">LED</span> <code>M0 M1 M2</code>; fonts <span class="only oled">OLED</span> <code>SMALL NORMAL LARGE BIG</code>.</p>
+      <p class="note" style="margin-top:4px">Constants: <code>TRUE</code> -1, <code>FALSE</code> 0, <code>ON</code> 1, <code>OFF</code> 0; pins <span class="only oled">OLED</span> <code>PA1 PA2 PA3 PD2 PD3</code>, <span class="only led">LED</span> <code>M0 M1 M2</code>; fonts <span class="only oled">OLED</span> <code>TINY SMALL NORMAL LARGE</code>.</p>
     </div>
 
     <div class="panel">
@@ -370,10 +370,10 @@
       </div>
       <table style="margin-top:5px">
         <tr><th>Font</th><th>Glyph</th><th>Cell</th><th>Fits</th></tr>
-        <tr><td class="k"><code>SMALL</code> 0</td><td>3 x 5</td><td>4 x 6</td><td>16 columns x 5 rows; capitals only</td></tr>
-        <tr><td class="k"><code>NORMAL</code> 1</td><td>5 x 7</td><td>6 x 8</td><td>10 columns x 4 rows</td></tr>
-        <tr><td class="k"><code>LARGE</code> 2</td><td>10 x 14</td><td>12 x 16</td><td>5 columns x 2 rows</td></tr>
-        <tr><td class="k"><code>BIG</code> 3</td><td>15 x 28</td><td>18 x 32</td><td>3 characters, one row</td></tr>
+        <tr><td class="k"><code>TINY</code> 0</td><td>3 x 5</td><td>4 x 6</td><td>16 columns x 5 rows; capitals only</td></tr>
+        <tr><td class="k"><code>SMALL</code> 1</td><td>5 x 7</td><td>6 x 8</td><td>10 columns x 4 rows</td></tr>
+        <tr><td class="k"><code>NORMAL</code> 2</td><td>10 x 14</td><td>12 x 16</td><td>5 columns x 2 rows</td></tr>
+        <tr><td class="k"><code>LARGE</code> 3</td><td>15 x 28</td><td>18 x 32</td><td>3 characters, one row</td></tr>
       </table>
     </div>
 

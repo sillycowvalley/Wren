@@ -69,7 +69,7 @@ public class GraphicsTests
         p.Text(0, 20, "32767", 0);
         p.Text(30, 20, "FFFF", 0);
         Assert.Equal(p.ToString(), Draw(
-            " HEX 0, 0, 60, 3\n DEC 30, 0, -1234\n BIN 0, 10, 5, 4, SMALL\n DEC 0, 20, 32767, SMALL\n HEX 30, 20, -1, 4, SMALL"));
+            " HEX 0, 0, 60, 3\n DEC 30, 0, -1234\n BIN 0, 10, 5, 4, TINY\n DEC 0, 20, 32767, TINY\n HEX 30, 20, -1, 4, TINY"));
     }
 
     [Theory]

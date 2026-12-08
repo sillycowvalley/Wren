@@ -6,11 +6,11 @@ ON EVERY 50
   a = ANALOG(PD2)
   b = ANALOG(PD3)
   CLS
-  TEXT 0, 0, "PD2", SMALL
-  DEC 16, 0, a, SMALL
+  TEXT 0, 0, "PD2", TINY
+  DEC 16, 0, a, TINY
   BAR 0, 7, 64, 8, a, 1023
-  TEXT 0, 17, "PD3", SMALL
-  DEC 16, 17, b, SMALL
+  TEXT 0, 17, "PD3", TINY
+  DEC 16, 17, b, TINY
   BAR 0, 24, 64, 8, b, 1023
   SHOW
 END ON

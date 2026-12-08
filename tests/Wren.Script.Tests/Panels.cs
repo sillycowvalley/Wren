@@ -66,7 +66,7 @@ public sealed class Panel
         foreach (char ch in text)
         {
             char shown = ch is >= ' ' and <= '~' ? ch : '?';
-            if (font == 0 && shown >= 96) shown = (char)(shown - 32);   // SMALL has no lowercase
+            if (font == 0 && shown >= 96) shown = (char)(shown - 32);   // TINY has no lowercase
             int index = shown - 32;
             for (int c = 0; c < pitch; c++)
             {

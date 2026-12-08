@@ -63,20 +63,20 @@ SUB Draw
   ELSE
     w = 12
     IF tenths >= 100 THEN w = 24
-    DEC 0, 0, tenths / 10, LARGE
+    DEC 0, 0, tenths / 10, NORMAL
     FILL w + 1, 12, 3, 3                     ' the decimal point
-    DEC w + 6, 0, tenths MOD 10, LARGE
-    TEXT w + 22, 0, "Hz", LARGE
-    TEXT 0, 18, "PERIOD", SMALL
+    DEC w + 6, 0, tenths MOD 10, NORMAL
+    TEXT w + 22, 0, "Hz", NORMAL
+    TEXT 0, 18, "PERIOD", TINY
     w = 4                                    ' the whole ms, right-aligned to x = 40
     IF ptenths >= 100 THEN w = 8
     IF ptenths >= 1000 THEN w = 12
-    DEC 40 - w, 18, ptenths / 10, SMALL
+    DEC 40 - w, 18, ptenths / 10, TINY
     PIXEL 40, 22
-    DEC 42, 18, ptenths MOD 10, SMALL
-    TEXT 48, 18, "MS", SMALL
+    DEC 42, 18, ptenths MOD 10, TINY
+    TEXT 48, 18, "MS", TINY
   END IF
-  TEXT 0, 26, "EDGES", SMALL
-  DEC 24, 26, edges, SMALL
+  TEXT 0, 26, "EDGES", TINY
+  DEC 24, 26, edges, TINY
   SHOW
 END SUB

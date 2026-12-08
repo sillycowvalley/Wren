@@ -9,7 +9,7 @@ END ON
 
 ON EVERY 50 MS
   CLS
-  HEX 0, 0, captured, 2, LARGE
-  DEC 40, 0, count, SMALL
+  HEX 0, 0, captured, 2, NORMAL
+  DEC 40, 0, count, TINY
   SHOW
 END ON

@@ -129,7 +129,7 @@ costs few bytes:
   constant (`PIXEL x,y` means colour 1).
 - `IF` and loops use short relative jumps (2 bytes) wherever they reach.
 
-For example, `HEX 21, 2, shown, 2, LARGE` is 7 bytes. The whole "usual views" program
+For example, `HEX 21, 2, shown, 2, NORMAL` is 7 bytes. The whole "usual views" program
 below comes to about 100 bytes: 2 blocks, so about 2,700 uploads before a block
 reaches its rating.
 
@@ -189,14 +189,14 @@ Built-in services:
 |---|---|
 | Display | `CLS`, `SHOW` (send the frame buffer to the OLED), `PIXEL x,y[,c]`, `LINE x1,y1,x2,y2[,c]`, `BOX x,y,w,h[,c]`, `FILL x,y,w,h[,c]`, `INVERT x,y,w,h`, `CONTRAST n`, `INVERSE on`, `FLIP on` (upside down, for a Thing mounted the other way up) |
 | Text and numbers | `TEXT x,y,"text"[,font]` (`""` in the text is one `"`), `HEX x,y,v,digits[,font]`, `DEC x,y,v[,font]`, `BIN x,y,v,bits[,font]`, `BITS x,y,w,h,v` (eight cells, b7 on the left: filled for a 1 bit, outlined for a 0, as the Thing's own BAR view), `BAR x,y,w,h,v,max` |
-| Fonts | `SMALL` (3x5: 16 columns x 5 rows; capitals only: lowercase is drawn as capitals), `NORMAL` (5x7: 10 x 4), `LARGE` (5x7 drawn 2x: 10x14, 5 x 2), `BIG` (5x7 drawn 3x across and 4x down: 15x28 in an 18x32 cell, 3 characters on one line) |
+| Fonts | `TINY` (3x5: 16 columns x 5 rows; capitals only: lowercase is drawn as capitals), `SMALL` (5x7: 10 x 4), `NORMAL` (5x7 drawn 2x: 10x14, 5 x 2), `LARGE` (5x7 drawn 3x across and 4x down: 15x28 in an 18x32 cell, 3 characters on one line) |
 | Inputs | `INPUTS` (b0-b7 as a byte), `PIN(PA1)` and so on (0 or 1), `ANALOG(PD2)` and `ANALOG(PD3)` (0-1023; this turns the pin's pull-up off, so that pin is then an analog input, not a button) |
 | Time | `MILLIS` (wraps every 65.5 s), `WAIT ms` |
 | Storage | `EEREAD(n)`, `EEWRITE n, v` for the setting bytes: 12 on a 128-byte EEPROM (n = 0-11), 512 on a 640-byte one (only writes when the value changes; beyond the last, EEWRITE does nothing and EEREAD gives 0) |
 | Pins | `PULLUPS mask`: bit n pulls bn up (1) or leaves it floating (0); all are pulled up at start (`PULLUPS &HFF`). The chip has no pull-downs |
 | Other | `RND(n)`, `ABS(v)`, `MIN(a,b)`, `MAX(a,b)`, `LOST` |
 
-`LARGE` and `BIG` are drawn by scaling the 5x7 font at run time, which saves the 1 KB a
+`NORMAL` and `LARGE` are drawn by scaling the 5x7 font at run time, which saves the 1 KB a
 separate 16x32 table would take.
 Every character in each font: [Infographics/Font_Reference.png](Infographics/Font_Reference.png).
 
@@ -221,10 +221,10 @@ END ON
 SUB Draw
   CLS
   IF PIN(PA1) AND PIN(PA2) THEN       ' both shown
-    HEX 21, 2, shown, 2, LARGE
+    HEX 21, 2, shown, 2, NORMAL
     BITS 4, 21, 56, 9, shown
   ELSEIF PIN(PA1) THEN                ' BAR pulled low: big digits only
-    HEX 16, 2, shown, 2, BIG
+    HEX 16, 2, shown, 2, LARGE
   ELSEIF PIN(PA2) THEN                ' HEX pulled low: bit cells only
     BITS 0, 8, 64, 16, shown
   END IF
@@ -241,8 +241,8 @@ DIM top, bottom
 
 ON START
   CLS
-  TEXT 0, 0, "PD3 --", NORMAL
-  TEXT 0, 16, "PD2 --", NORMAL
+  TEXT 0, 0, "PD3 --", SMALL
+  TEXT 0, 16, "PD2 --", SMALL
   SHOW
 END ON
 
@@ -258,11 +258,11 @@ END ON
 
 SUB Draw
   CLS
-  TEXT 0, 0, "PD3", NORMAL
-  HEX 24, 0, top, 2, NORMAL
+  TEXT 0, 0, "PD3", SMALL
+  HEX 24, 0, top, 2, SMALL
   BITS 0, 9, 64, 6, top
-  TEXT 0, 16, "PD2", NORMAL
-  HEX 24, 16, bottom, 2, NORMAL
+  TEXT 0, 16, "PD2", SMALL
+  HEX 24, 16, bottom, 2, SMALL
   BITS 0, 25, 64, 6, bottom
   SHOW
 END SUB

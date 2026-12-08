@@ -45,7 +45,7 @@ public class CompilerTests
     [Fact]
     public void HexStatementIsSevenBytes()
     {
-        var p = Run.Compile("DIM shown\nON START\n HEX 21, 2, shown, 2, LARGE\nEND ON\n");
+        var p = Run.Compile("DIM shown\nON START\n HEX 21, 2, shown, 2, NORMAL\nEND ON\n");
         Assert.Equal(7 + 1, p.Routines[0].End - p.Routines[0].Start); // 7 bytes and RET
     }
 

@@ -60,7 +60,7 @@ Then `Ft nn` as ever, so a stock Thing ends on the same two digits.
 DS1 (LO). It is 1,053 bytes, 17 blocks.
 
 - **DS2:** the test's name on the top half and the state on the bottom, centred. Words of up
-  to 5 letters are LARGE; MULDIV, STRING, STATIC and RESULT are NORMAL. A byte not in the
+  to 5 letters are NORMAL; MULDIV, STRING, STATIC and RESULT are SMALL. A byte not in the
   code shows as two big hex digits.
 - **DS1:** two big hex digits (as a stock Thing with BAR low), drawn once the byte has held
   for 20 ms, so a frame is never drawn as it arrives. After a frame and its `nn`, the

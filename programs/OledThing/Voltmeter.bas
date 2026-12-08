@@ -36,14 +36,14 @@ END SUB
 ' The voltage in large digits, a bar, and the raw number.
 SUB DrawMeter
   CLS
-  DEC 4, 0, mv / 1000, LARGE
+  DEC 4, 0, mv / 1000, NORMAL
   FILL 17, 12, 3, 3                          ' the decimal point
-  DEC 22, 0, (mv / 100) MOD 10, LARGE
-  DEC 34, 0, (mv / 10) MOD 10, LARGE
-  TEXT 48, 0, "V", LARGE
+  DEC 22, 0, (mv / 100) MOD 10, NORMAL
+  DEC 34, 0, (mv / 10) MOD 10, NORMAL
+  TEXT 48, 0, "V", NORMAL
   BAR 0, 18, 64, 5, raw, 1023
-  TEXT 0, 26, "RAW", SMALL
-  DEC 16, 26, raw, SMALL
+  TEXT 0, 26, "RAW", TINY
+  DEC 16, 26, raw, TINY
   SHOW
 END SUB
 
@@ -51,12 +51,12 @@ END SUB
 SUB DrawGraph
   DIM x, y, last
   CLS
-  DEC 0, 0, mv / 1000, SMALL
+  DEC 0, 0, mv / 1000, TINY
   PIXEL 4, 4
-  DEC 6, 0, (mv / 100) MOD 10, SMALL
-  DEC 10, 0, (mv / 10) MOD 10, SMALL
-  TEXT 15, 0, "V", SMALL
-  DEC 44, 0, raw, SMALL
+  DEC 6, 0, (mv / 100) MOD 10, TINY
+  DEC 10, 0, (mv / 10) MOD 10, TINY
+  TEXT 15, 0, "V", TINY
+  DEC 44, 0, raw, TINY
   FOR x = 0 TO 63
     y = 31 - history((oldest + x) AND 63)
     IF x = 0 THEN last = y

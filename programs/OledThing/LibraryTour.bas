@@ -25,35 +25,35 @@ SUB Draw
   DIM i
   CLS
   IF page = 0 THEN
-    TEXT 0, 0, "PIXEL", SMALL
+    TEXT 0, 0, "PIXEL", TINY
     FOR i = 0 TO 120
       PIXEL RND(64), 7 + RND(25)
     NEXT
   ELSEIF page = 1 THEN
-    TEXT 0, 0, "LINE", SMALL
+    TEXT 0, 0, "LINE", TINY
     FOR i = 0 TO 63 STEP 8
       LINE 0, 31, i, 7
     NEXT
   ELSEIF page = 2 THEN
-    TEXT 0, 0, "BOX FILL", SMALL
+    TEXT 0, 0, "BOX FILL", TINY
     BOX 2, 9, 26, 20
     FILL 36, 9, 26, 20
   ELSEIF page = 3 THEN
-    TEXT 0, 0, "INVERT", SMALL
+    TEXT 0, 0, "INVERT", TINY
     FILL 0, 9, 32, 22
-    TEXT 4, 14, "WREN", NORMAL
+    TEXT 4, 14, "WREN", SMALL
     INVERT 16, 7, 48, 25
   ELSEIF page = 4 THEN
-    TEXT 0, 0, "SMALL", SMALL
-    TEXT 0, 7, "NORMAL", NORMAL
-    TEXT 0, 16, "LARGE", LARGE
+    TEXT 0, 0, "TINY", TINY
+    TEXT 0, 7, "SMALL", SMALL
+    TEXT 0, 16, "NORMAL", NORMAL
   ELSEIF page = 5 THEN
-    TEXT 0, 0, "BIG", SMALL
-    TEXT 14, 4, "42", BIG
+    TEXT 0, 0, "LARGE", TINY
+    TEXT 14, 4, "42", LARGE
   ELSEIF page = 6 THEN
     Numbers
   ELSE
-    TEXT 0, 0, "BITS BAR", SMALL
+    TEXT 0, 0, "BITS BAR", TINY
     BITS 0, 9, 64, 10, $A5
     BAR 0, 23, 64, 7, 2, 3
   END IF
@@ -65,11 +65,11 @@ SUB Numbers
   DIM v
   v = (MILLIS / 100) AND 255
   CLS
-  TEXT 0, 0, "HEX", SMALL
-  HEX 20, 0, v, 2, SMALL
-  TEXT 0, 8, "DEC", SMALL
-  DEC 20, 8, v, SMALL
-  TEXT 0, 16, "BIN", SMALL
-  BIN 0, 23, v, 8, SMALL
+  TEXT 0, 0, "HEX", TINY
+  HEX 20, 0, v, 2, TINY
+  TEXT 0, 8, "DEC", TINY
+  DEC 20, 8, v, TINY
+  TEXT 0, 16, "BIN", TINY
+  BIN 0, 23, v, 8, TINY
   SHOW
 END SUB

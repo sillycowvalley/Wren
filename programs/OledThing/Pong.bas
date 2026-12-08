@@ -115,8 +115,8 @@ SUB Draw
   FOR y = 0 TO 30 STEP 4
     FILL 31, y, 2, 2                         ' the net
   NEXT
-  DEC 22, 1, lscore, SMALL
-  DEC 38, 1, rscore, SMALL
+  DEC 22, 1, lscore, TINY
+  DEC 38, 1, rscore, TINY
   FILL 1, ly / 4, 2, PH
   FILL 61, ry / 4, 2, PH
   FILL bx / 4, by / 4, 2, 2

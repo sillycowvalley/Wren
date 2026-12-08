@@ -272,7 +272,7 @@ line_done:
 
 ; ---- Text ----
 
-; Font A: 0 SMALL, 1 NORMAL, 2 LARGE (NORMAL x2), 3 BIG (NORMAL 3x across, 4x down).
+; Font A: 0 TINY, 1 SMALL, 2 NORMAL (SMALL x2), 3 LARGE (SMALL 3x across, 4x down).
 set_font:
         and a,#3
         ld tfont,a
@@ -319,7 +319,7 @@ char_known:
         jrne char_table
         cp a,#96
         jrult char_table
-        sub a,#32                   ; SMALL has no lowercase: a-z as A-Z
+        sub a,#32                   ; TINY has no lowercase: a-z as A-Z
 char_table:
         sub a,#32
         clrw x
