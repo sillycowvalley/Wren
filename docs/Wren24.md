@@ -231,8 +231,8 @@ Inner2. Routed by Michael in Freerouting from `Wren24.dsn` and written into the 
 | Planes | GND and VCC each one piece; every pin of theirs on its plane |
 | Routing boundary | 0.3 mm inside the edge |
 
-TTLSim's `check` on the routed board reports one problem, a false one: CH343P pin 9 (VBUS)
-is a sense input, which TTLSim's decoupler rule takes for a supply pin (open item 19).
+TTLSim's layout pass, `check` (given the capture, so it measures every decoupler) and the
+routed check are clean on the routed board.
 
 ## Silk
 
@@ -446,6 +446,4 @@ here for when they are wanted.
     the RX LED steadily. Checked if the board is ever built.
 
 <!-- 18 retired -->
-19. **TTLSim's decoupler rule and CH343P pin 9.** The rule wants a decoupler within 3 mm of
-    U2 pin 9 (VBUS), a VBUS sense input with an internal pull-down (WCH CH343DS1), not a
-    supply. Closes when TTLSim takes only a part's real supply pins.
+<!-- 19 retired -->
