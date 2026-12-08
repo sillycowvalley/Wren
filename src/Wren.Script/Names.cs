@@ -43,13 +43,25 @@ public static class Names
     }.Select(w => (w, Board.OledThing)).Concat(new[] { "LEDS", "M0", "M1", "M2" }.Select(w => (w, Board.LedThing)))
      .ToDictionary(p => p.w, p => p.Item2);
 
-    /// <summary>Null when the word may be used on the board; otherwise why not.</summary>
+    /// <summary>
+    /// Null when the word may be used on the board; otherwise why not. Wren 24 is wired as the
+    /// OLED Thing, so it has the OLED Thing's words, and LEDS for its user LED on D7.
+    /// </summary>
     public static string? NotOn(string word, Board board)
     {
         string key = word.ToUpperInvariant();
         if (!OnlyOn.TryGetValue(key, out var only) || only == board) return null;
-        return $"{key} is for the {(only == Board.LedThing ? "LED Thing" : "OLED Thing")}, not the {(board == Board.LedThing ? "LED Thing" : "OLED Thing")}";
+        if (board == Board.Wren24 && (only == Board.OledThing || key == "LEDS")) return null;
+        return $"{key} is for the {BoardName(only)}, not {BoardName(board)}";
     }
+
+    /// <summary>The board as a sentence names it: "the OLED Thing", "Wren 24".</summary>
+    public static string BoardName(Board board) => board switch
+    {
+        Board.LedThing => "the LED Thing",
+        Board.Wren24 => "Wren 24",
+        _ => "the OLED Thing",
+    };
 
     /// <summary>Statements. Defaults fill in missing trailing arguments.</summary>
     public static readonly Dictionary<string, Builtin> Statements = new[]

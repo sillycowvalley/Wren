@@ -141,4 +141,20 @@ public class UartTests
         board.LedLinked = false;           // J3 cut
         Assert.False(board.UserLed);
     }
+
+    [Fact]
+    public void TheWindowWatchdogResetsTheChip()
+    {
+        var board = Board(
+            "start: inc $0300\n" +       // counts starts: RAM is kept over a reset
+            "    ld a,$0300\n" +
+            "    cp a,#3\n" +
+            "    jreq idle\n" +
+            "    mov $50D1,#$80\n" +       // WDGA, T6 clear
+            "    jra start\n" +
+            "idle: jra idle\n" +
+            "uart_rx: iret\n");
+        board.Mcu.Run(0.001);
+        Assert.Equal(3, board.Mcu.Read(0x0300));
+    }
 }

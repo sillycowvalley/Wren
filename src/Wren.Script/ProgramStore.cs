@@ -20,6 +20,8 @@ public static class ProgramStore
     public const int SettingsSize = FatSize - SettingsOffset;   // 12
     public const byte LastBlock = 0xFE;
     public const byte FreeBlock = 0xFF;
+    /// <summary>A block the kernel keeps for its own code (Wren 24's serial code): never free.</summary>
+    public const byte KernelBlock = 0xFD;
 
     /// <summary>
     /// An upload: the blocks to write, the new FAT, and the program's blocks that are used as
@@ -52,11 +54,11 @@ public static class ProgramStore
     /// The other blocks are written to the least-written blocks left; write counts and
     /// program settings are kept.
     /// </summary>
-    public static Upload Plan(byte[]? currentFat, byte[] program, byte[]? store = null)
+    public static Upload Plan(byte[]? currentFat, byte[] program, byte[]? store = null, int reserved = 0)
     {
         if (program.Length == 0) throw new ArgumentException("The program is empty", nameof(program));
         int needed = (program.Length + BlockSize - 1) / BlockSize;
-        if (needed > Blocks) throw new ArgumentException($"The program needs {needed} blocks; the store has {Blocks}", nameof(program));
+        if (needed > Blocks - reserved) throw new ArgumentException($"The program needs {needed} blocks; the store has {Blocks - reserved}", nameof(program));
 
         bool formatted = IsFormatted(currentFat);
         var counts = new int[Blocks];
@@ -75,6 +77,7 @@ public static class ProgramStore
         var chosen = new int[needed];
         var reused = new bool[needed];
         var taken = new bool[Blocks];
+        for (int b = 0; b < reserved; b++) taken[b] = true;    // the kernel's own blocks (Wren 24's serial code)
         if (store != null && formatted)
         {
             if (store.Length != Blocks * BlockSize) throw new ArgumentException($"The store is {Blocks * BlockSize} bytes", nameof(store));
@@ -110,7 +113,7 @@ public static class ProgramStore
         uploads = Math.Min(uploads + 1, 0xFFFF);
         fat[6] = (byte)(uploads >> 8);
         fat[7] = (byte)uploads;
-        for (int b = 0; b < Blocks; b++) fat[ChainOffset + b] = FreeBlock;
+        for (int b = 0; b < Blocks; b++) fat[ChainOffset + b] = b < reserved ? KernelBlock : FreeBlock;
         for (int i = 0; i < needed; i++)
             fat[ChainOffset + chosen[i]] = i + 1 < needed ? (byte)chosen[i + 1] : LastBlock;
         for (int i = 0; i < needed; i++) if (!reused[i]) counts[chosen[i]]++;

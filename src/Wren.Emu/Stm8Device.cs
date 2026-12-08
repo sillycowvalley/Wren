@@ -30,6 +30,8 @@ public sealed class Stm8Device : IBus
     public const int FlashStart = 0x8000;
 
     private const int CfgGcr = 0x7F60;
+    private const int WwdgCr = 0x50D1;
+    private bool softwareReset;
 
     private readonly byte[] ram;
     private readonly byte[] eeprom;
@@ -207,6 +209,7 @@ public sealed class Stm8Device : IBus
     /// <summary>A reset (NRST pulled low): RAM is kept, everything else restarts.</summary>
     public void Reset()
     {
+        softwareReset = false;
         foreach (var p in peripherals) p.Reset();
         Itc.Reset();
         Array.Clear(plainRegisters);
@@ -239,6 +242,12 @@ public sealed class Stm8Device : IBus
         {
             cpuCycles = Cpu.Step();
             Debug.EndOfInstruction();
+            if (softwareReset)
+            {
+                softwareReset = false;
+                Reset();
+                return;
+            }
         }
         else
         {
@@ -257,14 +266,17 @@ public sealed class Stm8Device : IBus
     /// <summary>Runs until the given time has passed, a BREAK, a breakpoint or a fault.</summary>
     public StopReason Run(double seconds)
     {
-        long end = HsiTicks + (long)(seconds * ClockController.HsiFrequency);
+        // Counted as time passed, not up to a clock reading: a reset sets the clock back to 0.
+        long remaining = (long)(seconds * ClockController.HsiFrequency);
         bool first = true;
-        while (HsiTicks < end)
+        while (remaining > 0)
         {
             if (!first && Breakpoints.Count > 0 && Cpu.State == CpuState.Running && Breakpoints.Contains(Cpu.PC)
                 && (BreakpointFilter?.Invoke(Cpu.PC) ?? true)) return StopReason.Breakpoint;
             first = false;
+            long before = HsiTicks;
             Step();
+            remaining -= HsiTicks >= before ? HsiTicks - before : HsiTicks;
             if (Cpu.Fault != null) return StopReason.Fault;
             if (Cpu.BreakHit)
             {
@@ -318,6 +330,12 @@ public sealed class Stm8Device : IBus
         if (address >= OptionStart && address < OptionStart + OptionSize)
         {
             if (FlashControl.TryWrite(program: false)) options[address - OptionStart] = value;
+            return;
+        }
+        if (address == WwdgCr && (value & 0xC0) == 0x80)
+        {
+            // WDGA set with T6 clear: the window watchdog resets the chip at once (RM0016 17.5).
+            softwareReset = true;
             return;
         }
         if (address >= RegisterStart && address <= RegisterEnd)
