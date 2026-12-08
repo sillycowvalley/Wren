@@ -1,7 +1,8 @@
 # Wren 24
 
-**Status: routed. The board waits for Michael's 3D check, DRC and Gerbers in EasyEDA Pro
-(`hardware/Wren24/EDA/Wren24.epro2`). Wren 24 is a design exercise: it is taken to a routed
+**Status: waiting for Michael's route. The pins are regrouped by job (below), so
+`hardware/Wren24/EDA/Wren24.epro2` is exported and laid out again and `Wren24.dsn` written from
+it. The 3D view was checked on the last route: bottom silk, the USB-C and the headers right. Wren 24 is a design exercise: it is taken to a routed
 board and fab outputs, like the 6502 board, and not ordered.**
 
 Wren 24 is Wren's own board: an STM8S103F3 with a small OLED, in a 0.6" DIP-24 shape for a
@@ -33,42 +34,62 @@ is Wren's own: none of Digicool's artwork or names.
 
 ## DIP-24 pin map
 
-Pin 1 is at the USB end, top left, looking down on the parts. The order follows the chip's
-TSSOP-20 pins round the package, as the common blue STM8S103 board does, so a pin sits where
-someone used to that board looks for it. The two extra pins on each side are at the far end.
+Pin 1 is at the USB end, top left, looking down on the parts. The pins are grouped by job:
+the eight input bits in order down one edge, then the I2C group in the OLED's own order;
+the other edge carries the inputs PD2 and PD3, the mode inputs, USB's 5 V and the
+programmer group in the ST-LINK's order. VCC and GND sit in the corners a 24-pin 74xx uses
+(24 and 12), with a second pair (11, 22) so each edge has its own.
+
+```
+               ┌──── USB-C ────┐
+        D0   1 │●             │ 24  VCC    ┐
+        D1   2 │              │ 23  SWIM   │ ST-LINK:
+        D2   3 │              │ 22  GND    │ RST GND SWIM 3.3V
+        D3   4 │              │ 21  NRST   ┘
+        D4   5 │              │ 20  5V USB
+     D5 RX   6 │   Wren 24    │ 19  NC
+     D6 TX   7 │              │ 18  NC
+        D7   8 │              │ 17  INV
+  ┌    SDA   9 │              │ 16  BAR
+  │    SCL  10 │              │ 15  HEX
+  │    VCC  11 │              │ 14  PD3
+  └    GND  12 │   OLED row   │ 13  PD2
+  OLED: GND VCC SCL SDA
+               └──────────────┘
+```
 
 The silk names the 8 input bits **D0-D7**, as the OLED Thing's does (`docs/OledThing.md`
 calls them b0-b7). Every other port pin is named in full (PD2, PD3, PA1...), never a bare
 "D2", so D2 the bit (PC5) is never mistaken for port pin PD2.
 
-| DIP | Silk | Chip pin (TSSOP-20) | Function | Why here |
-|---|---|---|---|---|
-| 1 | D7 | PD4 (1) | Input bit 7; **user LED** (active low, cut-trace J3) | Chip pin 1 |
-| 2 | D6 TX | PD5 (2) | UART1 TX; to the CH343P through 1 kΩ | Chip pin 2 |
-| 3 | D5 RX | PD6 (3) | UART1 RX; from the CH343P through 1 kΩ | Chip pin 3 |
-| 4 | NRST | NRST (4) | Reset: programmer, DTR auto-reset | Blue board's RST |
-| 5 | HEX | PA1 (5) | Mode input, pull-up | Blue board's A1 |
-| 6 | BAR | PA2 (6) | Mode input, pull-up | Blue board's A2 |
-| 7 | GND | VSS (7) | Ground | Blue board's GND |
-| 8 | 5V USB | (USB VBUS) | USB's 5 V, raw: **out only** | Blue board's 5V |
-| 9 | VCC | VDD (9) | The board's supply, in or out | Blue board's 3V3 spot |
-| 10 | INV | PA3 (10) | Mode input, pull-up | Blue board's A3 |
-| 11 | NC | | Spare, not connected | Extra pin |
-| 12 | GND | | Ground | Corner pin, as a 74xx chip's |
-| 13 | VCC | | Supply | Far-end pair with pin 12 |
-| 14 | NC | | Spare, not connected | Extra pin |
-| 15 | SDA | PB5 (11) | I2C data, shared with the OLED | Blue board's B5 |
-| 16 | SCL | PB4 (12) | I2C clock, shared with the OLED | Blue board's B4 |
-| 17 | D4 | PC3 (13) | Input bit 4 | Blue board's C3 |
-| 18 | D3 | PC4 (14) | Input bit 3 | |
-| 19 | D2 | PC5 (15) | Input bit 2 | |
-| 20 | D1 | PC6 (16) | Input bit 1 | |
-| 21 | D0 | PC7 (17) | Input bit 0 | |
-| 22 | SWIM | PD1 (18) | SWIM, for the programmer | Blue board's D1 |
-| 23 | PD2 | PD2 (19) | Hold input | Blue board's D2 |
-| 24 | PD3 | PD3 (20) | Latch input | Blue board's D3 |
+| DIP | Silk | Chip pin (TSSOP-20) | Function |
+|---|---|---|---|
+| 1 | D0 | PC7 (17) | Input bit 0 |
+| 2 | D1 | PC6 (16) | Input bit 1 |
+| 3 | D2 | PC5 (15) | Input bit 2 |
+| 4 | D3 | PC4 (14) | Input bit 3 |
+| 5 | D4 | PC3 (13) | Input bit 4 |
+| 6 | D5 RX | PD6 (3) | Input bit 5; UART1 RX, from the CH343P through 1 kΩ |
+| 7 | D6 TX | PD5 (2) | Input bit 6; UART1 TX, to the CH343P through 1 kΩ |
+| 8 | D7 | PD4 (1) | Input bit 7; **user LED** (active low, cut-trace J3) |
+| 9 | SDA | PB5 (11) | I2C data, shared with the OLED |
+| 10 | SCL | PB4 (12) | I2C clock, shared with the OLED |
+| 11 | VCC | VDD (9) | The board's supply, in or out |
+| 12 | GND | VSS (7) | Ground |
+| 13 | PD2 | PD2 (19) | Hold input |
+| 14 | PD3 | PD3 (20) | Latch input |
+| 15 | HEX | PA1 (5) | Mode input, pull-up |
+| 16 | BAR | PA2 (6) | Mode input, pull-up |
+| 17 | INV | PA3 (10) | Mode input, pull-up |
+| 18 | NC | | Spare, not connected |
+| 19 | NC | | Spare, not connected |
+| 20 | 5V USB | (USB VBUS) | USB's 5 V, raw: **out only** |
+| 21 | NRST | NRST (4) | Reset: ST-LINK RST, DTR auto-reset |
+| 22 | GND | VSS | Ground: ST-LINK GND |
+| 23 | SWIM | PD1 (18) | ST-LINK SWIM |
+| 24 | VCC | VDD | Supply: ST-LINK 3.3V |
 
-- **Every chip pin is on a DIP pin** except VCAP. PB4/PB5 are there so other I2C parts can
+- **Every chip pin is on a DIP pin** except VCAP: all 16 port pins reach the breadboard. PB4/PB5 are there so other I2C parts can
   share the bus; the OLED module carries the pull-ups (with no OLED fitted, add them).
 - **D5 and D6 (PD6, PD5) are the serial port**, so on Wren 24 the kernel reads them as 1
   (open item 4). The 1 kΩ resistors let a breadboard device drive RX, or listen on TX,
@@ -81,7 +102,7 @@ calls them b0-b7). Every other port pin is named in full (PD2, PD3, PA1...), nev
   red NCD0805R1 is bright enough at 0.2 mA to see indoors. J3 is a cut-trace jumper (two
   pads joined by a thin trace): a knife cut takes the LED off the pin for good, no
   soldering. Why D7: not PB5 (I2C), not PD5/PD6 (the UART), not PC4, PD2 or PD3 (their
-  analog inputs would read the LED's current); D7 is pin 1, beside the other LEDs.
+  analog inputs would read the LED's current).
 - **Wren BASIC reaches it with `LEDS`**, the LED Thing's opcode ($76): on Wren 24, `LEDS 1`
   makes PD4 an output, low, and the LED lights; `LEDS 0` makes PD4 an input with its
   pull-up again (D7 back to an input). The Wren 24 kernel's opcode table ends at $76, as
@@ -89,8 +110,9 @@ calls them b0-b7). Every other port pin is named in full (PD2, PD3, PA1...), nev
 - **Mode inputs (HEX, BAR, INV).** The OLED Thing ties HEX and INV low with solder jumpers.
   On Wren 24 they are DIP pins with the kernel's pull-ups: a wire to GND on the breadboard
   does what the Thing's jumper does, and can be moved.
-- **Programmer:** SWIM pin 22, NRST pin 4, GND pin 7, and the programmer's 3.3 V or 5 V to
-  VCC pin 9 (or USB for power). The same three wires as on a Thing.
+- **Programmer:** pins 21-24 are NRST, GND, SWIM, VCC, the order of the common ST-LINK V2
+  dongle's RST, GND, SWIM, 3.3V pins, so a 4-way lead goes straight across. For a 5 V board
+  take VCC from the dongle's 5.0V pin, or power the board from USB.
 
 ## Parts
 
@@ -164,7 +186,7 @@ selector J2 (a 3-pin header beside the OLED socket, with one shunt) decides:
 | **3V3** (pins 2-3) | U3 LDO from VBUS: 3.3 V | USB alone, 3.3 V |
 | **Off** (parked on one pin) | None: the breadboard's VCC runs the board | On a breadboard with its own rail, 3.3 V or 5 V |
 
-With the shunt **off**, USB still reaches the CH343P's VDD5 (and pin 8), so uploading and
+With the shunt **off**, USB still reaches the CH343P's VDD5 (and pin 20), so uploading and
 debugging work, but **USB and the breadboard rail never touch**: nothing flows into the
 rail from USB, or from the rail into the computer. That is the answer to back-feed: the
 silk says "on a powered rail, shunt off".
@@ -173,7 +195,7 @@ silk says "on a powered rail, shunt off".
 |---|---|
 | Shunt on **5V**, board on a rail | D1 stops the rail feeding the computer. A 5 V rail is fine (the higher wins); a 3.3 V rail would be pushed to 4.6 V: the silk says shunt off |
 | Shunt on **3V3**, board on a 5 V rail | The rail would push back into the LDO's output: the silk says shunt off |
-| Something feeds pin 8 | Pin 8 is raw VBUS, out only (open item 5) |
+| Something feeds pin 20 | Pin 20 is raw VBUS, out only (open item 5) |
 
 Why a shunt and not something cleverer: an automatic power switch (ideal-diode chips, a
 second regulator) would add parts and a part number to verify for a case a shunt settles
@@ -210,8 +232,8 @@ and its layout description `Wren24.board.json`.
   - 0.96" (128x64, about 27 x 27 mm): over most of the board, about 5 mm past each long
     edge, above the breadboard wires beside it.
   - 0.91" (128x32, about 38 x 12 mm, pins on a short end): to about the USB end.
-- **VCC/GND order.** H3 is GND, VCC, SCL, SDA, the order most modules use; the back's silk
-  marks its pin 1 `GND`. A module printed VCC, GND, SCL, SDA must not go in it.
+- **VCC/GND order.** H3 is GND, VCC, SCL, SDA, the order most modules use, as are DIP pins 12-9; the
+  back's silk names each hole. A module printed VCC, GND, SCL, SDA must not go in it.
 - **No SMD part under a through-hole part**, so the header and socket legs have only solder
   joints on the back.
 - **3D view as fitted.** In EasyEDA's 3D view H1 and H2 hang below the board, pins down, as
@@ -221,28 +243,19 @@ and its layout description `Wren24.board.json`.
 ### The route
 
 Four layers (JLC04161H-7628): signal on Top and Bottom, a GND plane on Inner1, VCC on
-Inner2. Routed by Michael in Freerouting from `Wren24.dsn` and written into the board from
-`Wren24.ses`:
-
-| Figure | Value |
-|---|---|
-| Tracks | 444 segments, about 0.6 m, all 0.2 mm |
-| Vias | 70, 0.45 mm on a 0.2 mm drill (JLC's free small via) |
-| Nets joined by their own copper | 33 of 33 |
-| Clearance under 0.152 mm | none |
-| Planes | GND and VCC each one piece; every pin of theirs on its plane |
-| Routing boundary | 0.3 mm inside the edge |
-
-J3's two sides are routed as separate nets, so no track bypasses the cut, and the board
-names them as one (D7) across the link, as EasyEDA needs. TTLSim's layout pass, `check` (given
-the capture, so it measures every decoupler) and the routed check are clean on the routed board.
+Inner2. Michael routes it in Freerouting from `Wren24.dsn`: 0.2 mm tracks on JLC's free small via
+(0.45 mm on a 0.2 mm drill), inside a boundary 0.3 mm in from the edge. J3's two sides are
+routed as separate nets, so no track bypasses the cut; the board names them as one (D7)
+across the link, as EasyEDA needs. The route's figures go here once it is written into the
+board. TTLSim's layout pass and `check` (given the capture, so it measures every decoupler)
+are clean on the laid-out board.
 
 ## Silk
 
 The board is too narrow for TTLSim's house silk on the top, so it uses TTLSim's bottom silk
 (the description's `bottomSilk`): the back carries, mirrored, every DIP pin's name beside
 its pin, each header's designator and name (`H1  PINS 1-12`, `J2  USB SUPPLY` with its ends
-`5V` and `3V3`, `H3  A` with its pin-1 mark `GND`, `J3  LED CUT`)
+`5V` and `3V3`, `H3  OLED` with `GND`, `VCC`, `SCL`, `SDA` beside its holes, `J3  LED CUT`)
 and the board's name. The top keeps the designators that fit beside their parts.
 By Michael's rule for every board, a JLC-placed SMD part carries only its designator, with
 no value: JLC places those parts from the BOM and CPL. The through-hole parts keep their
@@ -284,7 +297,7 @@ the order page has the last word. About $58 more per order for about 7 mm less b
 | OLED | None | 4-pin socket for 0.49", 0.91", 0.96" modules |
 | Mode inputs | Bare pins | HEX, BAR, INV named, with pull-ups in the kernel |
 | LEDs | PWR, and TEST on PB5 (fights I2C SDA) | PWR, USB RX and TX, a user LED shared with D7; nothing on PB5 |
-| Reset | Tact button | No button: DTR auto-reset over USB; NRST on pin 4 |
+| Reset | Tact button | No button: DTR auto-reset over USB; NRST on pin 21 |
 | Pin order | Chip order round the package | The same order, two spare pins at each far end |
 
 ## Firmware
@@ -341,7 +354,7 @@ The protocol sketch (Wren sends, the kernel answers; one frame at a time):
 
 Stepping by line is Wren's work, as now: it steps opcodes until the line changes. The
 variables are read with `r` at any time, with no stall. A power cut during a kernel update
-leaves a board that only SWIM can mend: SWIM stays on pin 22 for that.
+leaves a board that only SWIM can mend: SWIM stays on pin 23 for that.
 
 ### The kernel source
 
@@ -415,7 +428,7 @@ here for when they are wanted.
 
 4. **D5 and D6 are lost.** On Wren 24 they read 1. A program that reads all eight D inputs
    runs, but sees those two as open.
-5. **Pin 8 (5V USB) can be fed by mistake.** Feeding it from a breadboard supply would push
+5. **Pin 20 (5V USB) can be fed by mistake.** Feeding it from a breadboard supply would push
    into the computer's VBUS. Keep it (useful for powering the breadboard from USB) or make
    it NC?
 6. **J2 left on a powered rail.** With the shunt on 5V or 3V3 while a rail also feeds VCC,
@@ -431,7 +444,7 @@ here for when they are wanted.
 10. **Larger OLEDs.** The kernel stays 64x32 in this project. 128x32 and 128x64 modules fit
     the board but show the 64x32 picture in their corner until later kernel work.
 11. **A VCC-first OLED module.** H3 takes GND-first modules only; a module printed VCC, GND,
-    SCL, SDA plugged in reverses its power. The silk marks pin 1 `GND`.
+    SCL, SDA plugged in reverses its power. The silk names each hole.
 12. **Support the blue board directly?** It has the same chip. Wren already emulates it with
     an OLED wired on (Board → Development board). With a USB-serial dongle on PD5/PD6 and
     an OLED on PB4/PB5 it could run the Wren 24 kernel unchanged: a later Board choice.

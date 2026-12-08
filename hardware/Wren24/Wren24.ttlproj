@@ -1043,7 +1043,7 @@
           "x": 253,
           "y": 107
         },
-        "label": "A",
+        "label": "OLED",
         "rotation": 0,
         "layer": 0,
         "switchClosed": null,
@@ -3486,7 +3486,7 @@
       {
         "type": "netlabel",
         "id": "434ad2c5b49243209b292e84f9870964",
-        "label": "D7",
+        "label": "D0",
         "position": {
           "x": 240,
           "y": 34
@@ -3513,7 +3513,7 @@
       {
         "type": "netlabel",
         "id": "a2c8307448d74951a81c6012d9e5972c",
-        "label": "TX",
+        "label": "D1",
         "position": {
           "x": 240,
           "y": 35
@@ -3531,7 +3531,7 @@
         "borderColor": null,
         "startBit": 0,
         "mirrored": false,
-        "color": "Blue",
+        "color": "Yellow",
         "fontSize": null,
         "textColor": null,
         "program": null,
@@ -3540,7 +3540,7 @@
       {
         "type": "netlabel",
         "id": "5be60c00785e4acab0b9440a28271c03",
-        "label": "RX",
+        "label": "D2",
         "position": {
           "x": 240,
           "y": 36
@@ -3558,7 +3558,7 @@
         "borderColor": null,
         "startBit": 0,
         "mirrored": false,
-        "color": "Blue",
+        "color": "Yellow",
         "fontSize": null,
         "textColor": null,
         "program": null,
@@ -3567,7 +3567,7 @@
       {
         "type": "netlabel",
         "id": "fa0dd17dc83e412485a3e6cdbff8f182",
-        "label": "NRST",
+        "label": "D3",
         "position": {
           "x": 240,
           "y": 37
@@ -3594,7 +3594,7 @@
       {
         "type": "netlabel",
         "id": "e38204e2424440b5b83e68a531d91310",
-        "label": "HEX",
+        "label": "D4",
         "position": {
           "x": 240,
           "y": 38
@@ -3621,10 +3621,37 @@
       {
         "type": "netlabel",
         "id": "e7d31a9b7ab943aeb01f894f184e1759",
-        "label": "BAR",
+        "label": "RX",
         "position": {
           "x": 240,
           "y": 39
+        },
+        "rotation": 180,
+        "layer": 0,
+        "frequencyHz": null,
+        "dutyCycle": null,
+        "startHigh": null,
+        "designator": null,
+        "width": 1,
+        "height": null,
+        "filled": null,
+        "fillColor": null,
+        "borderColor": null,
+        "startBit": 0,
+        "mirrored": false,
+        "color": "Blue",
+        "fontSize": null,
+        "textColor": null,
+        "program": null,
+        "pinMap": null
+      },
+      {
+        "type": "netlabel",
+        "id": "828d920de5da483d98da6500d31b7255",
+        "label": "D7",
+        "position": {
+          "x": 240,
+          "y": 41
         },
         "rotation": 180,
         "layer": 0,
@@ -3647,35 +3674,8 @@
       },
       {
         "type": "netlabel",
-        "id": "828d920de5da483d98da6500d31b7255",
-        "label": "VBUS",
-        "position": {
-          "x": 240,
-          "y": 41
-        },
-        "rotation": 180,
-        "layer": 0,
-        "frequencyHz": null,
-        "dutyCycle": null,
-        "startHigh": null,
-        "designator": null,
-        "width": 1,
-        "height": null,
-        "filled": null,
-        "fillColor": null,
-        "borderColor": null,
-        "startBit": 0,
-        "mirrored": false,
-        "color": "Red",
-        "fontSize": null,
-        "textColor": null,
-        "program": null,
-        "pinMap": null
-      },
-      {
-        "type": "netlabel",
         "id": "5acade8afe4a4f5f941db0c48db0e6db",
-        "label": "INV",
+        "label": "SCL",
         "position": {
           "x": 240,
           "y": 43
@@ -3701,35 +3701,8 @@
       },
       {
         "type": "netlabel",
-        "id": "a509176c20fa4d3caf50993907b236b4",
-        "label": "PD3",
-        "position": {
-          "x": 239,
-          "y": 68
-        },
-        "rotation": 180,
-        "layer": 0,
-        "frequencyHz": null,
-        "dutyCycle": null,
-        "startHigh": null,
-        "designator": null,
-        "width": 1,
-        "height": null,
-        "filled": null,
-        "fillColor": null,
-        "borderColor": null,
-        "startBit": 0,
-        "mirrored": false,
-        "color": "Yellow",
-        "fontSize": null,
-        "textColor": null,
-        "program": null,
-        "pinMap": null
-      },
-      {
-        "type": "netlabel",
         "id": "2c57b0a28b0446ef8a6ce084b1fe0ae9",
-        "label": "PD2",
+        "label": "SWIM",
         "position": {
           "x": 239,
           "y": 69
@@ -3755,35 +3728,8 @@
       },
       {
         "type": "netlabel",
-        "id": "37a67f78c3eb43b4a9c77e84adfc9727",
-        "label": "SWIM",
-        "position": {
-          "x": 239,
-          "y": 70
-        },
-        "rotation": 180,
-        "layer": 0,
-        "frequencyHz": null,
-        "dutyCycle": null,
-        "startHigh": null,
-        "designator": null,
-        "width": 1,
-        "height": null,
-        "filled": null,
-        "fillColor": null,
-        "borderColor": null,
-        "startBit": 0,
-        "mirrored": false,
-        "color": "Yellow",
-        "fontSize": null,
-        "textColor": null,
-        "program": null,
-        "pinMap": null
-      },
-      {
-        "type": "netlabel",
         "id": "f3fd258ff3724189a864da513588164c",
-        "label": "D0",
+        "label": "NRST",
         "position": {
           "x": 239,
           "y": 71
@@ -3810,7 +3756,7 @@
       {
         "type": "netlabel",
         "id": "ee72ff5839b246a89a8ba295c5b0782c",
-        "label": "D1",
+        "label": "VBUS",
         "position": {
           "x": 239,
           "y": 72
@@ -3828,61 +3774,7 @@
         "borderColor": null,
         "startBit": 0,
         "mirrored": false,
-        "color": "Yellow",
-        "fontSize": null,
-        "textColor": null,
-        "program": null,
-        "pinMap": null
-      },
-      {
-        "type": "netlabel",
-        "id": "3ccc47a02a3c497797b4e5f488586f8d",
-        "label": "D2",
-        "position": {
-          "x": 239,
-          "y": 73
-        },
-        "rotation": 180,
-        "layer": 0,
-        "frequencyHz": null,
-        "dutyCycle": null,
-        "startHigh": null,
-        "designator": null,
-        "width": 1,
-        "height": null,
-        "filled": null,
-        "fillColor": null,
-        "borderColor": null,
-        "startBit": 0,
-        "mirrored": false,
-        "color": "Yellow",
-        "fontSize": null,
-        "textColor": null,
-        "program": null,
-        "pinMap": null
-      },
-      {
-        "type": "netlabel",
-        "id": "4fc5be03979047d6a24b16ea22aa249a",
-        "label": "D3",
-        "position": {
-          "x": 239,
-          "y": 74
-        },
-        "rotation": 180,
-        "layer": 0,
-        "frequencyHz": null,
-        "dutyCycle": null,
-        "startHigh": null,
-        "designator": null,
-        "width": 1,
-        "height": null,
-        "filled": null,
-        "fillColor": null,
-        "borderColor": null,
-        "startBit": 0,
-        "mirrored": false,
-        "color": "Yellow",
+        "color": "Red",
         "fontSize": null,
         "textColor": null,
         "program": null,
@@ -3891,7 +3783,7 @@
       {
         "type": "netlabel",
         "id": "df91ef1ca78e4524af903da9a052d2aa",
-        "label": "D4",
+        "label": "INV",
         "position": {
           "x": 239,
           "y": 75
@@ -3918,7 +3810,7 @@
       {
         "type": "netlabel",
         "id": "31feafb05ac44ee4845c77d41c99f7fd",
-        "label": "SCL",
+        "label": "BAR",
         "position": {
           "x": 239,
           "y": 76
@@ -3945,7 +3837,7 @@
       {
         "type": "netlabel",
         "id": "adb255bec0a7454798f7f155663c5a6a",
-        "label": "SDA",
+        "label": "HEX",
         "position": {
           "x": 239,
           "y": 77
@@ -3964,33 +3856,6 @@
         "startBit": 0,
         "mirrored": false,
         "color": "Yellow",
-        "fontSize": null,
-        "textColor": null,
-        "program": null,
-        "pinMap": null
-      },
-      {
-        "type": "vcc",
-        "id": "716ebb9f07904e689e14b14b9567d694",
-        "label": "VCC",
-        "position": {
-          "x": 243,
-          "y": 86
-        },
-        "rotation": 180,
-        "layer": 0,
-        "frequencyHz": null,
-        "dutyCycle": null,
-        "startHigh": null,
-        "designator": null,
-        "width": null,
-        "height": null,
-        "filled": null,
-        "fillColor": null,
-        "borderColor": null,
-        "startBit": null,
-        "mirrored": null,
-        "color": null,
         "fontSize": null,
         "textColor": null,
         "program": null,
@@ -4133,13 +3998,13 @@
       },
       {
         "type": "vcc",
-        "id": "3ae7c0af970e4cc5880e2125e4804abd",
+        "id": "2e722cea37cc4eedbe141cf4a6c04110",
         "label": "VCC",
         "position": {
-          "x": 243,
-          "y": 49
+          "x": 235,
+          "y": 68
         },
-        "rotation": 180,
+        "rotation": 270,
         "layer": 0,
         "frequencyHz": null,
         "dutyCycle": null,
@@ -4153,6 +4018,168 @@
         "startBit": null,
         "mirrored": null,
         "color": null,
+        "fontSize": null,
+        "textColor": null,
+        "program": null,
+        "pinMap": null
+      },
+      {
+        "type": "gnd",
+        "id": "ab160a4b2a004462a798041e756827f3",
+        "label": "",
+        "position": {
+          "x": 235,
+          "y": 70
+        },
+        "rotation": 90,
+        "layer": 0,
+        "frequencyHz": null,
+        "dutyCycle": null,
+        "startHigh": null,
+        "designator": null,
+        "width": null,
+        "height": null,
+        "filled": null,
+        "fillColor": null,
+        "borderColor": null,
+        "startBit": null,
+        "mirrored": null,
+        "color": null,
+        "fontSize": null,
+        "textColor": null,
+        "program": null,
+        "pinMap": null
+      },
+      {
+        "type": "netlabel",
+        "id": "27be95ad083645448d1f51d5933e25a9",
+        "label": "PD2",
+        "position": {
+          "x": 239,
+          "y": 79
+        },
+        "rotation": 180,
+        "layer": 0,
+        "frequencyHz": null,
+        "dutyCycle": null,
+        "startHigh": null,
+        "designator": null,
+        "width": 1,
+        "height": null,
+        "filled": null,
+        "fillColor": null,
+        "borderColor": null,
+        "startBit": 0,
+        "mirrored": true,
+        "color": "Yellow",
+        "fontSize": null,
+        "textColor": null,
+        "program": null,
+        "pinMap": null
+      },
+      {
+        "type": "netlabel",
+        "id": "1a235494efcf4fb98cfa9cc3cc5a9217",
+        "label": "SDA",
+        "position": {
+          "x": 240,
+          "y": 42
+        },
+        "rotation": 180,
+        "layer": 0,
+        "frequencyHz": null,
+        "dutyCycle": null,
+        "startHigh": null,
+        "designator": null,
+        "width": 1,
+        "height": null,
+        "filled": null,
+        "fillColor": null,
+        "borderColor": null,
+        "startBit": 0,
+        "mirrored": true,
+        "color": "Yellow",
+        "fontSize": null,
+        "textColor": null,
+        "program": null,
+        "pinMap": null
+      },
+      {
+        "type": "netlabel",
+        "id": "c19f1b9c15274a1086c0f88a84c65238",
+        "label": "TX",
+        "position": {
+          "x": 240,
+          "y": 40
+        },
+        "rotation": 180,
+        "layer": 0,
+        "frequencyHz": null,
+        "dutyCycle": null,
+        "startHigh": null,
+        "designator": null,
+        "width": 1,
+        "height": null,
+        "filled": null,
+        "fillColor": null,
+        "borderColor": null,
+        "startBit": 0,
+        "mirrored": true,
+        "color": "Blue",
+        "fontSize": null,
+        "textColor": null,
+        "program": null,
+        "pinMap": null
+      },
+      {
+        "type": "vcc",
+        "id": "1e8631b48971470fb4a11f44b38d540c",
+        "label": "VCC",
+        "position": {
+          "x": 238,
+          "y": 44
+        },
+        "rotation": 270,
+        "layer": 0,
+        "frequencyHz": null,
+        "dutyCycle": null,
+        "startHigh": null,
+        "designator": null,
+        "width": null,
+        "height": null,
+        "filled": null,
+        "fillColor": null,
+        "borderColor": null,
+        "startBit": null,
+        "mirrored": null,
+        "color": null,
+        "fontSize": null,
+        "textColor": null,
+        "program": null,
+        "pinMap": null
+      },
+      {
+        "type": "netlabel",
+        "id": "149b34315f5345749d82b22374c5b6f9",
+        "label": "PD3",
+        "position": {
+          "x": 239,
+          "y": 78
+        },
+        "rotation": 180,
+        "layer": 0,
+        "frequencyHz": null,
+        "dutyCycle": null,
+        "startHigh": null,
+        "designator": null,
+        "width": 1,
+        "height": null,
+        "filled": null,
+        "fillColor": null,
+        "borderColor": null,
+        "startBit": 0,
+        "mirrored": true,
+        "color": "Yellow",
         "fontSize": null,
         "textColor": null,
         "program": null,
@@ -5460,7 +5487,7 @@
           "pinNumber": 1,
           "external": false
         },
-        "color": "Blue"
+        "color": "Yellow"
       },
       {
         "id": "f8a69e6e414541fc815b306a38921f0a",
@@ -5474,7 +5501,7 @@
           "pinNumber": 1,
           "external": false
         },
-        "color": "Blue"
+        "color": "Yellow"
       },
       {
         "id": "443b749cdc5e418a8ac59c2c42e5f8ac",
@@ -5516,7 +5543,7 @@
           "pinNumber": 1,
           "external": false
         },
-        "color": "Yellow"
+        "color": "Blue"
       },
       {
         "id": "2deec8dd5d884c17896f1a57f28a5f28",
@@ -5530,7 +5557,7 @@
           "pinNumber": 1,
           "external": false
         },
-        "color": "Red"
+        "color": "Yellow"
       },
       {
         "id": "7ae3b807a6794a85889c6558bffbe010",
@@ -5554,11 +5581,11 @@
           "external": false
         },
         "b": {
-          "itemId": "a509176c20fa4d3caf50993907b236b4",
-          "pinNumber": 1,
+          "itemId": "2e722cea37cc4eedbe141cf4a6c04110",
+          "pinNumber": 0,
           "external": false
         },
-        "color": "Yellow"
+        "color": "Red"
       },
       {
         "id": "64d09ef9162341b38d72f62dd02d0400",
@@ -5582,11 +5609,11 @@
           "external": false
         },
         "b": {
-          "itemId": "37a67f78c3eb43b4a9c77e84adfc9727",
-          "pinNumber": 1,
+          "itemId": "ab160a4b2a004462a798041e756827f3",
+          "pinNumber": 0,
           "external": false
         },
-        "color": "Yellow"
+        "color": "Navy"
       },
       {
         "id": "117ba59024f546869f50393d2edfb3db",
@@ -5614,35 +5641,7 @@
           "pinNumber": 1,
           "external": false
         },
-        "color": "Yellow"
-      },
-      {
-        "id": "d2595e2e3f524c599395a98db3e01a6c",
-        "a": {
-          "itemId": "ef79e02d90b443d78553096e771c5e12",
-          "pinNumber": 6,
-          "external": false
-        },
-        "b": {
-          "itemId": "3ccc47a02a3c497797b4e5f488586f8d",
-          "pinNumber": 1,
-          "external": false
-        },
-        "color": "Yellow"
-      },
-      {
-        "id": "142c48cab90843758c60d72d804586b2",
-        "a": {
-          "itemId": "ef79e02d90b443d78553096e771c5e12",
-          "pinNumber": 7,
-          "external": false
-        },
-        "b": {
-          "itemId": "4fc5be03979047d6a24b16ea22aa249a",
-          "pinNumber": 1,
-          "external": false
-        },
-        "color": "Yellow"
+        "color": "Red"
       },
       {
         "id": "347fcce301664fa4a66dc116f3e12c44",
@@ -5694,11 +5693,11 @@
           "external": false
         },
         "b": {
-          "itemId": "716ebb9f07904e689e14b14b9567d694",
-          "pinNumber": 0,
+          "itemId": "27be95ad083645448d1f51d5933e25a9",
+          "pinNumber": 1,
           "external": false
         },
-        "color": "Red"
+        "color": "Yellow"
       },
       {
         "id": "e05a906415554f90b696623b1ffd9e8d",
@@ -5778,17 +5777,17 @@
           "external": false
         },
         "b": {
-          "itemId": "3ae7c0af970e4cc5880e2125e4804abd",
-          "pinNumber": 0,
+          "itemId": "1a235494efcf4fb98cfa9cc3cc5a9217",
+          "pinNumber": 1,
           "external": false
         },
-        "color": "Red"
+        "color": "Yellow"
       },
       {
         "id": "551a1e7eec67465eb6d566dff6116816",
         "a": {
-          "itemId": "6c526105dc2d446fb613e056e6380e4d",
-          "pinNumber": 0,
+          "itemId": "c19f1b9c15274a1086c0f88a84c65238",
+          "pinNumber": 1,
           "external": false
         },
         "b": {
@@ -5796,7 +5795,35 @@
           "pinNumber": 7,
           "external": false
         },
-        "color": "Navy"
+        "color": "Blue"
+      },
+      {
+        "id": "6e1413a1bdd04ba29fca60094eedb21d",
+        "a": {
+          "itemId": "572a8347376f4d688d0c8add2e1eb7aa",
+          "pinNumber": 11,
+          "external": false
+        },
+        "b": {
+          "itemId": "1e8631b48971470fb4a11f44b38d540c",
+          "pinNumber": 0,
+          "external": false
+        },
+        "color": "Red"
+      },
+      {
+        "id": "f195fc590f8d4c1a8eeb9999d55f1ded",
+        "a": {
+          "itemId": "ef79e02d90b443d78553096e771c5e12",
+          "pinNumber": 11,
+          "external": false
+        },
+        "b": {
+          "itemId": "149b34315f5345749d82b22374c5b6f9",
+          "pinNumber": 1,
+          "external": false
+        },
+        "color": "Yellow"
       }
     ],
     "links": [],

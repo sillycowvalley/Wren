@@ -20,32 +20,38 @@
   ],
   "pinNames": {
     "H1": [
-      "D7",
-      "TX",
-      "RX",
-      "NRST",
-      "HEX",
-      "BAR",
-      "GND",
-      "5V",
-      "VCC",
-      "INV",
-      "NC",
-      "GND"
-    ],
-    "H2": [
-      "PD3",
-      "PD2",
-      "SWIM",
       "D0",
       "D1",
       "D2",
       "D3",
       "D4",
-      "SCL",
+      "D5 RX",
+      "D6 TX",
+      "D7",
       "SDA",
+      "SCL",
+      "VCC",
+      "GND"
+    ],
+    "H2": [
+      "VCC",
+      "SWIM",
+      "GND",
+      "NRST",
+      "5V",
       "NC",
-      "VCC"
+      "NC",
+      "INV",
+      "BAR",
+      "HEX",
+      "PD3",
+      "PD2"
+    ],
+    "H3": [
+      "GND",
+      "VCC",
+      "SCL",
+      "SDA"
     ]
   },
   "jumperEnds": {
@@ -215,11 +221,6 @@
       8.89,
       90
     ]
-  },
-  "pinMarks": {
-    "H3": {
-      "1": "GND"
-    }
   },
   "no3d": [
     "H3"
