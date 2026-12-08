@@ -14,7 +14,7 @@ public enum StopReason { TimeUp, Break, Breakpoint, Fault }
 
 /// <summary>
 /// An STM8S003F3 or STM8S103F3: CPU, memory and the peripherals Wren models
-/// (GPIO, EXTI, ITC, CLK, TIM4, I2C master, flash/EEPROM programming).
+/// (GPIO, EXTI, ITC, CLK, TIM4, I2C master, UART1, ADC, flash/EEPROM programming).
 /// Other peripheral registers hold their values but do nothing; touching one is recorded
 /// in UnmodelledPeripherals.
 /// </summary>
@@ -63,8 +63,9 @@ public sealed class Stm8Device : IBus
         I2c = new I2cPeripheral(Itc);
         FlashControl = new FlashController(Itc);
         Adc = new Adc(Itc, ChannelLevel);
+        Uart1 = new Uart1(Itc);
 
-        foreach (var p in new Peripheral[] { PortA, PortB, PortC, PortD, PortE, PortF, Exti, Clock, Tim4, I2c, FlashControl, Adc })
+        foreach (var p in new Peripheral[] { PortA, PortB, PortC, PortD, PortE, PortF, Exti, Clock, Tim4, I2c, FlashControl, Adc, Uart1 })
         {
             peripherals.Add(p);
             for (int i = 0; i < p.Size; i++) registerMap[p.BaseAddress - RegisterStart + i] = p;
@@ -89,6 +90,9 @@ public sealed class Stm8Device : IBus
     public I2cPeripheral I2c { get; }
     public FlashController FlashControl { get; }
     public Adc Adc { get; }
+
+    /// <summary>UART1 on PD5 (TX) and PD6 (RX), 8N1.</summary>
+    public Uart1 Uart1 { get; }
 
     /// <summary>The debug module a programmer drives over SWIM: breakpoints, STALL, freezing peripherals.</summary>
     public DebugModule Debug { get; } = new();
@@ -243,9 +247,10 @@ public sealed class Stm8Device : IBus
             Cpu.Step();
         }
         int master = cpuCycles * Clock.CpuDivider;
-        // Only TIM4 and the ADC count time; the others act when their registers are written.
+        // Only TIM4, the ADC and UART1 count time; the others act when their registers are written.
         if (!Debug.FreezesTim4) Tim4.Tick(master);
         Adc.Tick(master);
+        Uart1.Tick(master);
         HsiTicks += (long)master * (ClockController.HsiFrequency / Clock.MasterFrequency);
     }
 
@@ -436,7 +441,6 @@ public sealed class Stm8Device : IBus
             >= 0x50F0 and <= 0x50F2 => "AWU",
             0x50F3 => "BEEP",
             >= 0x5200 and <= 0x5207 => "SPI",
-            >= 0x5230 and <= 0x523A => "UART1",
             >= 0x5250 and <= 0x527F => "TIM1",
             >= 0x5300 and <= 0x532F => "TIM2",
             >= 0x53E0 and <= 0x540F => "ADC1 (buffered or watchdog modes)",

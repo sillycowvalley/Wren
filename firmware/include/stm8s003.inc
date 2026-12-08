@@ -55,6 +55,15 @@ I2C_CCRL    equ $521B
 I2C_CCRH    equ $521C
 I2C_TRISER  equ $521D
 
+; ---- UART1 ----
+UART1_SR    equ $5230       ; TXE b7, TC b6, RXNE b5, IDLE b4, OR b3
+UART1_DR    equ $5231
+UART1_BRR1  equ $5232       ; UART_DIV[11:4]
+UART1_BRR2  equ $5233       ; UART_DIV[15:12] in b7-b4, UART_DIV[3:0] in b3-b0
+UART1_CR1   equ $5234
+UART1_CR2   equ $5235       ; TIEN b7, TCIEN b6, RIEN b5, ILIEN b4, TEN b3, REN b2
+UART1_CR3   equ $5236
+
 ; ---- TIM4 ----
 TIM4_CR1    equ $5340
 TIM4_IER    equ $5343
@@ -85,5 +94,7 @@ EEPROM      equ $4000
 ; ---- IRQ vectors: $8008 + 4 * IRQ ----
 IRQ_EXTI_A  equ 3
 IRQ_EXTI_D  equ 6
+IRQ_UART1_TX equ 17
+IRQ_UART1_RX equ 18
 IRQ_I2C     equ 19
 IRQ_TIM4    equ 23
