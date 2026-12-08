@@ -247,11 +247,24 @@ public partial class MainWindow : Window
         if (session.Oled != null) Oled.Oled = session.Oled.Oled;
         ledLevels = new double[8];
         bool led = session.Leds != null;
+        bool w24 = session.Wren24 != null;
         OledGroup.IsVisible = SpareGroup.IsVisible = AnalogGroup.IsVisible = !led;
         LedGroup.IsVisible = led;
+        Wren24LedGroup.IsVisible = w24;
         HexPin.Content = led ? "M2 (PA1)" : "HEX (PA1)";
         BarPin.Content = led ? "M1 (PA2)" : "BAR (PA2)";
         InvPin.Content = led ? "M0 (PA3)" : "INV (PA3)";
+        // Wren 24 names its inputs D0-D7; D5 and D6 are its USB serial lines, not inputs.
+        InputsGroup.Header = w24 ? "Inputs D7 – D0" : "Inputs b7 – b0";
+        for (int i = 0; i < 8; i++)
+        {
+            bits[i].Content = w24 ? (i == 6 ? "TX" : i == 5 ? "RX" : $"D{i}") : $"b{i}";
+            bits[i].IsEnabled = !(w24 && i is 5 or 6);
+            ToolTip.SetTip(bits[i], w24 && i is 5 or 6 ? $"D{i} is Wren 24's USB serial {(i == 6 ? "TX" : "RX")} line: it reads 1" : null);
+        }
+        ModeNote.Text = w24 ? "Checked = wired to GND on the breadboard (Wren 24 has no jumpers; the kernel's pull-ups hold them high)."
+            : "Checked = pulled to GND.";
+        if (session.Wren24 is { } board24) board24.LedLinked = J3Cut.IsChecked != true;
     }
 
     // ---- The program ----
@@ -1083,6 +1096,7 @@ public partial class MainWindow : Window
             for (int i = 0; i < 8; i++) bits[i].IsChecked = (board.Inputs & (1 << i)) != 0;
             if (!HexBox.IsFocused) HexBox.Text = board.Inputs.ToString("X2");
             if (board.Leds != null) ShowLeds();
+            if (board.Wren24 != null) ShowWren24Leds(board.Wren24);
         }
 
         int current = mode is not (Mode.Paused or Mode.Stepping) ? 0
@@ -1132,6 +1146,25 @@ public partial class MainWindow : Window
     }
 
     /// <summary>The emulated LED Thing's LEDs: a scan lights each LED an eighth of the time, which is full brightness.</summary>
+    private void OnJ3Clicked(object? sender, RoutedEventArgs e)
+    {
+        if (session?.Wren24 is { } board) board.LedLinked = J3Cut.IsChecked != true;
+        UpdateView();
+    }
+
+    private DateTime txSeen;
+
+    /// <summary>Wren 24's LEDs: PWR while powered, TX for a moment after the chip sends, USER while D7 is low.</summary>
+    private void ShowWren24Leds(Wren24 board)
+    {
+        if (board.TakeTransmitted() > 0) txSeen = DateTime.Now;
+        bool tx = DateTime.Now - txSeen < TimeSpan.FromMilliseconds(100);
+        PwrLed.Fill = new SolidColorBrush(Color.FromRgb(80, 230, 80));    // the emulated board always has power
+        TxLed.Fill = new SolidColorBrush(tx ? Color.FromRgb(255, 220, 60) : Color.FromRgb(74, 66, 20));
+        RxLed.Fill = new SolidColorBrush(Color.FromRgb(74, 66, 20));     // nothing sends to the emulated board
+        UserLed.Fill = new SolidColorBrush(board.UserLed ? Color.FromRgb(255, 60, 50) : Color.FromRgb(70, 20, 20));
+    }
+
     private void ShowLeds()
     {
         var shapes = new[] { Led0, Led1, Led2, Led3, Led4, Led5, Led6, Led7 };

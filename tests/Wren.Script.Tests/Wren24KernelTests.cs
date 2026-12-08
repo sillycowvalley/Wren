@@ -101,4 +101,31 @@ public class Wren24SessionTests
         int vars = kernel.Symbol("VARS");
         Assert.Equal(39, session.Mcu.Read(vars + 2 * 39 + 1));
     }
+
+    [Fact]
+    public void TheSessionIsWren24ItsSerialLinesReadOneAndLedsLightsTheUserLed()
+    {
+        var kernel = Wren24KernelTests.Kernel24.Value;
+        var session = new ThingSession(kernel, Wren.Emu.DeviceInfo.Stm8s003f3);   // Wren 24 is always the S103
+        Assert.NotNull(session.Wren24);
+        Assert.Equal("STM8S103F3", session.Mcu.Info.Name);
+        session.Upload("DIM v\nON EVERY 5\n v = INPUTS\n LEDS (v AND 1)\nEND ON\n");
+        session.PowerOn();
+        session.SetInputs(0x80);                               // D7 high, the rest low
+        session.Run(0.2);
+        int vars = kernel.Symbol("VARS");
+        Assert.Equal(0xE0, session.Mcu.Read(vars + 1));       // D5 and D6 read 1, whatever is asked
+        Assert.Equal(0xE0, session.Inputs);
+        Assert.False(session.Wren24!.UserLed);
+        session.SetInputs(0x81);                               // D0 high: LEDS 1 drives D7 low
+        session.Run(0.1);
+        Assert.True(session.Wren24.UserLed);
+        session.SetInputs(0x00);                               // and a low on D7 from outside shows too
+        session.Run(0.1);
+        Assert.True(session.Wren24.UserLed);
+        session.SetInputs(0x81);
+        session.Run(0.1);
+        session.Wren24.LedLinked = false;                      // J3 cut
+        Assert.False(session.Wren24.UserLed);
+    }
 }

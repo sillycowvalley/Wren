@@ -429,8 +429,11 @@ Built and tested against the emulated board (`tests/Wren.Link.Tests/KernelDebugg
   when the program changed; the port that answered last is tried first. **Tools →
   Firmware… → Install kernel**, over SWIM (PicoLink or ST-LINK), puts Wren 24's kernel on an
   OLED board while Board → Wren 24 is chosen, and its FAT keeps the store's first 12 blocks
-  (a program that used them is gone, and is uploaded again). The emulator does not show the
-  user LED yet (open item 21).
+  (a program that used them is gone, and is uploaded again).
+- The emulated Wren 24 is the emulator's `Wren24` board (always the S103). Its panel names
+  the inputs D7-D0, with D6 and D5 shown as TX and RX and not clickable (the serial lines
+  read 1); it shows the PWR, RX, TX and USER LEDs (USER lights while D7 is low, from `LEDS 1`
+  or from outside), a J3 cut box, and the mode pins as wires to GND (no jumpers).
 
 ## Where the hardware lives
 
@@ -526,6 +529,4 @@ Bring-up is not yet planned. Phases 4-6 need no board and stay here for when the
     kernel, then the protection set again. About 160 bytes; the serial code has about 140 left.
     Until then a new kernel goes on over SWIM, as on the Things.
 
-21. **The user LED in the emulator.** The app emulates Wren 24 as an OLED Thing with the S103;
-    `LEDS` works (the emulator's `Wren24` board has the LED), but the window does not draw
-    it yet.
+<!-- 21 retired -->

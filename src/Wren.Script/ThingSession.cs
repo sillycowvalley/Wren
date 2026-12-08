@@ -20,7 +20,8 @@ public sealed class ThingSession
 
     /// <summary>
     /// An emulated Thing for the kernel's board: an OLED Thing (or, with the STM8S103F3, the
-    /// development board) for the OLED kernel, an LED Thing for the LED kernel.
+    /// development board) for the OLED kernel, an LED Thing for the LED kernel, Wren 24 (its
+    /// S103, its USB serial lines and user LED) for Wren 24's kernel.
     /// </summary>
     public ThingSession(Kernel kernel, DeviceInfo chip)
     {
@@ -29,6 +30,13 @@ public sealed class ThingSession
         {
             Leds = new LedThing(chip);
             Mcu = Leds.Mcu;
+        }
+        else if (kernel.Board == Board.Wren24)
+        {
+            Wren24 = new Wren24();
+            Oled = Wren24;
+            Mcu = Wren24.Mcu;
+            chip = Mcu.Info;
         }
         else
         {
@@ -52,8 +60,11 @@ public sealed class ThingSession
     /// <summary>The chip.</summary>
     public Stm8Device Mcu { get; }
 
-    /// <summary>The OLED Thing, on an OLED Thing session; null on an LED Thing session.</summary>
-    public OledThing? Oled { get; }
+    /// <summary>The board wired as the OLED Thing (the OLED Thing, or Wren 24); null on an LED Thing session.</summary>
+    public IOledBoard? Oled { get; }
+
+    /// <summary>Wren 24, on a Wren 24 session: its user LED and serial lines.</summary>
+    public Wren24? Wren24 { get; }
 
     /// <summary>The LED Thing, on an LED Thing session; null on an OLED Thing session.</summary>
     public LedThing? Leds { get; }

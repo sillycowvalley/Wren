@@ -151,7 +151,22 @@
               </Border>
             </HeaderedContentControl>
 
-            <HeaderedContentControl Classes="group" Header="Inputs b7 – b0">
+            <HeaderedContentControl Name="Wren24LedGroup" Classes="group" Header="Wren 24's LEDs" IsVisible="False">
+              <StackPanel Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                  <StackPanel Spacing="2"><Ellipse Name="PwrLed" Width="16" Height="16" Fill="#1E4A1E" HorizontalAlignment="Center" /><TextBlock Text="PWR" HorizontalAlignment="Center" /></StackPanel>
+                  <StackPanel Spacing="2"><Ellipse Name="RxLed" Width="16" Height="16" Fill="#4A4214" HorizontalAlignment="Center" /><TextBlock Text="RX" HorizontalAlignment="Center" /></StackPanel>
+                  <StackPanel Spacing="2"><Ellipse Name="TxLed" Width="16" Height="16" Fill="#4A4214" HorizontalAlignment="Center" /><TextBlock Text="TX" HorizontalAlignment="Center" /></StackPanel>
+                  <StackPanel Spacing="2"><Ellipse Name="UserLed" Width="16" Height="16" Fill="#461414" HorizontalAlignment="Center" /><TextBlock Text="USER" HorizontalAlignment="Center" /></StackPanel>
+                  <CheckBox Name="J3Cut" Content="J3 cut" VerticalAlignment="Center" Click="OnJ3Clicked"
+                            ToolTip.Tip="Cutting J3's trace takes the user LED off D7 for good" />
+                </StackPanel>
+                <TextBlock Name="Wren24Note" Classes="note" TextWrapping="Wrap" HorizontalAlignment="Left"
+                           Text="USER lights while D7 is low: LEDS 1, or a low on D7. D5 and D6 are the USB serial lines (RX, TX): they read 1." />
+              </StackPanel>
+            </HeaderedContentControl>
+
+            <HeaderedContentControl Name="InputsGroup" Classes="group" Header="Inputs b7 – b0">
               <StackPanel Orientation="Horizontal" Spacing="3">
                 <ToggleButton Classes="bit" Name="B7" Content="b7" Click="OnBitClicked" />
                 <ToggleButton Classes="bit" Name="B6" Content="b6" Click="OnBitClicked" />
