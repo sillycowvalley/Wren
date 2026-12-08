@@ -560,8 +560,8 @@
         "deviceId": "87ed90eedb6948cda8cf35488a01e34f",
         "unitLetter": "",
         "position": {
-          "x": 120,
-          "y": 60
+          "x": 119,
+          "y": 106
         },
         "label": "MCU",
         "rotation": 0,
@@ -576,8 +576,8 @@
         "deviceId": "bbecde79256242e38d126cc4c460ddee",
         "unitLetter": "",
         "position": {
-          "x": 40,
-          "y": 60
+          "x": 121,
+          "y": 52
         },
         "label": "USB UART",
         "rotation": 0,
@@ -592,8 +592,8 @@
         "deviceId": "a614b57a26ea43b39e0ab1b7b5119b35",
         "unitLetter": "",
         "position": {
-          "x": 40,
-          "y": 140
+          "x": 124,
+          "y": 158
         },
         "label": "3V3 LDO",
         "rotation": 0,
@@ -608,8 +608,8 @@
         "deviceId": "252cce326f514d638fd0807d3ed88e5f",
         "unitLetter": "",
         "position": {
-          "x": 0,
-          "y": 20
+          "x": 41,
+          "y": 21
         },
         "label": "USB",
         "rotation": 0,
@@ -624,8 +624,8 @@
         "deviceId": "3a0c704d188742c2aba2709398ce3347",
         "unitLetter": "",
         "position": {
-          "x": 0,
-          "y": 100
+          "x": 41,
+          "y": 101
         },
         "label": "",
         "rotation": 0,
@@ -640,8 +640,8 @@
         "deviceId": "cd07a0c6e8ea4edb99b31fa5af710117",
         "unitLetter": "",
         "position": {
-          "x": 0,
-          "y": 120
+          "x": 41,
+          "y": 121
         },
         "label": "",
         "rotation": 0,
@@ -688,8 +688,8 @@
         "deviceId": "bd334713460d4e4d8062664e581b34ac",
         "unitLetter": "",
         "position": {
-          "x": 0,
-          "y": 140
+          "x": 41,
+          "y": 141
         },
         "label": "",
         "rotation": 0,
@@ -720,8 +720,8 @@
         "deviceId": "7ce42284c2674de5907e8e1dfc907e27",
         "unitLetter": "",
         "position": {
-          "x": 200,
-          "y": 20
+          "x": 166,
+          "y": 21
         },
         "label": "",
         "rotation": 0,
@@ -736,8 +736,8 @@
         "deviceId": "098245f50780449592dc230c5a2daadf",
         "unitLetter": "",
         "position": {
-          "x": 200,
-          "y": 40
+          "x": 166,
+          "y": 41
         },
         "label": "",
         "rotation": 0,
@@ -752,8 +752,8 @@
         "deviceId": "49162a2240d146c99139c5a5f2e486fd",
         "unitLetter": "",
         "position": {
-          "x": 200,
-          "y": 60
+          "x": 166,
+          "y": 61
         },
         "label": "",
         "rotation": 0,
@@ -768,8 +768,8 @@
         "deviceId": "dcb3011f4e9c409eb275b33b07a009a5",
         "unitLetter": "",
         "position": {
-          "x": 200,
-          "y": 80
+          "x": 166,
+          "y": 81
         },
         "label": "",
         "rotation": 0,
@@ -784,8 +784,8 @@
         "deviceId": "9f8daebea1dc40039b930763f706a774",
         "unitLetter": "",
         "position": {
-          "x": 200,
-          "y": 100
+          "x": 166,
+          "y": 101
         },
         "label": "",
         "rotation": 0,
@@ -800,8 +800,8 @@
         "deviceId": "4af181c1f36b4d34887f68b0199a7698",
         "unitLetter": "",
         "position": {
-          "x": 200,
-          "y": 120
+          "x": 166,
+          "y": 121
         },
         "label": "",
         "rotation": 0,
@@ -816,8 +816,8 @@
         "deviceId": "20a6cc53baba4217bdc2d7345cd46a63",
         "unitLetter": "",
         "position": {
-          "x": 200,
-          "y": 140
+          "x": 166,
+          "y": 141
         },
         "label": "",
         "rotation": 0,
@@ -832,8 +832,8 @@
         "deviceId": "c6091a0da6f1401b8211aed84efde6c1",
         "unitLetter": "",
         "position": {
-          "x": 200,
-          "y": 160
+          "x": 166,
+          "y": 161
         },
         "label": "",
         "rotation": 0,
@@ -848,8 +848,8 @@
         "deviceId": "fe9260a3f8e24bf2bc87a986f560e5d4",
         "unitLetter": "",
         "position": {
-          "x": 200,
-          "y": 180
+          "x": 166,
+          "y": 181
         },
         "label": "",
         "rotation": 0,
@@ -864,8 +864,8 @@
         "deviceId": "1af5b955131f4c9eacb94dde5c1d2df6",
         "unitLetter": "",
         "position": {
-          "x": 260,
-          "y": 20
+          "x": 203,
+          "y": 25
         },
         "label": "",
         "rotation": 0,
@@ -880,8 +880,8 @@
         "deviceId": "7576279be97b4934ba24560a3732dd78",
         "unitLetter": "",
         "position": {
-          "x": 260,
-          "y": 40
+          "x": 203,
+          "y": 45
         },
         "label": "PWR",
         "rotation": 0,
@@ -896,8 +896,8 @@
         "deviceId": "09093a4ad0c94146b1b11d2d0dbe547d",
         "unitLetter": "",
         "position": {
-          "x": 260,
-          "y": 60
+          "x": 203,
+          "y": 65
         },
         "label": "",
         "rotation": 0,
@@ -912,8 +912,8 @@
         "deviceId": "b9bf39e3418b45f5bc92d3422d986a4b",
         "unitLetter": "",
         "position": {
-          "x": 260,
-          "y": 80
+          "x": 203,
+          "y": 85
         },
         "label": "RX",
         "rotation": 0,
@@ -928,8 +928,8 @@
         "deviceId": "e774fbaf57b04c4bb4410bb2d9ec68bb",
         "unitLetter": "",
         "position": {
-          "x": 260,
-          "y": 100
+          "x": 203,
+          "y": 105
         },
         "label": "",
         "rotation": 0,
@@ -944,8 +944,8 @@
         "deviceId": "7bfa0d6568124c23ab511005de8237fe",
         "unitLetter": "",
         "position": {
-          "x": 260,
-          "y": 120
+          "x": 203,
+          "y": 125
         },
         "label": "TX",
         "rotation": 0,
@@ -960,8 +960,8 @@
         "deviceId": "531715443e7242fda54f149663eb4e11",
         "unitLetter": "",
         "position": {
-          "x": 260,
-          "y": 140
+          "x": 203,
+          "y": 145
         },
         "label": "",
         "rotation": 0,
@@ -976,8 +976,8 @@
         "deviceId": "bd1aef7d1a654d07a26676a3b1a10e40",
         "unitLetter": "",
         "position": {
-          "x": 260,
-          "y": 160
+          "x": 203,
+          "y": 165
         },
         "label": "USER",
         "rotation": 0,
@@ -992,8 +992,8 @@
         "deviceId": "5b7476b1689d45258f74f777369363a1",
         "unitLetter": "",
         "position": {
-          "x": 260,
-          "y": 180
+          "x": 203,
+          "y": 185
         },
         "label": "LED CUT",
         "rotation": 0,
@@ -1008,8 +1008,8 @@
         "deviceId": "4b4bdce35d60449ab8d56c5b8d6e0fa4",
         "unitLetter": "",
         "position": {
-          "x": 0,
-          "y": 160
+          "x": 41,
+          "y": 161
         },
         "label": "USB SUPPLY",
         "rotation": 0,
@@ -1024,8 +1024,8 @@
         "deviceId": "f2f4af658b574c1ba0b86ee7b12d723d",
         "unitLetter": "",
         "position": {
-          "x": 340,
-          "y": 20
+          "x": 250,
+          "y": 34
         },
         "label": "PINS 1-12",
         "rotation": 0,
@@ -1040,8 +1040,8 @@
         "deviceId": "89aead8923f04674a07eb6a466a9c5a3",
         "unitLetter": "",
         "position": {
-          "x": 340,
-          "y": 100
+          "x": 249,
+          "y": 68
         },
         "label": "PINS 24-13",
         "rotation": 0,
@@ -1056,8 +1056,8 @@
         "deviceId": "86be7279507643efb9a675147de90d6e",
         "unitLetter": "",
         "position": {
-          "x": 340,
-          "y": 180
+          "x": 253,
+          "y": 107
         },
         "label": "A",
         "rotation": 0,
@@ -1072,8 +1072,8 @@
         "deviceId": "6f389857828e4abcbb8e973bb060a318",
         "unitLetter": "",
         "position": {
-          "x": 340,
-          "y": 210
+          "x": 253,
+          "y": 137
         },
         "label": "B",
         "rotation": 0,
@@ -1090,8 +1090,8 @@
         "id": "68c46884efac474b9334090b7243544c",
         "label": "D7",
         "position": {
-          "x": 115,
-          "y": 60
+          "x": 108,
+          "y": 106
         },
         "rotation": 0,
         "layer": 0,
@@ -1117,8 +1117,8 @@
         "id": "754a81962fe645a1ba6d5c3057b5c61b",
         "label": "TX",
         "position": {
-          "x": 115,
-          "y": 62
+          "x": 108,
+          "y": 108
         },
         "rotation": 0,
         "layer": 0,
@@ -1144,8 +1144,8 @@
         "id": "77c6f7dcc8e14835aa3757dfae350f97",
         "label": "RX",
         "position": {
-          "x": 115,
-          "y": 64
+          "x": 108,
+          "y": 110
         },
         "rotation": 0,
         "layer": 0,
@@ -1171,8 +1171,8 @@
         "id": "3bd3da942b52490994b68a79ce71de9c",
         "label": "NRST",
         "position": {
-          "x": 115,
-          "y": 66
+          "x": 108,
+          "y": 112
         },
         "rotation": 0,
         "layer": 0,
@@ -1198,8 +1198,8 @@
         "id": "9110f4c83364410e9850f818acdb7f41",
         "label": "HEX",
         "position": {
-          "x": 115,
-          "y": 68
+          "x": 108,
+          "y": 114
         },
         "rotation": 0,
         "layer": 0,
@@ -1225,8 +1225,8 @@
         "id": "feeca612eae740b8aae7c17f8ae3f58e",
         "label": "BAR",
         "position": {
-          "x": 115,
-          "y": 70
+          "x": 108,
+          "y": 116
         },
         "rotation": 0,
         "layer": 0,
@@ -1252,8 +1252,8 @@
         "id": "94177ff639a84398977f918b7fceba6e",
         "label": "",
         "position": {
-          "x": 116,
-          "y": 80
+          "x": 115,
+          "y": 126
         },
         "rotation": 0,
         "layer": 0,
@@ -1279,8 +1279,8 @@
         "id": "a1805e1bb388468a95a7b2b79525c7c7",
         "label": "VCAP",
         "position": {
-          "x": 115,
-          "y": 74
+          "x": 108,
+          "y": 120
         },
         "rotation": 0,
         "layer": 0,
@@ -1307,7 +1307,7 @@
         "label": "VCC",
         "position": {
           "x": 112,
-          "y": 81
+          "y": 133
         },
         "rotation": 180,
         "layer": 0,
@@ -1333,8 +1333,8 @@
         "id": "df16626985f140829effbc5577c2f013",
         "label": "INV",
         "position": {
-          "x": 115,
-          "y": 78
+          "x": 108,
+          "y": 124
         },
         "rotation": 0,
         "layer": 0,
@@ -1360,8 +1360,8 @@
         "id": "eef3d67bf0fd471b9a0ece92bbd02d76",
         "label": "SDA",
         "position": {
-          "x": 135,
-          "y": 78
+          "x": 134,
+          "y": 124
         },
         "rotation": 0,
         "layer": 0,
@@ -1387,8 +1387,8 @@
         "id": "a4b1faa8837544d49e29bbcf5eb92833",
         "label": "SCL",
         "position": {
-          "x": 135,
-          "y": 76
+          "x": 134,
+          "y": 122
         },
         "rotation": 0,
         "layer": 0,
@@ -1414,8 +1414,8 @@
         "id": "8384005c650f4eb099840e10f2ac05be",
         "label": "D4",
         "position": {
-          "x": 135,
-          "y": 74
+          "x": 134,
+          "y": 120
         },
         "rotation": 0,
         "layer": 0,
@@ -1441,8 +1441,8 @@
         "id": "60dac5424af34a978b61187e22de91f3",
         "label": "D3",
         "position": {
-          "x": 135,
-          "y": 72
+          "x": 134,
+          "y": 118
         },
         "rotation": 0,
         "layer": 0,
@@ -1468,8 +1468,8 @@
         "id": "6fc7f195f6da41f2b1ab6b255295dc59",
         "label": "D2",
         "position": {
-          "x": 135,
-          "y": 70
+          "x": 134,
+          "y": 116
         },
         "rotation": 0,
         "layer": 0,
@@ -1495,8 +1495,8 @@
         "id": "cc6a4a17dc9b4f9592b22617703b4f25",
         "label": "D1",
         "position": {
-          "x": 135,
-          "y": 68
+          "x": 134,
+          "y": 114
         },
         "rotation": 0,
         "layer": 0,
@@ -1522,8 +1522,8 @@
         "id": "ef7b690679ab4974addd039f6de53e91",
         "label": "D0",
         "position": {
-          "x": 135,
-          "y": 66
+          "x": 134,
+          "y": 112
         },
         "rotation": 0,
         "layer": 0,
@@ -1549,8 +1549,8 @@
         "id": "2892f9ded7cb4557a2c30b7eb166d0d5",
         "label": "SWIM",
         "position": {
-          "x": 135,
-          "y": 64
+          "x": 134,
+          "y": 110
         },
         "rotation": 0,
         "layer": 0,
@@ -1576,8 +1576,8 @@
         "id": "0f7672ace24e4d0badb3ff9b05633cdf",
         "label": "PD2",
         "position": {
-          "x": 135,
-          "y": 62
+          "x": 134,
+          "y": 108
         },
         "rotation": 0,
         "layer": 0,
@@ -1603,8 +1603,8 @@
         "id": "9c44edef10ea46a5b02560620e82d3ef",
         "label": "PD3",
         "position": {
-          "x": 135,
-          "y": 60
+          "x": 134,
+          "y": 106
         },
         "rotation": 0,
         "layer": 0,
@@ -1630,8 +1630,8 @@
         "id": "4aab074e289d4c7cbc7f834b570068bc",
         "label": "VCC",
         "position": {
-          "x": 37,
-          "y": 53
+          "x": 117,
+          "y": 44
         },
         "rotation": 0,
         "layer": 0,
@@ -1657,8 +1657,8 @@
         "id": "0ab31efb28064f138654cee924383baa",
         "label": "",
         "position": {
-          "x": 36,
-          "y": 70
+          "x": 117,
+          "y": 72
         },
         "rotation": 0,
         "layer": 0,
@@ -1684,8 +1684,8 @@
         "id": "81c47de46d104ac6a38af152c96e80dc",
         "label": "VBUS",
         "position": {
-          "x": 35,
-          "y": 64
+          "x": 110,
+          "y": 56
         },
         "rotation": 0,
         "layer": 0,
@@ -1711,8 +1711,8 @@
         "id": "c74e0b27eef04b47b031fe0c8ea9fea4",
         "label": "USB_TXD",
         "position": {
-          "x": 35,
-          "y": 66
+          "x": 110,
+          "y": 58
         },
         "rotation": 0,
         "layer": 0,
@@ -1738,8 +1738,8 @@
         "id": "ef4da29bb525419d9f8cbef2ea771760",
         "label": "USB_RXD",
         "position": {
-          "x": 35,
-          "y": 68
+          "x": 110,
+          "y": 60
         },
         "rotation": 0,
         "layer": 0,
@@ -1765,8 +1765,8 @@
         "id": "410f27ac508e4cda873b1cb0ebc867e6",
         "label": "V3",
         "position": {
-          "x": 35,
-          "y": 70
+          "x": 110,
+          "y": 62
         },
         "rotation": 0,
         "layer": 0,
@@ -1792,8 +1792,8 @@
         "id": "189f00113a8d4559a96701441258ea92",
         "label": "D\u002B",
         "position": {
-          "x": 35,
-          "y": 72
+          "x": 110,
+          "y": 64
         },
         "rotation": 0,
         "layer": 0,
@@ -1819,8 +1819,8 @@
         "id": "3ce222addfa84a7888b7fc5d7f3bb11a",
         "label": "D-",
         "position": {
-          "x": 35,
-          "y": 74
+          "x": 110,
+          "y": 66
         },
         "rotation": 0,
         "layer": 0,
@@ -1846,8 +1846,8 @@
         "id": "046ae268829745fca9c2b3052c4edc3b",
         "label": "VBUS",
         "position": {
-          "x": 53,
-          "y": 74
+          "x": 134,
+          "y": 66
         },
         "rotation": 0,
         "layer": 0,
@@ -1873,8 +1873,8 @@
         "id": "4c2804c2cc614f86b62cd3d4a7b91414",
         "label": "/DTR",
         "position": {
-          "x": 53,
-          "y": 68
+          "x": 134,
+          "y": 60
         },
         "rotation": 0,
         "layer": 0,
@@ -1900,8 +1900,8 @@
         "id": "5f6f6bea54744e8e915da71fb9ef74a7",
         "label": "",
         "position": {
-          "x": 40,
-          "y": 150
+          "x": 124,
+          "y": 168
         },
         "rotation": 0,
         "layer": 0,
@@ -1927,8 +1927,8 @@
         "id": "f98ed2508a6941b4bc7d29d068df0e2b",
         "label": "USB3V3",
         "position": {
-          "x": 42,
-          "y": 149
+          "x": 126,
+          "y": 167
         },
         "rotation": 90,
         "layer": 0,
@@ -1954,8 +1954,8 @@
         "id": "1b5e1c4231c74c158aeac6153c2b6649",
         "label": "VBUS",
         "position": {
-          "x": 44,
-          "y": 149
+          "x": 128,
+          "y": 167
         },
         "rotation": 90,
         "layer": 0,
@@ -1981,8 +1981,8 @@
         "id": "bc7df32bb08b463e902afd8166f189e3",
         "label": "VBUS",
         "position": {
-          "x": -10,
-          "y": 20
+          "x": 31,
+          "y": 21
         },
         "rotation": 180,
         "layer": 0,
@@ -2008,8 +2008,8 @@
         "id": "c2aea5c26a314e3dbb33168f6105e2a5",
         "label": "D-",
         "position": {
-          "x": -10,
-          "y": 21
+          "x": 31,
+          "y": 22
         },
         "rotation": 180,
         "layer": 0,
@@ -2035,8 +2035,8 @@
         "id": "cbc6fb3bec2547e29a81b26eadda9e32",
         "label": "D\u002B",
         "position": {
-          "x": -10,
-          "y": 22
+          "x": 31,
+          "y": 23
         },
         "rotation": 180,
         "layer": 0,
@@ -2062,8 +2062,8 @@
         "id": "0a05e1760a114547b9a1f8977c7af684",
         "label": "",
         "position": {
-          "x": -4,
-          "y": 28
+          "x": 37,
+          "y": 29
         },
         "rotation": 0,
         "layer": 0,
@@ -2089,8 +2089,8 @@
         "id": "492484c7e6174fc891dbd495016c2671",
         "label": "CC1",
         "position": {
-          "x": -10,
-          "y": 24
+          "x": 31,
+          "y": 25
         },
         "rotation": 180,
         "layer": 0,
@@ -2116,8 +2116,8 @@
         "id": "bac695808ffe4fd38ed6e720bee5d6f4",
         "label": "CC2",
         "position": {
-          "x": -10,
-          "y": 25
+          "x": 31,
+          "y": 26
         },
         "rotation": 180,
         "layer": 0,
@@ -2143,8 +2143,8 @@
         "id": "ac2fa60edcb2498e8c769747eeaf2726",
         "label": "CC1",
         "position": {
-          "x": -6,
-          "y": 100
+          "x": 35,
+          "y": 101
         },
         "rotation": 180,
         "layer": 0,
@@ -2170,8 +2170,8 @@
         "id": "6e521f861ee54739a6779b52ab98b8cd",
         "label": "",
         "position": {
-          "x": 6,
-          "y": 105
+          "x": 47,
+          "y": 106
         },
         "rotation": 0,
         "layer": 0,
@@ -2197,8 +2197,8 @@
         "id": "301b57e3377b44e68b81a1b9debfc02d",
         "label": "CC2",
         "position": {
-          "x": -6,
-          "y": 120
+          "x": 35,
+          "y": 121
         },
         "rotation": 180,
         "layer": 0,
@@ -2224,8 +2224,8 @@
         "id": "b3bccb574259437496d4602eabf49d28",
         "label": "",
         "position": {
-          "x": 6,
-          "y": 125
+          "x": 47,
+          "y": 126
         },
         "rotation": 0,
         "layer": 0,
@@ -2359,8 +2359,8 @@
         "id": "f5866730f71a42cc9294eaf33676eb98",
         "label": "VCAP",
         "position": {
-          "x": 194,
-          "y": 20
+          "x": 160,
+          "y": 21
         },
         "rotation": 180,
         "layer": 0,
@@ -2386,8 +2386,8 @@
         "id": "bda6819676d446a8bd9ffb64ff79a712",
         "label": "",
         "position": {
-          "x": 204,
-          "y": 25
+          "x": 170,
+          "y": 26
         },
         "rotation": 0,
         "layer": 0,
@@ -2413,8 +2413,8 @@
         "id": "403ae4c6ac8844be93f51518e045f6f6",
         "label": "NRST",
         "position": {
-          "x": 194,
-          "y": 40
+          "x": 160,
+          "y": 41
         },
         "rotation": 180,
         "layer": 0,
@@ -2440,8 +2440,8 @@
         "id": "b9de2dad7b8d4847a3b93763e339ce7f",
         "label": "",
         "position": {
-          "x": 204,
-          "y": 45
+          "x": 170,
+          "y": 46
         },
         "rotation": 0,
         "layer": 0,
@@ -2467,10 +2467,10 @@
         "id": "b943107f1369433c9d7b995a017d8498",
         "label": "VCC",
         "position": {
-          "x": 197,
-          "y": 65
+          "x": 158,
+          "y": 57
         },
-        "rotation": 180,
+        "rotation": 0,
         "layer": 0,
         "frequencyHz": null,
         "dutyCycle": null,
@@ -2494,8 +2494,8 @@
         "id": "a2f5b8cc91284392a97ebb2d91462284",
         "label": "",
         "position": {
-          "x": 204,
-          "y": 65
+          "x": 170,
+          "y": 66
         },
         "rotation": 0,
         "layer": 0,
@@ -2521,8 +2521,8 @@
         "id": "198c2023e9424d78bcef9eeb4b423d5e",
         "label": "VBUS",
         "position": {
-          "x": 194,
-          "y": 80
+          "x": 160,
+          "y": 81
         },
         "rotation": 180,
         "layer": 0,
@@ -2548,8 +2548,8 @@
         "id": "5a12f79a972049238fa08c5f7d65bfbd",
         "label": "",
         "position": {
-          "x": 204,
-          "y": 85
+          "x": 170,
+          "y": 86
         },
         "rotation": 0,
         "layer": 0,
@@ -2575,8 +2575,8 @@
         "id": "770bcb56b88f42c2a6eb9d855f109ff4",
         "label": "V3",
         "position": {
-          "x": 194,
-          "y": 100
+          "x": 160,
+          "y": 101
         },
         "rotation": 180,
         "layer": 0,
@@ -2602,8 +2602,8 @@
         "id": "d42a08c3a0d44b19aef38fa53b518227",
         "label": "",
         "position": {
-          "x": 204,
-          "y": 105
+          "x": 170,
+          "y": 106
         },
         "rotation": 0,
         "layer": 0,
@@ -2629,10 +2629,10 @@
         "id": "4d54fe9e2f144a3e93c3752236ca9913",
         "label": "VCC",
         "position": {
-          "x": 197,
-          "y": 125
+          "x": 157,
+          "y": 115
         },
-        "rotation": 180,
+        "rotation": 0,
         "layer": 0,
         "frequencyHz": null,
         "dutyCycle": null,
@@ -2656,8 +2656,8 @@
         "id": "4af6b22bbd564b2b80d19643616d4235",
         "label": "",
         "position": {
-          "x": 204,
-          "y": 125
+          "x": 170,
+          "y": 126
         },
         "rotation": 0,
         "layer": 0,
@@ -2683,8 +2683,8 @@
         "id": "08f171f647a4452787e9b8d96acb9b80",
         "label": "VBUS",
         "position": {
-          "x": 194,
-          "y": 140
+          "x": 160,
+          "y": 141
         },
         "rotation": 180,
         "layer": 0,
@@ -2710,8 +2710,8 @@
         "id": "791af1d3fb1e4d85818f1b6eb670119b",
         "label": "",
         "position": {
-          "x": 204,
-          "y": 145
+          "x": 170,
+          "y": 146
         },
         "rotation": 0,
         "layer": 0,
@@ -2737,8 +2737,8 @@
         "id": "719eff196b0c4a83921458dc9be9ddf8",
         "label": "USB3V3",
         "position": {
-          "x": 194,
-          "y": 160
+          "x": 160,
+          "y": 161
         },
         "rotation": 180,
         "layer": 0,
@@ -2764,8 +2764,8 @@
         "id": "b0f98a00ada141d0b849bdab1d84602b",
         "label": "",
         "position": {
-          "x": 204,
-          "y": 165
+          "x": 170,
+          "y": 166
         },
         "rotation": 0,
         "layer": 0,
@@ -2791,10 +2791,10 @@
         "id": "7a2c4510e60e478fb5fa90d721d88d39",
         "label": "VCC",
         "position": {
-          "x": 197,
-          "y": 185
+          "x": 160,
+          "y": 176
         },
-        "rotation": 180,
+        "rotation": 0,
         "layer": 0,
         "frequencyHz": null,
         "dutyCycle": null,
@@ -2818,8 +2818,8 @@
         "id": "d60f8448acf74f49a8df4151c1a7ee95",
         "label": "",
         "position": {
-          "x": 204,
-          "y": 185
+          "x": 170,
+          "y": 186
         },
         "rotation": 0,
         "layer": 0,
@@ -2845,8 +2845,8 @@
         "id": "f92ab400d3274e25a863978beff89b5c",
         "label": "VBUS",
         "position": {
-          "x": -6,
-          "y": 140
+          "x": 35,
+          "y": 141
         },
         "rotation": 180,
         "layer": 0,
@@ -2872,8 +2872,8 @@
         "id": "9214e18a7b414e1bb91acd32d458c8aa",
         "label": "USB5",
         "position": {
-          "x": 8,
-          "y": 140
+          "x": 49,
+          "y": 141
         },
         "rotation": 0,
         "layer": 0,
@@ -2953,8 +2953,8 @@
         "id": "a1f470ab23f145eab3310a611f614a8c",
         "label": "VCC_LED1",
         "position": {
-          "x": 254,
-          "y": 20
+          "x": 197,
+          "y": 25
         },
         "rotation": 180,
         "layer": 0,
@@ -2980,10 +2980,10 @@
         "id": "76328559d06948beb2405b45a8c8e5a6",
         "label": "VCC",
         "position": {
-          "x": 265,
-          "y": 25
+          "x": 210,
+          "y": 14
         },
-        "rotation": 180,
+        "rotation": 0,
         "layer": 0,
         "frequencyHz": null,
         "dutyCycle": null,
@@ -3007,8 +3007,8 @@
         "id": "f937015851cf4a6bbbe07dab8c47bf70",
         "label": "VCC_LED1",
         "position": {
-          "x": 254,
-          "y": 40
+          "x": 197,
+          "y": 45
         },
         "rotation": 180,
         "layer": 0,
@@ -3034,8 +3034,8 @@
         "id": "6d29582100ae4e3ba81655d5dac49a7a",
         "label": "",
         "position": {
-          "x": 264,
-          "y": 45
+          "x": 207,
+          "y": 50
         },
         "rotation": 0,
         "layer": 0,
@@ -3061,10 +3061,10 @@
         "id": "ce8ca9db12c4499ba8944f9935259ce2",
         "label": "VCC",
         "position": {
-          "x": 257,
-          "y": 85
+          "x": 196,
+          "y": 80
         },
-        "rotation": 180,
+        "rotation": 0,
         "layer": 0,
         "frequencyHz": null,
         "dutyCycle": null,
@@ -3088,8 +3088,8 @@
         "id": "b2142145378945dabc6c1999cda52ffb",
         "label": "LED_RX",
         "position": {
-          "x": 266,
-          "y": 80
+          "x": 209,
+          "y": 85
         },
         "rotation": 0,
         "layer": 0,
@@ -3115,8 +3115,8 @@
         "id": "87a6266da83842b6968e75805971fc74",
         "label": "LED_RX",
         "position": {
-          "x": 254,
-          "y": 60
+          "x": 197,
+          "y": 65
         },
         "rotation": 180,
         "layer": 0,
@@ -3142,8 +3142,8 @@
         "id": "941c39530b3f44c396ff4f00e4e5471a",
         "label": "USB_TXD",
         "position": {
-          "x": 268,
-          "y": 60
+          "x": 211,
+          "y": 65
         },
         "rotation": 0,
         "layer": 0,
@@ -3169,10 +3169,10 @@
         "id": "aed73e15db814e77a4084b114758d0d2",
         "label": "VCC",
         "position": {
-          "x": 257,
-          "y": 125
+          "x": 193,
+          "y": 119
         },
-        "rotation": 180,
+        "rotation": 0,
         "layer": 0,
         "frequencyHz": null,
         "dutyCycle": null,
@@ -3196,8 +3196,8 @@
         "id": "9bc42aceb6964dc3a719fef2e0809b0f",
         "label": "LED_TX",
         "position": {
-          "x": 266,
-          "y": 120
+          "x": 209,
+          "y": 125
         },
         "rotation": 0,
         "layer": 0,
@@ -3223,8 +3223,8 @@
         "id": "21ccfb6af75542d3bc67740a2d03b5d8",
         "label": "LED_TX",
         "position": {
-          "x": 254,
-          "y": 100
+          "x": 197,
+          "y": 105
         },
         "rotation": 180,
         "layer": 0,
@@ -3250,8 +3250,8 @@
         "id": "d795e438ba964194994f37992bdebb0f",
         "label": "TX",
         "position": {
-          "x": 268,
-          "y": 100
+          "x": 211,
+          "y": 105
         },
         "rotation": 0,
         "layer": 0,
@@ -3277,10 +3277,10 @@
         "id": "a09340a5ded646ad90e7396ab726d092",
         "label": "VCC",
         "position": {
-          "x": 257,
-          "y": 165
+          "x": 196,
+          "y": 157
         },
-        "rotation": 180,
+        "rotation": 0,
         "layer": 0,
         "frequencyHz": null,
         "dutyCycle": null,
@@ -3304,8 +3304,8 @@
         "id": "babcd7ed21af451f9644866ff29d03da",
         "label": "LED_USER",
         "position": {
-          "x": 266,
-          "y": 160
+          "x": 209,
+          "y": 165
         },
         "rotation": 0,
         "layer": 0,
@@ -3331,8 +3331,8 @@
         "id": "53255068191c4740b23dfe26d2a857cf",
         "label": "LED_USER",
         "position": {
-          "x": 254,
-          "y": 140
+          "x": 197,
+          "y": 145
         },
         "rotation": 180,
         "layer": 0,
@@ -3358,8 +3358,8 @@
         "id": "0f5d49e28f4c4df888f393899dcf0d5f",
         "label": "LED_CUT",
         "position": {
-          "x": 268,
-          "y": 140
+          "x": 211,
+          "y": 145
         },
         "rotation": 0,
         "layer": 0,
@@ -3385,8 +3385,8 @@
         "id": "24de6f31d1cb4a34b2cb65657b87fc32",
         "label": "LED_CUT",
         "position": {
-          "x": 254,
-          "y": 180
+          "x": 197,
+          "y": 185
         },
         "rotation": 180,
         "layer": 0,
@@ -3412,8 +3412,8 @@
         "id": "f843fc9d5eb44c969f8985476db0a9b4",
         "label": "D7",
         "position": {
-          "x": 268,
-          "y": 180
+          "x": 211,
+          "y": 185
         },
         "rotation": 0,
         "layer": 0,
@@ -3439,8 +3439,8 @@
         "id": "947ce2881bc545e99a35974e2de39520",
         "label": "USB5",
         "position": {
-          "x": -6,
-          "y": 160
+          "x": 35,
+          "y": 161
         },
         "rotation": 180,
         "layer": 0,
@@ -3466,8 +3466,8 @@
         "id": "b17ae7ace25f4c3d9385391c3ec673c7",
         "label": "VCC",
         "position": {
-          "x": 4,
-          "y": 166
+          "x": 45,
+          "y": 167
         },
         "rotation": 180,
         "layer": 0,
@@ -3493,8 +3493,8 @@
         "id": "e91230f5c9424dd3b08a3abb92b41f6b",
         "label": "USB3V3",
         "position": {
-          "x": 14,
-          "y": 160
+          "x": 55,
+          "y": 161
         },
         "rotation": 0,
         "layer": 0,
@@ -3520,8 +3520,8 @@
         "id": "434ad2c5b49243209b292e84f9870964",
         "label": "D7",
         "position": {
-          "x": 330,
-          "y": 20
+          "x": 240,
+          "y": 34
         },
         "rotation": 180,
         "layer": 0,
@@ -3547,8 +3547,8 @@
         "id": "a2c8307448d74951a81c6012d9e5972c",
         "label": "TX",
         "position": {
-          "x": 330,
-          "y": 21
+          "x": 240,
+          "y": 35
         },
         "rotation": 180,
         "layer": 0,
@@ -3574,8 +3574,8 @@
         "id": "5be60c00785e4acab0b9440a28271c03",
         "label": "RX",
         "position": {
-          "x": 330,
-          "y": 22
+          "x": 240,
+          "y": 36
         },
         "rotation": 180,
         "layer": 0,
@@ -3601,8 +3601,8 @@
         "id": "fa0dd17dc83e412485a3e6cdbff8f182",
         "label": "NRST",
         "position": {
-          "x": 330,
-          "y": 23
+          "x": 240,
+          "y": 37
         },
         "rotation": 180,
         "layer": 0,
@@ -3628,8 +3628,8 @@
         "id": "e38204e2424440b5b83e68a531d91310",
         "label": "HEX",
         "position": {
-          "x": 330,
-          "y": 24
+          "x": 240,
+          "y": 38
         },
         "rotation": 180,
         "layer": 0,
@@ -3655,8 +3655,8 @@
         "id": "e7d31a9b7ab943aeb01f894f184e1759",
         "label": "BAR",
         "position": {
-          "x": 330,
-          "y": 25
+          "x": 240,
+          "y": 39
         },
         "rotation": 180,
         "layer": 0,
@@ -3682,8 +3682,8 @@
         "id": "828d920de5da483d98da6500d31b7255",
         "label": "VBUS",
         "position": {
-          "x": 330,
-          "y": 27
+          "x": 240,
+          "y": 41
         },
         "rotation": 180,
         "layer": 0,
@@ -3705,39 +3705,12 @@
         "pinMap": null
       },
       {
-        "type": "vcc",
-        "id": "18bad3a4172b46abb68b59d55071b0ea",
-        "label": "VCC",
-        "position": {
-          "x": 337,
-          "y": 33
-        },
-        "rotation": 180,
-        "layer": 0,
-        "frequencyHz": null,
-        "dutyCycle": null,
-        "startHigh": null,
-        "designator": null,
-        "width": null,
-        "height": null,
-        "filled": null,
-        "fillColor": null,
-        "borderColor": null,
-        "startBit": null,
-        "mirrored": null,
-        "color": null,
-        "fontSize": null,
-        "textColor": null,
-        "program": null,
-        "pinMap": null
-      },
-      {
         "type": "netlabel",
         "id": "5acade8afe4a4f5f941db0c48db0e6db",
         "label": "INV",
         "position": {
-          "x": 330,
-          "y": 29
+          "x": 240,
+          "y": 43
         },
         "rotation": 180,
         "layer": 0,
@@ -3763,8 +3736,8 @@
         "id": "a509176c20fa4d3caf50993907b236b4",
         "label": "PD3",
         "position": {
-          "x": 330,
-          "y": 100
+          "x": 239,
+          "y": 68
         },
         "rotation": 180,
         "layer": 0,
@@ -3790,8 +3763,8 @@
         "id": "2c57b0a28b0446ef8a6ce084b1fe0ae9",
         "label": "PD2",
         "position": {
-          "x": 330,
-          "y": 101
+          "x": 239,
+          "y": 69
         },
         "rotation": 180,
         "layer": 0,
@@ -3817,8 +3790,8 @@
         "id": "37a67f78c3eb43b4a9c77e84adfc9727",
         "label": "SWIM",
         "position": {
-          "x": 330,
-          "y": 102
+          "x": 239,
+          "y": 70
         },
         "rotation": 180,
         "layer": 0,
@@ -3844,8 +3817,8 @@
         "id": "f3fd258ff3724189a864da513588164c",
         "label": "D0",
         "position": {
-          "x": 330,
-          "y": 103
+          "x": 239,
+          "y": 71
         },
         "rotation": 180,
         "layer": 0,
@@ -3871,8 +3844,8 @@
         "id": "ee72ff5839b246a89a8ba295c5b0782c",
         "label": "D1",
         "position": {
-          "x": 330,
-          "y": 104
+          "x": 239,
+          "y": 72
         },
         "rotation": 180,
         "layer": 0,
@@ -3898,8 +3871,8 @@
         "id": "3ccc47a02a3c497797b4e5f488586f8d",
         "label": "D2",
         "position": {
-          "x": 330,
-          "y": 105
+          "x": 239,
+          "y": 73
         },
         "rotation": 180,
         "layer": 0,
@@ -3925,8 +3898,8 @@
         "id": "4fc5be03979047d6a24b16ea22aa249a",
         "label": "D3",
         "position": {
-          "x": 330,
-          "y": 106
+          "x": 239,
+          "y": 74
         },
         "rotation": 180,
         "layer": 0,
@@ -3952,8 +3925,8 @@
         "id": "df91ef1ca78e4524af903da9a052d2aa",
         "label": "D4",
         "position": {
-          "x": 330,
-          "y": 107
+          "x": 239,
+          "y": 75
         },
         "rotation": 180,
         "layer": 0,
@@ -3979,8 +3952,8 @@
         "id": "31feafb05ac44ee4845c77d41c99f7fd",
         "label": "SCL",
         "position": {
-          "x": 330,
-          "y": 108
+          "x": 239,
+          "y": 76
         },
         "rotation": 180,
         "layer": 0,
@@ -4006,8 +3979,8 @@
         "id": "adb255bec0a7454798f7f155663c5a6a",
         "label": "SDA",
         "position": {
-          "x": 330,
-          "y": 109
+          "x": 239,
+          "y": 77
         },
         "rotation": 180,
         "layer": 0,
@@ -4033,8 +4006,8 @@
         "id": "716ebb9f07904e689e14b14b9567d694",
         "label": "VCC",
         "position": {
-          "x": 337,
-          "y": 116
+          "x": 243,
+          "y": 86
         },
         "rotation": 180,
         "layer": 0,
@@ -4060,10 +4033,10 @@
         "id": "80ee29fb11df453f9ae5c07aa83abdca",
         "label": "",
         "position": {
-          "x": 336,
-          "y": 173
+          "x": 249,
+          "y": 116
         },
-        "rotation": 180,
+        "rotation": 0,
         "layer": 0,
         "frequencyHz": null,
         "dutyCycle": null,
@@ -4087,8 +4060,8 @@
         "id": "6f6b032e1f5c4051b96bf63490387146",
         "label": "VCC",
         "position": {
-          "x": 332,
-          "y": 174
+          "x": 245,
+          "y": 101
         },
         "rotation": 0,
         "layer": 0,
@@ -4114,8 +4087,8 @@
         "id": "fa09f34ecd244e9fbc6cbecb32a8fffc",
         "label": "SCL",
         "position": {
-          "x": 330,
-          "y": 182
+          "x": 243,
+          "y": 109
         },
         "rotation": 180,
         "layer": 0,
@@ -4141,8 +4114,8 @@
         "id": "efc8483f8a5449ca8960293c426db8c3",
         "label": "SDA",
         "position": {
-          "x": 330,
-          "y": 183
+          "x": 243,
+          "y": 110
         },
         "rotation": 180,
         "layer": 0,
@@ -4168,8 +4141,8 @@
         "id": "b228e40f52884de6a01e891eb9deb746",
         "label": "VCC",
         "position": {
-          "x": 337,
-          "y": 203
+          "x": 247,
+          "y": 130
         },
         "rotation": 0,
         "layer": 0,
@@ -4195,10 +4168,10 @@
         "id": "b2779a7fd1834818abf4f0392bd3502b",
         "label": "",
         "position": {
-          "x": 333,
-          "y": 204
+          "x": 247,
+          "y": 146
         },
-        "rotation": 180,
+        "rotation": 0,
         "layer": 0,
         "frequencyHz": null,
         "dutyCycle": null,
@@ -4222,8 +4195,8 @@
         "id": "d92c293bbf4f42d1922e18a1ad1caa3a",
         "label": "SCL",
         "position": {
-          "x": 330,
-          "y": 212
+          "x": 243,
+          "y": 139
         },
         "rotation": 180,
         "layer": 0,
@@ -4249,8 +4222,8 @@
         "id": "7e7749653beb4eb88e2418e4dd27a7e9",
         "label": "SDA",
         "position": {
-          "x": 330,
-          "y": 213
+          "x": 243,
+          "y": 140
         },
         "rotation": 180,
         "layer": 0,
@@ -4273,38 +4246,11 @@
       },
       {
         "type": "gnd",
-        "id": "f902a109d3584ecba57f321415a9563b",
-        "label": "",
-        "position": {
-          "x": 335,
-          "y": 39
-        },
-        "rotation": 0,
-        "layer": 0,
-        "frequencyHz": null,
-        "dutyCycle": null,
-        "startHigh": null,
-        "designator": null,
-        "width": null,
-        "height": null,
-        "filled": null,
-        "fillColor": null,
-        "borderColor": null,
-        "startBit": null,
-        "mirrored": null,
-        "color": null,
-        "fontSize": null,
-        "textColor": null,
-        "program": null,
-        "pinMap": null
-      },
-      {
-        "type": "gnd",
         "id": "6c526105dc2d446fb613e056e6380e4d",
         "label": "",
         "position": {
-          "x": 337,
-          "y": 35
+          "x": 246,
+          "y": 49
         },
         "rotation": 0,
         "layer": 0,
@@ -4330,8 +4276,8 @@
         "id": "3ae7c0af970e4cc5880e2125e4804abd",
         "label": "VCC",
         "position": {
-          "x": 333,
-          "y": 37
+          "x": 243,
+          "y": 49
         },
         "rotation": 180,
         "layer": 0,
@@ -5727,20 +5673,6 @@
         "color": "Red"
       },
       {
-        "id": "9feab0832b2642079c4cfa6aff265fca",
-        "a": {
-          "itemId": "572a8347376f4d688d0c8add2e1eb7aa",
-          "pinNumber": 9,
-          "external": false
-        },
-        "b": {
-          "itemId": "18bad3a4172b46abb68b59d55071b0ea",
-          "pinNumber": 0,
-          "external": false
-        },
-        "color": "Red"
-      },
-      {
         "id": "7ae3b807a6794a85889c6558bffbe010",
         "a": {
           "itemId": "572a8347376f4d688d0c8add2e1eb7aa",
@@ -6021,20 +5953,6 @@
         "color": "Yellow"
       },
       {
-        "id": "62f0a0dbdce74a8dab829ea5308c502f",
-        "a": {
-          "itemId": "572a8347376f4d688d0c8add2e1eb7aa",
-          "pinNumber": 7,
-          "external": false
-        },
-        "b": {
-          "itemId": "f902a109d3584ecba57f321415a9563b",
-          "pinNumber": 0,
-          "external": false
-        },
-        "color": "Navy"
-      },
-      {
         "id": "bd928ffa089e40be9a82efc2fe803ceb",
         "a": {
           "itemId": "572a8347376f4d688d0c8add2e1eb7aa",
@@ -6061,6 +5979,20 @@
           "external": false
         },
         "color": "Red"
+      },
+      {
+        "id": "551a1e7eec67465eb6d566dff6116816",
+        "a": {
+          "itemId": "6c526105dc2d446fb613e056e6380e4d",
+          "pinNumber": 0,
+          "external": false
+        },
+        "b": {
+          "itemId": "572a8347376f4d688d0c8add2e1eb7aa",
+          "pinNumber": 7,
+          "external": false
+        },
+        "color": "Navy"
       }
     ],
     "links": [],
@@ -6073,10 +6005,10 @@
     "wires": []
   },
   "view": {
-    "zoom": 1,
+    "zoom": 0.43232787,
     "pan": {
-      "x": 0,
-      "y": 0
+      "x": 257,
+      "y": 227
     }
   }
 }
