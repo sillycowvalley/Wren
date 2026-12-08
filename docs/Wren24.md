@@ -1,8 +1,7 @@
 # Wren 24
 
 **Status: done. The board is routed, DRC'd in EasyEDA Pro and its fab outputs written
-(`hardware/Wren24/EDA/Gerbers/`: the Gerber zip, BOM and CPL). Wren 24 is a design exercise: it is taken to a routed
-board and fab outputs, like the 6502 board, and not ordered.**
+(`hardware/Wren24/EDA/Gerbers/`: the Gerber zip, BOM and CPL). **Ordered at JLCPCB on 2026-12-08: 2 panels of 8 (16 boards), assembled on the top.**
 
 Wren 24 is Wren's own board: an STM8S103F3 with a small OLED, in a 0.6" DIP-24 shape for a
 breadboard or any 0.6" DIP socket, with USB-C on one end for power and programming. It runs
@@ -18,7 +17,7 @@ is Wren's own: none of Digicool's artwork or names.
 |---|---|
 | Name | Wren 24 |
 | Shape | 0.6" DIP-24: 2 rows of 12 pins, 2.54 mm pitch, rows 15.24 mm apart |
-| Scope | Routed board and fab outputs (Gerbers, BOM, CPL). No order, no bring-up |
+| Scope | Routed board and fab outputs (Gerbers, BOM, CPL); ordered: 2 panels of 8 at JLCPCB |
 | Chip | STM8S103F3P6, **TSSOP-20** (Michael kept it over USB-native chips; below: TSSOP-20 or UFQFPN-20) |
 | Chip wiring | As the OLED Thing, except PD5/PD6 (D6, D5), which become the USB serial port |
 | Pin names | **D0-D7** for the 8 input bits, as on the OLED Thing's silk |
@@ -429,8 +428,16 @@ STM8S103, CH343P (QFN-16) or XC6206 part yet (open item 3).
 | 5 | Wren.Link `KernelLink`, `KernelDebugger`, `FakeWren24` | Claude | Wren.Link.Tests pass against `FakeWren24` | Not scheduled |
 | 6 | App: Board **Wren 24**, Target **Wren 24 on USB** | Claude | App tests pass | Not scheduled |
 
-The project ends at phase 3: no order and no bring-up. Phases 4-6 need no board and stay
-here for when they are wanted.
+Phase 3 ended in an order (2026-12-08):
+
+| Order | |
+|---|---|
+| Panel | 2 x 4 boards, 86.36 x 81.12 mm, V-cut, 5 mm edge rails top and bottom (JLC's minimum panel is 70 x 70 mm) |
+| Quantity | 2 panels, 16 boards, all assembled on the top |
+| Not placed | H1, H2, H3, J2 (Michael fits them); J3 is copper only (JLC's "J3 designator don't exist in the BOM file": Continue) |
+| Placement | Corrected by hand in JLC's preview: U3 and U2 90° clockwise, D3-D6 180°. TTLSim's CPL put them out (SOT-23, QFN-16, LED0805); its fix is TTLSim's `claude/cpl-rotation` |
+
+Bring-up is not yet planned. Phases 4-6 need no board and stay here for when they are wanted.
 
 ## Open items
 
@@ -448,12 +455,12 @@ here for when they are wanted.
    it NC?
 6. **J2 left on a powered rail.** With the shunt on 5V or 3V3 while a rail also feeds VCC,
    the two supplies meet (Power, above). The silk says "on a powered rail, shunt off".
-7. **HSI accuracy at 115200 baud** (if the board is ever built). The HSI is trimmed to
+7. **HSI accuracy at 115200 baud** (at bring-up). The HSI is trimmed to
    1 % at 25 °C and drifts with temperature; UART wants under about 3 %. 57600 is the fallback.
 8. **Auto-reset from DTR.** Windows may toggle DTR when a port opens, resetting the board,
    and another terminal program may hold it in reset. Wren drives DTR itself. The CH343P's
    DTR pin is checked against WCH's datasheet at capture.
-9. **The OLED's orientation** (if the board is ever built). The kernel flips the display
+9. **The OLED's orientation** (at bring-up). The kernel flips the display
    for the OLED Thing's module, which is mounted turned 180°. On Wren 24 the module may need the other way: a Wren 24
    `IF` block if so, found then.
 10. **Larger OLEDs.** The kernel stays 64x32 in this project. 128x32 and 128x64 modules fit
@@ -463,8 +470,8 @@ here for when they are wanted.
 12. **Support the blue board directly?** It has the same chip. Wren already emulates it with
     an OLED wired on (Board → Development board). With a USB-serial dongle on PD5/PD6 and
     an OLED on PB4/PB5 it could run the Wren 24 kernel unchanged: a later Board choice.
-13. **Stock**, only if the board is ever ordered. STM8: 863 at JLC on 2026-12-07 (C92081),
-    778 of C55961. CH343P: 15,003.
+13. **Stock** for a reorder. STM8: 863 at JLC on 2026-12-07 (C92081), 778 of C55961.
+    CH343P: 15,003.
 14. **No USB ESD protection.** Normal for a hobby board; a USBLC6-2 (SOT-23-6) would add a
     line and some room if wanted.
 15. **Board detection.** Install kernel tells the OLED Thing from the LED Thing; Wren 24 and
@@ -474,7 +481,7 @@ here for when they are wanted.
 
 17. **The RX LED (D4) with USB unplugged.** With VIO powered and VDD5 not, WCH's datasheet says VIO
     draws nothing and feeds nothing back, but not what TXD does; if it sat low it would light
-    the RX LED steadily. Checked if the board is ever built.
+    the RX LED steadily. Checked at bring-up.
 
 <!-- 18 retired -->
 
