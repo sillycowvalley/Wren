@@ -1,8 +1,8 @@
 # Wren 24
 
-**Status: the board is laid out and waits for Michael's route: `hardware/Wren24/EDA/Wren24.dsn`
-(TTLSim's layout pass, `module` and `check` clean). Wren 24 is a design exercise: it is taken
-to a routed board and fab outputs, like the 6502 board, and not ordered.**
+**Status: routed. The board waits for Michael's DRC and Gerbers in EasyEDA Pro
+(`hardware/Wren24/EDA/Wren24.epro2`). Wren 24 is a design exercise: it is taken to a routed
+board and fab outputs, like the 6502 board, and not ordered.**
 
 Wren 24 is Wren's own board: an STM8S103F3 with a small OLED, in a 0.6" DIP-24 shape for a
 breadboard or any 0.6" DIP socket, with USB-C on one end for power and programming. It runs
@@ -216,6 +216,24 @@ and its layout description `Wren24.board.json`.
 - **No SMD part under a through-hole part**, so the header and socket legs have only solder
   joints on the back.
 
+### The route
+
+Four layers (JLC04161H-7628): signal on Top and Bottom, a GND plane on Inner1, VCC on
+Inner2. Routed by Michael in Freerouting from `Wren24.dsn` and written into the board from
+`Wren24.ses`:
+
+| Figure | Value |
+|---|---|
+| Tracks | 446 segments, about 0.6 m, all 0.2 mm |
+| Vias | 70, 0.45 mm on a 0.2 mm drill (JLC's free small via) |
+| Nets joined by their own copper | 34 of 34 |
+| Clearance under 0.152 mm | none |
+| Planes | GND and VCC each one piece; every pin of theirs on its plane |
+| Routing boundary | 0.3 mm inside the edge |
+
+TTLSim's `check` on the routed board reports one problem, a false one: CH343P pin 9 (VBUS)
+is a sense input, which TTLSim's decoupler rule takes for a supply pin (open item 19).
+
 ## Silk
 
 The board is too narrow for TTLSim's house silk on the top, so it uses TTLSim's bottom silk
@@ -428,3 +446,6 @@ here for when they are wanted.
     the RX LED steadily. Checked if the board is ever built.
 
 <!-- 18 retired -->
+19. **TTLSim's decoupler rule and CH343P pin 9.** The rule wants a decoupler within 3 mm of
+    U2 pin 9 (VBUS), a VBUS sense input with an internal pull-down (WCH CH343DS1), not a
+    supply. Closes when TTLSim takes only a part's real supply pins.
