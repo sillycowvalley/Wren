@@ -1,5 +1,6 @@
 ' The OLED Thing's own behaviour, written in Wren BASIC, as Digicool's firmware v1.1
-' does it (docs/OledThing.md); only the font is Wren's own.
+' does it (docs/OledThing.md), except that the font is Wren's own and the default view has
+' Wren's own layout: LARGE hex digits over thinner bit cells.
 '
 ' b0-b7 show as hex digits above eight bit cells. Pull a mode pin low to change that:
 '   HEX (PA1) low   the hex digits are off: bit cells only, full height
@@ -51,17 +52,22 @@ SUB Draw
   CLS
   IF DiceMode THEN
     Face die
-  ELSEIF PIN(PA1) AND PIN(PA2) THEN      ' HEX and BAR
-    HEX 21, 2, shown, 2, NORMAL
-    BITS 0, 24, 64, 8, shown
-  ELSEIF PIN(PA1) THEN                   ' BAR off: big digits centred where Digicool's are
-    HEX 10, 4, shown SHR 4, 1, LARGE
-    HEX 37, 4, shown AND 15, 1, LARGE
+  ELSEIF PIN(PA1) AND PIN(PA2) THEN      ' HEX and BAR: the digits at the top, the cells below
+    Digits 0
+    BITS 0, 26, 64, 6, shown
+  ELSEIF PIN(PA1) THEN                   ' BAR off: the digits centred, where Digicool's are
+    Digits 4
   ELSE                                   ' HEX off
     BITS 0, 4, 64, 24, shown
   END IF
   INVERSE NOT PIN(PA3)
   SHOW
+END SUB
+
+' The two hex digits in LARGE, side by side, at y.
+SUB Digits(y)
+  HEX 10, y, shown SHR 4, 1, LARGE
+  HEX 37, y, shown AND 15, 1, LARGE
 END SUB
 
 ' The roll, as Digicool's: a step every 117 ms while an input is held low (a new face

@@ -67,7 +67,7 @@ first run. The firmware design is in [Design.md](Design.md) and the bytecode in
    b0–b7, so inputs left open read 1 (`PULLUPS` changes that). Programs reach a Thing over
    SWIM (Wren.Link). Install kernel first tells the board from its firmware or by asking
    for the OLED on I2C, and installs that board's kernel.
-4. **Wren BASIC (done).** The OLED Thing's own behaviour is 502 bytes of BASIC, the LED
+4. **Wren BASIC (done).** The OLED Thing's own behaviour is 509 bytes of BASIC, the LED
    Thing's 625.
 5. **Debugging on the Thing (built).** On **Debug → Target → Thing on the programmer** the
    main window runs and debugs a program on a real Thing with the same keys as the

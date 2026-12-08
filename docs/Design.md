@@ -272,10 +272,12 @@ END SUB
 
 `programs/OledThing/OledThing.bas` recreates the OLED Thing's firmware in Wren BASIC: the HEX,
 BAR and combined views, INV, Dice Roll, and v1.1's PD3 Latch and PD2 Hold, laid out and
-timed as Digicool's firmware does them; only the hex digits are in Wren's font. It is 502
-bytes (8 blocks). Its tests compare its pixels with what Digicool's firmware showed in
-the emulator: its bit cells drawn by the same rule, and its die faces as hashes (the faces
-are Digicool's artwork, so only their hashes are in the tests).
+timed as Digicool's firmware does them, with two exceptions: the hex digits are in Wren's
+font, and the combined view is Wren's own, LARGE digits at the top over the bit cells cut
+to 6 rows (y 26-31). It is 509 bytes (8 blocks). Its tests compare its pixels with what
+Digicool's firmware showed in the emulator: its bit cells drawn by the same rule, and its
+die faces as hashes (the faces are Digicool's artwork, so only their hashes are in the
+tests).
 
 ## Digicool's firmware on this machine
 

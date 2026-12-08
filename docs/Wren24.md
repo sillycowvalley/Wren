@@ -332,7 +332,7 @@ blocks of the program store** ($9280-$957F, 768 bytes)
 and its FAT marks those blocks reserved with a new value, $FD ("kernel"). The FAT format,
 its version, the info block's place and the store address all stay as they are; Wren's
 planner treats $FD as never free; programs on Wren 24 get 42 blocks (2,688 bytes; the OLED
-Thing's own program is 502). The info block's store fields already tell Wren what a
+Thing's own program is 509). The info block's store fields already tell Wren what a
 kernel offers.
 
 ### Kernel serial loader: estimate
