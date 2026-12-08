@@ -1,10 +1,8 @@
 # Wren 24
 
-**Status: plan approved. The board round is next: its capture waits for TTLSim to gain the
-STM8S103F3P6, CH343P and XC6206 parts, the QFN-16 footprint and the cut-trace jumper (open
-item 3). Nothing is captured, laid out or changed in the firmware yet. Wren 24 is a design
-exercise: it is taken to a routed board and fab outputs, like the 6502 board, and not
-ordered.**
+**Status: the board is laid out and waits for Michael's route: `hardware/Wren24/EDA/Wren24.dsn`
+(TTLSim's layout pass, `module` and `check` clean). Wren 24 is a design exercise: it is taken
+to a routed board and fab outputs, like the 6502 board, and not ordered.**
 
 Wren 24 is Wren's own board: an STM8S103F3 with a small OLED, in a 0.6" DIP-24 shape for a
 breadboard or any 0.6" DIP socket, with USB-C on one end for power and programming. It runs
@@ -391,9 +389,9 @@ here for when they are wanted.
 
 2. **Store blocks for the loader.** Reserving 12 store blocks with FAT value $FD is the
    plan; say if Wren 24 should rather drop an OLED kernel feature to keep all 54.
-3. **TTLSim has no STM8S103, CH343P or XC6206 part**, and no QFN-16 footprint. The capture
-   needs them. They are being added to TTLSim on its branch `claude/wren24-parts`; the
-   capture starts once Michael has merged it.
+
+<!-- 3 retired -->
+
 4. **D5 and D6 are lost.** On Wren 24 they read 1. A program that reads all eight D inputs
    runs, but sees those two as open.
 5. **Pin 8 (5V USB) can be fed by mistake.** Feeding it from a breadboard supply would push
@@ -428,5 +426,5 @@ here for when they are wanted.
 17. **The RX LED (D4) with USB unplugged.** With VIO powered and VDD5 not, WCH's datasheet says VIO
     draws nothing and feeds nothing back, but not what TXD does; if it sat low it would light
     the RX LED steadily. Checked if the board is ever built.
-18. **The cut-trace jumper in TTLSim.** J3 is copper only (two pads and a thin trace). TTLSim
-    may have no such footprint: added with the parts of open item 3.
+
+<!-- 18 retired -->
