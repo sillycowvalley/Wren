@@ -1,7 +1,7 @@
 # Wren 24
 
-**Status: routed. The board waits for Michael's DRC and Gerbers in EasyEDA Pro
-(`hardware/Wren24/EDA/Wren24.epro2`). Wren 24 is a design exercise: it is taken to a routed
+**Status: done. The board is routed, DRC'd in EasyEDA Pro and its fab outputs written
+(`hardware/Wren24/EDA/Gerbers/`: the Gerber zip, BOM and CPL). Wren 24 is a design exercise: it is taken to a routed
 board and fab outputs, like the 6502 board, and not ordered.**
 
 Wren 24 is Wren's own board: an STM8S103F3 with a small OLED, in a 0.6" DIP-24 shape for a
@@ -258,7 +258,9 @@ J3's two sides are routed as separate nets, with a keep-out over the link, so no
 bypasses the cut; its pads are on the top alone, and both D7 tracks reach them there. The
 board then lays the link as a D7 track and names both sides D7, so EasyEDA sees one connected
 net. TTLSim's layout pass, `check` (given the capture, so it measures every decoupler) and the
-routed check are clean on the routed board. The 3D view (bottom silk, the USB-C, the headers)
+routed check are clean on the routed board, and again on the board as Michael saved it from
+EasyEDA. The Gerbers: outline 43.18 x 17.78 mm, 83 vias, 35 plated holes besides them (the
+headers and the USB-C shell), 2 unplated (the USB-C pegs), both planes filled in one piece. The 3D view (bottom silk, the USB-C, the headers)
 was checked by Michael on an earlier route.
 
 ## Silk
@@ -309,7 +311,7 @@ the order page has the last word. About $58 more per order for about 7 mm less b
 | Mode inputs | Bare pins | HEX, BAR, INV named, with pull-ups in the kernel |
 | LEDs | PWR, and TEST on PB5 (fights I2C SDA) | PWR, USB RX and TX, a user LED shared with D7; nothing on PB5 |
 | Reset | Tact button | No button: DTR auto-reset over USB; NRST on pin 21 |
-| Pin order | Chip order round the package | The same order, two spare pins at each far end |
+| Pin order | Chip order round the package | Grouped by job: D0-D7 in order, I2C in the OLED's order, the programmer in the ST-LINK's |
 
 ## Firmware
 
@@ -407,6 +409,8 @@ leaves a board that only SWIM can mend: SWIM stays on pin 23 for that.
 | `Wren24.ttlproj` | The capture, in TTLSim |
 | `EDA/Wren24.epro2` | The EasyEDA Pro board: export, layout pass, route |
 | `EDA/Wren24.board.json` | The layout pass's description (`edgeRails: true` for the flush USB-C) |
+| `EDA/Wren24.dsn`, `EDA/Wren24.ses` | Freerouting's input and Michael's route |
+| `EDA/Gerbers/` | The fab outputs from EasyEDA Pro: `Wren24.zip` (Gerbers and drills), `Wren24_BOM.csv`, `Wren24_Pick.csv` (CPL) |
 | `Wren24_BOM.md` | The parts table above, kept current |
 
 The tools are TTLSim's (sillycowvalley/TTLSim): its capture and headless EasyEDA export,
@@ -419,8 +423,8 @@ STM8S103, CH343P (QFN-16) or XC6206 part yet (open item 3).
 
 | # | Phase | Who | Gate | When |
 |---|---|---|---|---|
-| 2 | Capture, export, layout pass (`board-round` steps 1-6) | Claude | Export clean (no `EDA`/`TTL` warnings); `check` clean: SMD on top, 2.5 mm from edges, USB-C flush with edge rails | Next |
-| 3 | Route, DRC, fab outputs (`board-round` steps 7-11) | Michael routes; Claude checks the routed board | Routed check (every net, every supply pin), DRC, Gerbers checked; Gerbers, BOM and CPL in `hardware/Wren24/` | After 2 |
+| 2 | Capture, export, layout pass (`board-round` steps 1-6) | Claude | Export clean (no `EDA`/`TTL` warnings); `check` clean: SMD on top, 2.5 mm from edges, USB-C flush with edge rails | Done |
+| 3 | Route, DRC, fab outputs (`board-round` steps 7-11) | Michael routes; Claude checks the routed board | Routed check (every net, every supply pin), DRC, Gerbers checked; Gerbers, BOM and CPL in `hardware/Wren24/EDA/Gerbers/` | Done |
 | 4 | Kernel: `BOARD_WREN24`, serial loader, debug hooks, `LEDS`; Wren.Emu UART and `Wren24` board | Claude | OLED and LED kernel hashes unchanged; all tests pass; emulator tests: upload, run, breakpoints, step, variables, user LED, kernel update over the emulated UART | Not scheduled |
 | 5 | Wren.Link `KernelLink`, `KernelDebugger`, `FakeWren24` | Claude | Wren.Link.Tests pass against `FakeWren24` | Not scheduled |
 | 6 | App: Board **Wren 24**, Target **Wren 24 on USB** | Claude | App tests pass | Not scheduled |
