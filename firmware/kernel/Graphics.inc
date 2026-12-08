@@ -272,11 +272,12 @@ line_done:
 
 ; ---- Text ----
 
-; Font A: 0 TINY, 1 SMALL, 2 NORMAL (SMALL x2), 3 LARGE (SMALL 3x across, 4x down).
+; Font A: 0 TINY, 1 SMALL, 2 NORMAL (SMALL x2), 3 LARGE (SMALL 3x across, 4x down),
+; 4 HUGE (SMALL 6x across, 5x down; 5-7 are HUGE too).
 set_font:
-        and a,#3
+        and a,#7
         ld tfont,a
-        jrne font_normal
+        jrne font_5x7
         ldw x,#FontSmall
         ldw ttable,x
         mov tcols,#3
@@ -285,25 +286,31 @@ set_font:
         mov tsx,#1
         mov tsy,#1
         ret
-font_normal:
+font_5x7:
         ldw x,#FontNormal
         ldw ttable,x
         mov tcols,#5
         mov trows,#8
         mov tpitch,#6
         cp a,#2
-        jreq font_large
-        jrugt font_big
+        jreq font_x2
+        jrugt font_x3
         mov tsx,#1
         mov tsy,#1
         ret
-font_large:
+font_x2:
         mov tsx,#2
         mov tsy,#2
         ret
-font_big:
+font_x3:
+        cp a,#3
+        jrne font_x6
         mov tsx,#3
         mov tsy,#4
+        ret
+font_x6:
+        mov tsx,#6
+        mov tsy,#5
         ret
 
 ; Draws character A at tx, ty in the current font, clearing its cell, and moves tx on.

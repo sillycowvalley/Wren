@@ -37,7 +37,7 @@ Facts from RM0016 for the STM8S003 (low density):
 | Blocks | Address | Size | Use |
 |---|---|---|---|
 | 0-1 | $8000-$807F | 128 B | Interrupt vectors (locked) |
-| 2-73 | $8080-$927F | 4.6 KB | Kernel, locked by the UBC option byte; 19 bytes free before the info block |
+| 2-73 | $8080-$927F | 4.6 KB | Kernel, locked by the UBC option byte; 6 bytes free before the info block |
 | 73 | $9270-$927F | 16 B | The kernel info block (Bytecode.md), the end of the kernel's last block |
 | 74-127 | $9280-$9FFF | 3.4 KB | Program store: 54 blocks (3,456 bytes) |
 | EEPROM | $4000-$4073 | 116 B | The FAT: header, block chain and write counts |
@@ -189,14 +189,14 @@ Built-in services:
 |---|---|
 | Display | `CLS`, `SHOW` (send the frame buffer to the OLED), `PIXEL x,y[,c]`, `LINE x1,y1,x2,y2[,c]`, `BOX x,y,w,h[,c]`, `FILL x,y,w,h[,c]`, `INVERT x,y,w,h`, `CONTRAST n`, `INVERSE on`, `FLIP on` (upside down, for a Thing mounted the other way up) |
 | Text and numbers | `TEXT x,y,"text"[,font]` (`""` in the text is one `"`), `HEX x,y,v,digits[,font]`, `DEC x,y,v[,font]`, `BIN x,y,v,bits[,font]`, `BITS x,y,w,h,v` (eight cells, b7 on the left: filled for a 1 bit, outlined for a 0, as the Thing's own BAR view), `BAR x,y,w,h,v,max` |
-| Fonts | `TINY` (3x5: 16 columns x 5 rows; capitals only: lowercase is drawn as capitals), `SMALL` (5x7: 10 x 4), `NORMAL` (5x7 drawn 2x: 10x14, 5 x 2), `LARGE` (5x7 drawn 3x across and 4x down: 15x28 in an 18x32 cell, 3 characters on one line) |
+| Fonts | `TINY` (3x5: 16 columns x 5 rows; capitals only: lowercase is drawn as capitals), `SMALL` (5x7: 10 x 4), `NORMAL` (5x7 drawn 2x: 10x14, 5 x 2), `LARGE` (5x7 drawn 3x across and 4x down: 15x28 in an 18x32 cell, 3 characters on one line), `HUGE` (5x7 drawn 6x across and 5x down: 30x35 in a 36x40 cell; its digits and capitals are 30x30, so two hex digits fill the screen) |
 | Inputs | `INPUTS` (b0-b7 as a byte), `PIN(PA1)` and so on (0 or 1), `ANALOG(PD2)` and `ANALOG(PD3)` (0-1023; this turns the pin's pull-up off, so that pin is then an analog input, not a button) |
 | Time | `MILLIS` (wraps every 65.5 s), `WAIT ms` |
 | Storage | `EEREAD(n)`, `EEWRITE n, v` for the setting bytes: 12 on a 128-byte EEPROM (n = 0-11), 512 on a 640-byte one (only writes when the value changes; beyond the last, EEWRITE does nothing and EEREAD gives 0) |
 | Pins | `PULLUPS mask`: bit n pulls bn up (1) or leaves it floating (0); all are pulled up at start (`PULLUPS &HFF`). The chip has no pull-downs |
 | Other | `RND(n)`, `ABS(v)`, `MIN(a,b)`, `MAX(a,b)`, `LOST` |
 
-`NORMAL` and `LARGE` are drawn by scaling the 5x7 font at run time, which saves the 1 KB a
+`NORMAL`, `LARGE` and `HUGE` are drawn by scaling the 5x7 font at run time, which saves the 1 KB a
 separate 16x32 table would take.
 Every character in each font: [Infographics/Font_Reference.png](Infographics/Font_Reference.png).
 
@@ -325,6 +325,6 @@ refuses an overlap; a test checks the store at $9280).
 
 ## Open questions
 
-- **Kernel space.** 19 bytes are free below the info block at $9270. A larger kernel
+- **Kernel space.** 6 bytes are free below the info block at $9270. A larger kernel
   feature needs more trimming or the store moved up another block (64 bytes of program
   space each).

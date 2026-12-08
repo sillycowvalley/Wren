@@ -62,7 +62,7 @@ public sealed class Panel
         var fonts = Fonts();
         var table = font == 0 ? fonts["FontSmall"] : fonts["FontNormal"];
         int cols = font == 0 ? 3 : 5, rows = font == 0 ? 6 : 8, pitch = font == 0 ? 4 : 6;
-        int sx = font switch { 2 => 2, 3 => 3, _ => 1 }, sy = font switch { 2 => 2, 3 => 4, _ => 1 };
+        int sx = font switch { 2 => 2, 3 => 3, 4 => 6, _ => 1 }, sy = font switch { 2 => 2, 3 => 4, 4 => 5, _ => 1 };
         foreach (char ch in text)
         {
             char shown = ch is >= ' ' and <= '~' ? ch : '?';

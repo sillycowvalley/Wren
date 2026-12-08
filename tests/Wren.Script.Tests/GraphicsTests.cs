@@ -52,6 +52,7 @@ public class GraphicsTests
     [InlineData(1, "Wren: #$%")]
     [InlineData(2, "AB12")]
     [InlineData(3, "F0")]
+    [InlineData(4, "3F")]
     public void TextInEachFont(int font, string text)
     {
         var p = new Panel();

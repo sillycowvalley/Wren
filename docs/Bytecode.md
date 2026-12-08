@@ -141,7 +141,7 @@ The compiler refuses the other board's words before either happens.
 
 Colours: 0 clear, 1 set, 2 invert. Pins: PA1 0, PA2 1, PA3 2, PD2 3, PD3 4; on the LED
 Thing, M2 (PA1) 0, M1 (PA2) 1, M0 (PA3) 2.
-Fonts: TINY 0, SMALL 1, NORMAL 2, LARGE 3.
+Fonts: TINY 0, SMALL 1, NORMAL 2, LARGE 3, HUGE 4.
 
 ## Calls
 

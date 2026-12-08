@@ -22,6 +22,7 @@ public class FontReferenceTests
         new("SMALL", 1, 10, 4, 8, "5 x 7 glyphs on a 6-pixel pitch: 10 across, 4 lines. Digits and capitals are 6 rows tall; the 7th row is for descenders."),
         new("NORMAL", 2, 5, 2, 16, "SMALL drawn twice the size: 10 x 14 in a 12 x 16 cell, 5 across, 2 lines. Digits and capitals are 12 rows tall."),
         new("LARGE", 3, 3, 1, 32, "SMALL drawn 3 times across and 4 times down: 15 x 28 in an 18 x 32 cell, 3 across. Digits and capitals are 24 rows tall: drawn at y = 4 they are centred."),
+        new("HUGE", 4, 0, 0, 0, "SMALL drawn 6 times across and 5 times down: 30 x 35 in a 36 x 40 cell. Its digits and capitals are 30 x 30, so two hex digits fill the screen: HEX 2, 1, v SHR 4, 1, HUGE and HEX 34, 1, v AND 15, 1, HUGE. Shown here: the hex digits."),
     };
 
     [Fact]
@@ -40,7 +41,7 @@ public class FontReferenceTests
         }
     }
 
-    /// <summary>The four fonts' panels, each a screen at a time.</summary>
+    /// <summary>The fonts' panels, each a screen at a time; HUGE as hex digits, two to a screen.</summary>
     private static string Screens()
     {
         var sb = new StringBuilder();
@@ -50,8 +51,19 @@ public class FontReferenceTests
             sb.Append($"  <h2>{font.Name} <span class=\"num\">font {font.Number}</span></h2>\n");
             sb.Append($"  <p class=\"note\">{font.Note}</p>\n");
             sb.Append("  <div class=\"screens\">\n");
+            if (font.Name == "HUGE")
+            {
+                const string hex = "0123456789ABCDEF";
+                for (int i = 0; i < 16; i += 2)
+                {
+                    var pair = new Panel();
+                    pair.Text(2, 1, hex[i].ToString(), font.Number);
+                    pair.Text(34, 1, hex[i + 1].ToString(), font.Number);
+                    sb.Append($"    <figure><figcaption>{hex[i]} and {hex[i + 1]} <span>at x = 2 and 34, y = 1</span></figcaption>{Svg(pair)}</figure>\n");
+                }
+            }
             int perScreen = font.PerLine * font.Lines;
-            for (int first = 32; first <= 126; first += perScreen)
+            for (int first = 32; perScreen > 0 && first <= 126; first += perScreen)
             {
                 int last = Math.Min(126, first + perScreen - 1);
                 var panel = new Panel();
