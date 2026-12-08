@@ -132,6 +132,35 @@ public static class ProgramStore
         return new Upload(writes, fat, Enumerable.Range(0, needed).Where(i => reused[i]).Select(i => chosen[i]).ToList());
     }
 
+    /// <summary>
+    /// The FAT with its first reserved blocks marked as the kernel's ($FD), as installing Wren
+    /// 24's kernel needs: its serial code is written over them. A program that used any of
+    /// them is gone (no program); write counts and settings are kept. An unformatted FAT
+    /// becomes a formatted one with no program. Null when nothing changes.
+    /// </summary>
+    public static byte[]? ReserveKernelBlocks(byte[]? fat, int reserved)
+    {
+        if (reserved <= 0) return null;
+        byte[] result;
+        if (IsFormatted(fat)) result = (byte[])fat!.Clone();
+        else
+        {
+            result = new byte[FatSize];
+            result[0] = FatVersion;
+            result[1] = FreeBlock;
+            for (int b = 0; b < Blocks; b++) result[ChainOffset + b] = FreeBlock;
+        }
+        var program = ProgramBlocks(result);
+        if (program.Any(b => b < reserved))
+        {
+            foreach (int b in program) result[ChainOffset + b] = FreeBlock;
+            result[1] = FreeBlock;
+            result[2] = result[3] = 0;
+        }
+        for (int b = 0; b < reserved; b++) result[ChainOffset + b] = KernelBlock;
+        return fat != null && result.AsSpan().SequenceEqual(fat) ? null : result;
+    }
+
     /// <summary>Write counts per block from a FAT, or zeros for an unformatted one.</summary>
     /// <summary>The store blocks the current program occupies, in order; empty when there is none.</summary>
     public static IReadOnlyList<int> ProgramBlocks(byte[]? fat)

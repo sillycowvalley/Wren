@@ -123,7 +123,7 @@ public static class Names
         foreach (string w in Functions.Keys) words[w] = WordKind.Function;
         foreach (string w in Statements.Keys) words[w] = WordKind.Statement;
         foreach (string w in Keywords) words[w] = WordKind.Keyword;     // ON is a keyword before it is a constant
-        foreach (var (w, only) in OnlyOn) if (only != board) words[w] = WordKind.OtherBoard;
+        foreach (var (w, _) in OnlyOn) if (NotOn(w, board) != null) words[w] = WordKind.OtherBoard;
         return words;
     }
 

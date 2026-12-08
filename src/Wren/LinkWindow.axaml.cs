@@ -14,7 +14,8 @@ namespace Wren;
 /// <summary>Tools → Firmware: sets a real Thing up through an ST-LINK or a Pico, and checks it.</summary>
 public partial class LinkWindow : Window
 {
-    private readonly Kernel? oledKernel, ledKernel;
+    private readonly Kernel? oledKernel, ledKernel, wren24Kernel;
+    private readonly Func<bool> wantsWren24;
 
     /// <summary>The kernel for the connected Thing's board (the OLED Thing's when the board is not known).</summary>
     private Kernel? kernel;
@@ -40,11 +41,13 @@ public partial class LinkWindow : Window
     /// write images, read the wear, run the checks. Programs are uploaded, run and debugged
     /// from the main window (Debug → Target → Thing on the programmer).
     /// </summary>
-    public LinkWindow(Kernel? oledKernel, Kernel? ledKernel)
+    public LinkWindow(Kernel? oledKernel, Kernel? ledKernel, Kernel? wren24Kernel = null, Func<bool>? wantsWren24 = null)
     {
         InitializeComponent();
         this.oledKernel = oledKernel;
         this.ledKernel = ledKernel;
+        this.wren24Kernel = wren24Kernel;
+        this.wantsWren24 = wantsWren24 ?? (() => false);
         kernel = oledKernel;
         layout = new WindowLayout(this, SavedSettings.Current.ProgrammerWindow);
         Closing += (_, _) =>
@@ -209,7 +212,8 @@ public partial class LinkWindow : Window
     private void ShowStatus(ThingLink l)
     {
         var found = l.Target.NoAccess ? Board.Unknown : l.Programmer.DetectBoard().Board;
-        kernel = found == Board.LedThing ? ledKernel : oledKernel;
+        bool wren24 = found == Board.Wren24 || (found == Board.OledThing && wantsWren24());
+        kernel = found == Board.LedThing ? ledKernel : wren24 ? wren24Kernel : oledKernel;
         var s = l.Programmer.ReadStatus(kernel?.Image);
         hasWrenKernel = s.HasKernel;
         hasCurrentKernel = s.Info != null;
@@ -223,6 +227,7 @@ public partial class LinkWindow : Window
             {
                 Board.OledThing => "OLED Thing",
                 Board.LedThing => "LED Thing",
+                Board.Wren24 => "Wren 24",
                 _ => "not known",
             };
             if (s.Info is { } info) board += $", {info.EepromSize} bytes of EEPROM";
@@ -439,7 +444,7 @@ public partial class LinkWindow : Window
             l.Programmer.Progress += Log;
             try
             {
-                l.Programmer.InstallKernel(new[] { oledKernel, ledKernel }.OfType<Kernel>().Select(k => k.Image));
+                l.Programmer.InstallKernel(new[] { oledKernel, ledKernel, wren24Kernel }.OfType<Kernel>().Select(k => k.Image), wantsWren24());
                 ShowStatus(l);
             }
             finally

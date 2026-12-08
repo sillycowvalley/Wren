@@ -9,6 +9,7 @@ public enum BoardChoice
     Thing,
     DevelopmentBoard,
     LedThing,
+    Wren24,
 }
 
 /// <summary>Where Start runs the program (Debug → Target).</summary>
@@ -16,6 +17,9 @@ public enum RunTarget
 {
     Emulator,
     Thing,
+
+    /// <summary>Wren 24 on its USB serial port, through its kernel: no programmer.</summary>
+    Wren24Usb,
 }
 
 /// <summary>Where a window was and how big, in its normal (not maximised) state.</summary>
@@ -67,6 +71,9 @@ public sealed class AppSettings
 
     /// <summary>The programmer last connected to, as the Firmware window names it.</summary>
     public string? LastProgrammer { get; set; }
+
+    /// <summary>The serial port Wren 24 answered on last.</summary>
+    public string? LastWren24Port { get; set; }
 
     /// <summary>View → Dark Mode: the dark version of the Windows 7 look.</summary>
     public bool DarkMode { get; set; }

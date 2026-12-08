@@ -263,3 +263,24 @@ public class KernelDebuggerTests
         Assert.Equal((byte)Board.Wren24, link.Read(0x9276, 1)[0]);   // the info block's board byte, after a resync
     }
 }
+
+public class Wren24InstallTests
+{
+    [Fact]
+    public void InstallKernelPutsWren24sKernelOnAnOledBoardAndKeepsItsBlocks()
+    {
+        var board = new Wren.Emu.OledThing(Wren.Emu.DeviceInfo.Stm8s103f3);
+        var link = new ThingLink(new PicoLink(new FakePico(board.Mcu)), "COM9");
+        link.Link.Sleep = _ => { };
+        link.Target.Connect();
+        string firmware = Path.Combine(AppContext.BaseDirectory, "firmware");
+        var kernels = new[] { Board.OledThing, Board.LedThing, Board.Wren24 }.Select(b => Kernel.Assemble(firmware, b).Image).ToList();
+        link.Programmer.InstallKernel(kernels, wren24: true);
+        var info = link.Programmer.ReadInfo()!;
+        Assert.Equal(Board.Wren24, info.Board);
+        Assert.Equal(640, info.EepromSize);
+        var fat = link.Target.Read(ProgramStore.FatAddress, ProgramStore.FatSize);
+        Assert.All(Enumerable.Range(0, 12), b => Assert.Equal(ProgramStore.KernelBlock, fat[ProgramStore.ChainOffset + b]));
+        Assert.Equal(86, link.Target.ReadByte(ThingProgrammer.OptionUbc));
+    }
+}

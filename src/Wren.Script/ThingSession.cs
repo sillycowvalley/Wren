@@ -109,7 +109,7 @@ public sealed class ThingSession
         statementStarts = program.Lines.Select(l => l.Address).ToHashSet();
         var store = new byte[ProgramStore.Blocks * ProgramStore.BlockSize];
         for (int i = 0; i < store.Length; i++) store[i] = Mcu.Read(ProgramStore.StoreAddress + i);
-        var upload = ProgramStore.Plan(ReadFat(), program.Image, store);
+        var upload = ProgramStore.Plan(ReadFat(), program.Image, store, Kernel.ReservedBlocks(Kernel.Board));
         Mcu.Load(upload.Bytes());
         PowerOn();
         UpdateBreakpoints();
