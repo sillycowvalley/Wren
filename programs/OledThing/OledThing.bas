@@ -55,8 +55,8 @@ SUB Draw
     HEX 21, 2, shown, 2, LARGE
     BITS 0, 24, 64, 8, shown
   ELSEIF PIN(PA1) THEN                   ' BAR off: big digits centred where Digicool's are
-    HEX 10, 0, shown SHR 4, 1, BIG
-    HEX 37, 0, shown AND 15, 1, BIG
+    HEX 10, 4, shown SHR 4, 1, BIG
+    HEX 37, 4, shown AND 15, 1, BIG
   ELSE                                   ' HEX off
     BITS 0, 4, 64, 24, shown
   END IF

@@ -85,7 +85,7 @@ public class OledThingProgramTests
     public void BarLowShowsBigDigitsWhereDigicoolsAre()
     {
         var run = Start(0xF0, t => t.BarLow = true);
-        Assert.Equal(Digits(10, 0, 0xF0, 3, 37), run.Panel);
+        Assert.Equal(Digits(10, 4, 0xF0, 3, 37), run.Panel);
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public class OledThingProgramTests
         var run = Start(0x12);
         run.Thing.BarLow = true;
         run.For(0.05);
-        Assert.Equal(Digits(10, 0, 0x12, 3, 37), run.Panel);
+        Assert.Equal(Digits(10, 4, 0x12, 3, 37), run.Panel);
         run.Thing.BarLow = false;
         run.Thing.HexLow = true;
         run.For(0.05);

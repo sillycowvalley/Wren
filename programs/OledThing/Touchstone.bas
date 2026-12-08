@@ -36,8 +36,8 @@ ON CHANGE
       shown = VALUE
       CLS
       IF NOT written THEN
-        TEXT 6, 2, "?", BIG
-        HEX 24, 2, shown, 2, BIG
+        TEXT 6, 4, "?", BIG
+        HEX 24, 4, shown, 2, BIG
       ELSEIF InCode THEN
         Test shown AND 15
         State shown SHR 4
@@ -106,7 +106,7 @@ SUB Detail
   kind = digit(3)
   IF kind = 0 THEN
     TEXT 0, 12, "CASE"
-    HEX 28, 0, Case, 2, BIG
+    HEX 28, 4, Case, 2, BIG
     EXIT SUB
   END IF
   want = Word(8)
@@ -162,8 +162,8 @@ END FUNCTION
 
 ' Two big hex digits, as the stock Thing shows them with BAR low.
 SUB Digits
-  HEX 10, 0, shown SHR 4, 1, BIG
-  HEX 37, 0, shown AND 15, 1, BIG
+  HEX 10, 4, shown SHR 4, 1, BIG
+  HEX 37, 4, shown AND 15, 1, BIG
 END SUB
 
 ' The test's name, centred on the top half: LARGE up to 5 letters, NORMAL for 6.

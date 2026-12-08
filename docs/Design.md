@@ -198,6 +198,7 @@ Built-in services:
 
 `LARGE` and `BIG` are drawn by scaling the 5x7 font at run time, which saves the 1 KB a
 separate 16x32 table would take.
+Every character in each font: [Infographics/Font_Reference.png](Infographics/Font_Reference.png).
 
 ### Examples
 

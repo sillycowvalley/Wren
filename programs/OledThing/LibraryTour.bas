@@ -49,7 +49,7 @@ SUB Draw
     TEXT 0, 16, "LARGE", LARGE
   ELSEIF page = 5 THEN
     TEXT 0, 0, "BIG", SMALL
-    TEXT 14, 0, "42", BIG
+    TEXT 14, 4, "42", BIG
   ELSEIF page = 6 THEN
     Numbers
   ELSE

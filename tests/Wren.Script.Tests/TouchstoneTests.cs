@@ -37,15 +37,15 @@ public class TouchstoneTests
     private static string Digits(int v)
     {
         var p = new Panel();
-        p.Text(10, 0, (v >> 4).ToString("X"), 3);
-        p.Text(37, 0, (v & 15).ToString("X"), 3);
+        p.Text(10, 4, (v >> 4).ToString("X"), 3);
+        p.Text(37, 4, (v & 15).ToString("X"), 3);
         return p.ToString();
     }
 
     private static string NotYetWritten(int v)
     {
         var p = new Panel();
-        p.Text(6, 2, "?" + v.ToString("X2"), 3);
+        p.Text(6, 4, "?" + v.ToString("X2"), 3);
         return p.ToString();
     }
 
@@ -160,11 +160,16 @@ public class TouchstoneTests
         var player = new TestbenchPlayer(bench);
         var panels = new List<(double, string)>();
         string blank = new Panel().ToString();                           // before the first SHOW
+        string previous = blank;
         while (!player.Finished(s))
         {
             Assert.Equal(SessionStop.TimeUp, player.Run(s, 0.001, s.RunFree));
             string panel = s.Oled!.Oled.PanelText();
-            if (panel != blank && (panels.Count == 0 || panels[^1].Item2 != panel)) panels.Add((TestbenchPlayer.NowMs(s), panel));
+            // A SHOW takes a few ms, so a picture counts once it has held for a sample: one
+            // caught half sent is not one the program drew.
+            bool held = panel == previous;
+            previous = panel;
+            if (held && panel != blank && (panels.Count == 0 || panels[^1].Item2 != panel)) panels.Add((TestbenchPlayer.NowMs(s), panel));
         }
         Assert.Equal(0, s.Mcu.Read(Run.Kernel.Symbol("vm_fault")));
         return (s, panels);
@@ -189,7 +194,7 @@ public class TouchstoneTests
     {
         var p = new Panel();
         p.Text(0, 12, "CASE", 1);
-        p.Text(28, 0, c.ToString("X2"), 3);
+        p.Text(28, 4, c.ToString("X2"), 3);
         return p.ToString();
     }
 

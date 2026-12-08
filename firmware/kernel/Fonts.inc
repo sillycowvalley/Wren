@@ -2,8 +2,8 @@
 ; Characters 32-126.
 ;
 ; FontNormal: 5 columns x 7 rows, from the X11 misc-fixed 5x7 font (public domain),
-;   with Wren's own 5-wide digits 0-9 and A-F. Digits and capitals are 6 rows tall;
-;   the 7th row is for descenders. Drawn on a 6-pixel pitch.
+;   with Wren's own 5-wide digits 0-9 and A-F and a single-storey g. Digits and
+;   capitals are 6 rows tall; the 7th row is for descenders. Drawn on a 6-pixel pitch.
 ; FontSmall: 3 columns x 6 rows, from the X11 misc-fixed 4x6 font (public domain),
 ;   last column dropped. Drawn on a 4-pixel pitch. Characters 32-95 only: the kernel
 ;   draws 96-126 (lowercase and ` { | } ~) as the character 32 below.
@@ -80,7 +80,7 @@ FontNormal:
         dc.b $18,$24,$24,$3F,$00   ; 'd'
         dc.b $18,$34,$2C,$08,$00   ; 'e'
         dc.b $08,$3E,$09,$02,$00   ; 'f'
-        dc.b $28,$54,$54,$4C,$00   ; 'g'
+        dc.b $08,$54,$54,$3C,$00   ; 'g'
         dc.b $3F,$04,$04,$38,$00   ; 'h'
         dc.b $00,$24,$3D,$20,$00   ; 'i'
         dc.b $00,$20,$40,$3D,$00   ; 'j'
