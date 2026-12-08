@@ -12,6 +12,7 @@
     "USB3V3"
   ],
   "powerWidth": 0.4,
+  "routeInset": 0.3,
   "pinNames": {
     "H1": [
       "D7",
