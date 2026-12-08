@@ -107,6 +107,13 @@ public class CompilerTests
         Assert.Equal(new[] { 3, 4, 5, 6, 8 }, p.Lines.Select(l => l.Line));
     }
 
+    [Fact]
+    public void TwoQuotesInAStringAreOneQuote()
+    {
+        Assert.Equal("PUSH 0; PUSH 0; PUSH 1; TEXT \"a\"b\"; RET", Code("ON START\n TEXT 0, 0, \"a\"\"b\"\nEND ON\n"));
+        Assert.Equal("PUSH 0; PUSH 0; PUSH 1; TEXT \"\"\"; RET", Code("ON START\n TEXT 0, 0, \"\"\"\"\nEND ON\n"));
+    }
+
     [Theory]
     [InlineData("ON START\n x = 1\nEND ON\n", 2, "'x' is not declared")]
     [InlineData("DIM a\nON START\n a = \nEND ON\n", 3, "Expected a value")]
