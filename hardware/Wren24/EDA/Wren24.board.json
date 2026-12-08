@@ -11,6 +11,7 @@
     "USB5",
     "USB3V3"
   ],
+  "powerWidth": 0.4,
   "pinNames": {
     "H1": [
       "D7",
