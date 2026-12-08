@@ -1,7 +1,9 @@
 # Wren 24
 
-**Status: routed. The board waits for Michael's DRC and Gerbers in EasyEDA Pro
-(`hardware/Wren24/EDA/Wren24.epro2`). Wren 24 is a design exercise: it is taken to a routed
+**Status: to be routed again. The capture has one OLED row (H3), and the board
+needs a fresh export, pass and route from it; that waits on TTLSim's fixes for the USB-C slot,
+the cut-trace jumper and the headers' 3D models (`hardware/Wren24/EDA/Wren24.epro2` still holds
+the earlier route, with a second OLED row H4). Wren 24 is a design exercise: it is taken to a routed
 board and fab outputs, like the 6502 board, and not ordered.**
 
 Wren 24 is Wren's own board: an STM8S103F3 with a small OLED, in a 0.6" DIP-24 shape for a
@@ -100,7 +102,7 @@ The parts, with their designators, LCSC numbers and stock, are in
 | Kind | Parts |
 |---|---|
 | Placed by JLC, top side | U1 STM8S103F3P6TR, U2 CH343P, U3 XC6206P332MR, J1 USB-C, D1 B5819W, D2 1N4148W, D3-D6 LEDs (PWR green, RX and TX yellow, USER red), R1-R8, C1-C9: 27 parts, 17 BOM lines, 3 Extended (U1, U2, J1) |
-| Fitted by Michael | H1, H2: 1x12 turned-pin headers (the DIP rows); one 1x4 female socket in H3 or H4 (the OLED rows); J2: 1x3 header and shunt |
+| Fitted by Michael | H1, H2: 1x12 turned-pin headers (the DIP rows); one 1x4 female socket in H3 (the OLED row); J2: 1x3 header and shunt |
 | Copper only | J3, the USER LED's cut-trace jumper |
 
 Turned-pin headers fit DIP sockets and breadboards; square header pins are too thick for
@@ -193,7 +195,7 @@ and its layout description `Wren24.board.json`.
 | Chip | 21-28 | U1; D2, C1, C2 below it; C3, C9, D3, R5 above |
 | LEDs | 28-34 | D4-D6 and R6-R8 in three columns |
 | Supply selector | 35.6 | J2, between the last DIP pins |
-| OLED rows | 38.7, 41.3 | H3 (row A), H4 (row B) |
+| OLED row | 38.7 | H3 |
 
 - **43.18 x 17.78 mm**: the pin rows 1.27 mm from each long edge, 15.24 mm apart. The 12
   pins span 27.9 mm (a DIP-24 body is 30.5 mm), pin 1 at 8.89 mm from the USB end, so the
@@ -201,7 +203,7 @@ and its layout description `Wren24.board.json`.
   ends overhang.
 - **Every SMD part on the top**, 2.6 mm or more from the edges, at JLC's spacing or more,
   each capacitor's silk 1.55 mm or more from its IC's (TTLSim's checks).
-- **The OLED rows stand past the DIP pins**, so the pin names at that end keep their room,
+- **The OLED row stands past the DIP pins**, so the pin names at that end keep their room,
   and the module lies back west over the board from them, face up. A standard female
   socket (8.5 mm) holds it clear of the SMD parts, the USB-C plug and J2's shunt (a shunt
   stands 8.5 mm; the module's own header puts its board about 11 mm up). To move the
@@ -210,9 +212,8 @@ and its layout description `Wren24.board.json`.
   - 0.96" (128x64, about 27 x 27 mm): over most of the board, about 5 mm past each long
     edge, above the breadboard wires beside it.
   - 0.91" (128x32, about 38 x 12 mm, pins on a short end): to about the USB end.
-- **VCC/GND order.** Most modules are GND, VCC, SCL, SDA; some are VCC, GND, SCL, SDA. Row A
-  (H3) is GND first, row B (H4) VCC first; the back's silk marks each row's pin 1. Michael
-  solders the socket into the row that matches the module's own printing.
+- **VCC/GND order.** H3 is GND, VCC, SCL, SDA, the order most modules use; the back's silk
+  marks its pin 1 `GND`. A module printed VCC, GND, SCL, SDA must not go in it.
 - **No SMD part under a through-hole part**, so the header and socket legs have only solder
   joints on the back.
 
@@ -239,7 +240,7 @@ routed check are clean on the routed board.
 The board is too narrow for TTLSim's house silk on the top, so it uses TTLSim's bottom silk
 (the description's `bottomSilk`): the back carries, mirrored, every DIP pin's name beside
 its pin, each header's designator and name (`H1  PINS 1-12`, `J2  USB SUPPLY` with its ends
-`5V` and `3V3`, `H3  A` and `H4  B` with their pin-1 marks `GND` and `VCC`, `J3  LED CUT`)
+`5V` and `3V3`, `H3  A` with its pin-1 mark `GND`, `J3  LED CUT`)
 and the board's name. The top keeps the designators that fit beside their parts.
 By Michael's rule for every board, a JLC-placed SMD part carries only its designator, with
 no value: JLC places those parts from the BOM and CPL. The through-hole parts keep their
@@ -427,8 +428,8 @@ here for when they are wanted.
    `IF` block if so, found then.
 10. **Larger OLEDs.** The kernel stays 64x32 in this project. 128x32 and 128x64 modules fit
     the board but show the 64x32 picture in their corner until later kernel work.
-11. **Two OLED rows, one wrong.** Soldering the socket into the wrong row reverses the
-    module's power. The silk names each row.
+11. **A VCC-first OLED module.** H3 takes GND-first modules only; a module printed VCC, GND,
+    SCL, SDA plugged in reverses its power. The silk marks pin 1 `GND`.
 12. **Support the blue board directly?** It has the same chip. Wren already emulates it with
     an OLED wired on (Board → Development board). With a USB-serial dongle on PD5/PD6 and
     an OLED on PB4/PB5 it could run the Wren 24 kernel unchanged: a later Board choice.

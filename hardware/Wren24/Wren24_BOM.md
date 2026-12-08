@@ -44,7 +44,7 @@ Every LCSC number is TTLSim's export of the capture, checked against its JLC par
 |---|---|---|
 | H1 | 1x12 male header, 2.54 mm, turned (round) pins: DIP pins 1-12 | `H1  PINS 1-12`, pin names |
 | H2 | 1x12 male header, turned pins: DIP pins 24-13 | `H2  PINS 24-13`, pin names |
-| H3 or H4 | 1x4 female socket, 2.54 mm, for the OLED module, in the one row its module matches | `H3  A` (pin 1 GND), `H4  B` (pin 1 VCC) |
+| H3 | 1x4 female socket, 2.54 mm, for a GND-first OLED module | `H3  A` (pin 1 GND) |
 | J2 | 1x3 male header and a shunt: the USB supply | `J2  USB SUPPLY`, ends `5V` and `3V3` |
 
 ## On the board, no part
