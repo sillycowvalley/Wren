@@ -2,7 +2,8 @@
 ; Characters 32-126.
 ;
 ; FontNormal: 5 columns x 7 rows, from the X11 misc-fixed 5x7 font (public domain),
-;   with Wren's own 5-wide digits 0-9 and A-F. Drawn on a 6-pixel pitch.
+;   with Wren's own 5-wide digits 0-9 and A-F. Digits and capitals are 6 rows tall;
+;   the 7th row is for descenders. Drawn on a 6-pixel pitch.
 ; FontSmall: 3 columns x 6 rows, from the X11 misc-fixed 4x6 font (public domain),
 ;   last column dropped. Drawn on a 4-pixel pitch. Characters 32-95 only: the kernel
 ;   draws 96-126 (lowercase and ` { | } ~) as the character 32 below.
@@ -24,16 +25,16 @@ FontNormal:
         dc.b $08,$08,$08,$08,$00   ; '-'
         dc.b $00,$30,$30,$00,$00   ; '.'
         dc.b $10,$08,$04,$02,$00   ; '/'
-        dc.b $3E,$51,$49,$45,$3E   ; '0'
-        dc.b $00,$42,$7F,$40,$00   ; '1'
-        dc.b $42,$61,$51,$49,$46   ; '2'
-        dc.b $21,$41,$45,$4B,$31   ; '3'
-        dc.b $18,$14,$12,$7F,$10   ; '4'
-        dc.b $27,$45,$45,$45,$39   ; '5'
-        dc.b $3C,$4A,$49,$49,$30   ; '6'
-        dc.b $01,$71,$09,$05,$03   ; '7'
-        dc.b $36,$49,$49,$49,$36   ; '8'
-        dc.b $06,$49,$49,$29,$1E   ; '9'
+        dc.b $1E,$31,$29,$25,$1E   ; '0'
+        dc.b $00,$22,$3F,$20,$00   ; '1'
+        dc.b $22,$31,$29,$29,$26   ; '2'
+        dc.b $12,$21,$25,$25,$1A   ; '3'
+        dc.b $18,$14,$12,$3F,$10   ; '4'
+        dc.b $17,$25,$25,$25,$19   ; '5'
+        dc.b $1E,$25,$25,$25,$18   ; '6'
+        dc.b $01,$01,$39,$05,$03   ; '7'
+        dc.b $1A,$25,$25,$25,$1A   ; '8'
+        dc.b $06,$29,$29,$29,$1E   ; '9'
         dc.b $00,$36,$36,$00,$00   ; ':'
         dc.b $40,$36,$16,$00,$00   ; ';'
         dc.b $00,$08,$14,$22,$00   ; '<'
@@ -41,12 +42,12 @@ FontNormal:
         dc.b $00,$22,$14,$08,$00   ; '>'
         dc.b $00,$02,$29,$06,$00   ; '?'
         dc.b $1E,$21,$2D,$0E,$00   ; '@'
-        dc.b $7E,$09,$09,$09,$7E   ; 'A'
-        dc.b $7F,$49,$49,$49,$36   ; 'B'
-        dc.b $3E,$41,$41,$41,$22   ; 'C'
-        dc.b $7F,$41,$41,$22,$1C   ; 'D'
-        dc.b $7F,$49,$49,$49,$41   ; 'E'
-        dc.b $7F,$09,$09,$09,$01   ; 'F'
+        dc.b $3E,$09,$09,$09,$3E   ; 'A'
+        dc.b $3F,$25,$25,$25,$1A   ; 'B'
+        dc.b $1E,$21,$21,$21,$12   ; 'C'
+        dc.b $3F,$21,$21,$12,$0C   ; 'D'
+        dc.b $3F,$25,$25,$25,$21   ; 'E'
+        dc.b $3F,$05,$05,$05,$01   ; 'F'
         dc.b $1E,$21,$29,$3A,$00   ; 'G'
         dc.b $3F,$04,$04,$3F,$00   ; 'H'
         dc.b $00,$21,$3F,$21,$00   ; 'I'
