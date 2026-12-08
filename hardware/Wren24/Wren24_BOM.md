@@ -1,7 +1,7 @@
 # Wren 24: parts
 
-The parts key for Wren 24. The board's silk carries the pin names, the header names and
-the designators that fit; the values of the JLC-placed parts are here, not on the silk
+Wren 24's parts, for the order. The board's silk carries the pin names, the header names and
+the designators that fit; a JLC-placed part's value is here, not on the silk
 (`docs/Wren24.md`, Silk). The designators are the capture's (`Wren24.ttlproj`).
 
 Every LCSC number is TTLSim's export of the capture, checked against its JLC part page on

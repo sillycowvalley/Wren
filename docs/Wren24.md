@@ -224,9 +224,11 @@ The board is too narrow for TTLSim's house silk on the top, so it uses TTLSim's 
 (the description's `bottomSilk`): the back carries, mirrored, every DIP pin's name beside
 its pin, each header's designator and name (`H1  PINS 1-12`, `J2  USB SUPPLY` with its ends
 `5V` and `3V3`, `H3  A` and `H4  B` with their pin-1 marks `GND` and `VCC`, `J3  LED CUT`)
-and the board's name. The top keeps the designators that fit beside their parts. The
-parts key (each part's value) is off the board, in `Wren24_BOM.md`, Michael's ruling for
-this board: JLC places the SMD parts from the BOM and CPL. The Tigger has no room.
+and the board's name. The top keeps the designators that fit beside their parts.
+By Michael's rule for every board, a JLC-placed SMD part carries only its designator, with
+no value: JLC places those parts from the BOM and CPL. The through-hole parts keep their
+designator and name on the back. `Wren24_BOM.md` lists every part's value for the order.
+The Tigger has no room.
 
 ### Sizes compared
 
