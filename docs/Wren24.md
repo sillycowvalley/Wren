@@ -1,7 +1,8 @@
 # Wren 24
 
-**Status: done. The board is routed, DRC'd in EasyEDA Pro and its fab outputs written
-(`hardware/Wren24/EDA/Gerbers/`: the Gerber zip, BOM and CPL). **Ordered at JLCPCB on 2026-12-08: 2 panels of 8 (16 boards), assembled on the top.**
+**Status: ordered at JLCPCB on 2026-12-08: 2 panels of 8 (16 boards), assembled on the top.
+The board is routed, DRC'd in EasyEDA Pro, and its fab outputs are in
+`hardware/Wren24/EDA/Gerbers/` (the Gerber zip, BOM and CPL).**
 
 Wren 24 is Wren's own board: an STM8S103F3 with a small OLED, in a 0.6" DIP-24 shape for a
 breadboard or any 0.6" DIP socket, with USB-C on one end for power and programming. It runs
