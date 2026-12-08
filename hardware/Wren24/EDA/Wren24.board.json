@@ -2,7 +2,7 @@
   "name": "WREN 24",
   "width": 43.18,
   "height": 17.78,
-  "layers": 2,
+  "layers": 4,
   "edgeRails": true,
   "bottomSilk": true,
   "tiggerFrom": "Data/Circuits/Altoid-86/EDA/Touchstone86.epro2",
@@ -11,7 +11,6 @@
     "USB5",
     "USB3V3"
   ],
-  "powerWidth": 0.4,
   "routeInset": 0.3,
   "pinNames": {
     "H1": [

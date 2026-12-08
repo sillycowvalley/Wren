@@ -29,7 +29,7 @@ is Wren's own: none of Digicool's artwork or names.
 | Programming | Kernel installed once over SWIM; after that programs upload and debug over USB |
 | Supply | **3.3 V or 5 V.** From the DIP pins: whatever VCC it is given (2.95-5.5 V). From USB: a 3-pin header and shunt chooses 5 V, 3.3 V, or none |
 | Assembly | JLC places every SMD part, **top side only**; Michael solders only through-hole parts |
-| Board | 43.18 x 17.78 mm (1.7" x 0.7"), 2 layers, all SMD on the top |
+| Board | 43.18 x 17.78 mm (1.7" x 0.7"), 4 layers (GND plane on Inner1, VCC on Inner2; it would not route on 2), all SMD on the top |
 
 ## DIP-24 pin map
 
