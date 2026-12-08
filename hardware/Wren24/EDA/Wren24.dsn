@@ -15,6 +15,7 @@
     (keepout "" (circle B.Cu 1200 6296 11790))
     (keepout "" (circle F.Cu 1200 6296 5990))
     (keepout "" (circle B.Cu 1200 6296 5990))
+    (keepout "" (path F.Cu 250 9850 8640 9850 9140))
   )
   (placement
     (component "IMG_U1" (place "U1" 24540 8890 front 0))
