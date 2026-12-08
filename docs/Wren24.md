@@ -423,9 +423,14 @@ Built and tested against the emulated board (`tests/Wren.Link.Tests/KernelDebugg
   OLED Thing, UART1 to the CH343P (`FromComputer`, `ToComputer`), the user LED on D7
   behind J3.
 - Wren.Script knows `Board.Wren24`: the OLED Thing's words and `LEDS`.
-- To come (phase 6): the app's **Board** menu gains **Wren 24**; **Debug → Target** gains **Wren 24 on USB**.
-  Install kernel stays a SWIM job (PicoLink or ST-LINK) and writes the Wren 24 kernel and
-  the reserved FAT entries. The info block's board byte is 3.
+- The app: **Board → Wren 24 (STM8S103F3)** builds for Wren 24 (the OLED Thing's words and
+  `LEDS`) and emulates it; an OLED Thing testbench plays on it too. **Debug → Target → Wren
+  24 on USB** runs (Ctrl+F5) and debugs (F5) on the board through its USB port, uploading only
+  when the program changed; the port that answered last is tried first. **Tools →
+  Firmware… → Install kernel**, over SWIM (PicoLink or ST-LINK), puts Wren 24's kernel on an
+  OLED board while Board → Wren 24 is chosen, and its FAT keeps the store's first 12 blocks
+  (a program that used them is gone, and is uploaded again). The emulator does not show the
+  user LED yet (open item 21).
 
 ## Where the hardware lives
 
@@ -454,7 +459,7 @@ STM8S103, CH343P (QFN-16) or XC6206 part yet (open item 3).
 | 3 | Route, DRC, fab outputs (`board-round` steps 7-11) | Michael routes; Claude checks the routed board | Routed check (every net, every supply pin), DRC, Gerbers checked; Gerbers, BOM and CPL in `hardware/Wren24/EDA/Gerbers/` | Done |
 | 4 | Kernel: `BOARD_WREN24`, serial loader, debug hooks, `LEDS`; Wren.Emu UART and `Wren24` board | Claude | OLED and LED kernel hashes unchanged; all tests pass; emulator tests: upload, run, breakpoints, step, variables, user LED, kernel update over the emulated UART | Done but the kernel update (open item 20) |
 | 5 | Wren.Link `KernelLink`, `KernelDebugger`, `FakeWren24` | Claude | Wren.Link.Tests pass against `FakeWren24` | Done |
-| 6 | App: Board **Wren 24**, Target **Wren 24 on USB** | Claude | App tests pass | Not scheduled |
+| 6 | App: Board **Wren 24**, Target **Wren 24 on USB** | Claude | App tests pass | Done; Michael tries it on Windows |
 
 Phase 3 ended in an order (2026-12-08):
 
@@ -520,3 +525,7 @@ Bring-up is not yet planned. Phases 4-6 need no board and stay here for when the
     update needs the protection lifted, a reset, a small updater in RAM writing the new
     kernel, then the protection set again. About 160 bytes; the serial code has about 140 left.
     Until then a new kernel goes on over SWIM, as on the Things.
+
+21. **The user LED in the emulator.** The app emulates Wren 24 as an OLED Thing with the S103;
+    `LEDS` works (the emulator's `Wren24` board has the LED), but the window does not draw
+    it yet.
