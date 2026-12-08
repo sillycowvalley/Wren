@@ -1,8 +1,7 @@
 # Wren 24
 
-**Status: waiting for Michael's route. `hardware/Wren24/EDA/Wren24.epro2` is exported and laid out
-with TTLSim's footprint fixes (USB-C slots and 3D model, the cut-trace jumper as one net,
-bottom silk unmirrored, 3D bodies) and `Wren24.dsn` is written from it. Wren 24 is a design exercise: it is taken to a routed
+**Status: routed. The board waits for Michael's 3D check, DRC and Gerbers in EasyEDA Pro
+(`hardware/Wren24/EDA/Wren24.epro2`). Wren 24 is a design exercise: it is taken to a routed
 board and fab outputs, like the 6502 board, and not ordered.**
 
 Wren 24 is Wren's own board: an STM8S103F3 with a small OLED, in a 0.6" DIP-24 shape for a
@@ -222,10 +221,21 @@ and its layout description `Wren24.board.json`.
 ### The route
 
 Four layers (JLC04161H-7628): signal on Top and Bottom, a GND plane on Inner1, VCC on
-Inner2. Michael routes it in Freerouting from `Wren24.dsn`: 0.2 mm tracks on JLC's free small via
-(0.45 mm on a 0.2 mm drill), inside a boundary 0.3 mm in from the edge. The route's figures go
-here once it is written into the board. TTLSim's layout pass and `check` (given the capture,
-so it measures every decoupler) are clean on the laid-out board.
+Inner2. Routed by Michael in Freerouting from `Wren24.dsn` and written into the board from
+`Wren24.ses`:
+
+| Figure | Value |
+|---|---|
+| Tracks | 444 segments, about 0.6 m, all 0.2 mm |
+| Vias | 70, 0.45 mm on a 0.2 mm drill (JLC's free small via) |
+| Nets joined by their own copper | 33 of 33 |
+| Clearance under 0.152 mm | none |
+| Planes | GND and VCC each one piece; every pin of theirs on its plane |
+| Routing boundary | 0.3 mm inside the edge |
+
+J3's two sides are routed as separate nets, so no track bypasses the cut, and the board
+names them as one (D7) across the link, as EasyEDA needs. TTLSim's layout pass, `check` (given
+the capture, so it measures every decoupler) and the routed check are clean on the routed board.
 
 ## Silk
 
