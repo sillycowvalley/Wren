@@ -4,6 +4,20 @@
 The board is routed, DRC'd in EasyEDA Pro, and its fab outputs are in
 `hardware/Wren24/EDA/Gerbers/` (the Gerber zip, BOM and CPL).**
 
+> **The board's main limitation: a full byte on D0-D7 and USB debugging cannot both be had.**
+> The S103's one serial port is fixed to PD5 and PD6, which are D6 and D5, in the middle of
+> the D0-D7 row that takes a byte from a bus on one 8-way lead. So Wren 24 runs in one of two
+> modes, chosen by the kernel installed over SWIM (Board menu):
+>
+> | Board → | Kernel | D0-D7 | Programs and debugging |
+> |---|---|---|---|
+> | **Wren 24, 8 inputs** (the default) | The OLED Thing's | All eight inputs, as on the OLED Thing | Over SWIM (Target → Thing on the programmer); USB gives power only |
+> | **Wren 24, USB debugging, 6 inputs** | Wren 24's | D5 and D6 are the serial lines and read 1 | Over USB (Target → Wren 24 on USB), no programmer |
+>
+> In 8-input mode a breadboard signal drives D5 and D6 through the 1 kΩ resistors (D6 into
+> the CH343P's RXD input; D5 over its idle-high TXD). This limitation was not put to Michael
+> before the order: it was recorded only as open item 4. Checked at bring-up (open item 4).
+
 Wren 24 is Wren's own board: an STM8S103F3 with a small OLED, in a 0.6" DIP-24 shape for a
 breadboard or any 0.6" DIP socket, with USB-C on one end for power and programming. It runs
 at 3.3 V or 5 V. Its chip pins are wired like Digicool's 8-bit OLED Thing
@@ -20,13 +34,13 @@ is Wren's own: none of Digicool's artwork or names.
 | Shape | 0.6" DIP-24: 2 rows of 12 pins, 2.54 mm pitch, rows 15.24 mm apart |
 | Scope | Routed board and fab outputs (Gerbers, BOM, CPL); ordered: 2 panels of 8 at JLCPCB |
 | Chip | STM8S103F3P6, **TSSOP-20** (Michael kept it over USB-native chips; below: TSSOP-20 or UFQFPN-20) |
-| Chip wiring | As the OLED Thing, except PD5/PD6 (D6, D5), which become the USB serial port |
+| Chip wiring | As the OLED Thing; PD5/PD6 (D6, D5) also go to the USB serial chip, so they are inputs or the serial port, by the kernel (see the limitation above) |
 | Pin names | **D0-D7** for the 8 input bits, as on the OLED Thing's silk |
 | OLED | A module on a through-hole 4-pin socket: 0.49" 64x32, 0.91" 128x32 and 0.96" 128x64 all fit |
 | USB | USB-C; **CH343P** USB-serial on UART1 (PD5 TX, PD6 RX); auto-reset from DTR |
 | Reset | No button: DTR auto-reset over USB, SWIM, or the NRST pin |
 | LEDs | Power; USB TX and RX activity; a user LED shared with D7 (PD4), which `LEDS` lights |
-| Programming | Kernel installed once over SWIM; after that programs upload and debug over USB |
+| Programming | Over SWIM with the OLED Thing's kernel (8 inputs), or over USB with Wren 24's kernel (6 inputs) |
 | Supply | **3.3 V or 5 V.** From the DIP pins: whatever VCC it is given (2.95-5.5 V). From USB: a 3-pin header and shunt chooses 5 V, 3.3 V, or none |
 | Assembly | JLC places every SMD part, **top side only**; Michael solders only through-hole parts |
 | Board | 43.18 x 17.78 mm (1.7" x 0.7"), 4 layers (GND plane on Inner1, VCC on Inner2; it would not route on 2), all SMD on the top |
@@ -90,9 +104,9 @@ calls them b0-b7). Every other port pin is named in full (PD2, PD3, PA1...), nev
 
 - **Every chip pin is on a DIP pin** except VCAP: all 16 port pins reach the breadboard. PB4/PB5 are there so other I2C parts can
   share the bus; the OLED module carries the pull-ups (with no OLED fitted, add them).
-- **D5 and D6 (PD6, PD5) are the serial port**, so on Wren 24 the kernel reads them as 1
-  (open item 4). The 1 kΩ resistors let a breadboard device drive RX, or listen on TX,
-  when USB is not in use.
+- **D5 and D6 (PD6, PD5) are also the serial port.** Under Wren 24's kernel they are the
+  USB serial lines and read 1; under the OLED Thing's kernel they are inputs, a breadboard
+  signal driving them through the 1 kΩ resistors (the limitation at the top).
 - **The user LED shares D7 (PD4)**, so it costs no pin. It is wired VCC → D6 → R8
   6.8 kΩ → J3 → PD4: it lights when the pin is low. With the pin high or open (the
   kernel's pull-up) there is no voltage across it, so D7 still reads 1 when left open.
@@ -423,8 +437,11 @@ Built and tested against the emulated board (`tests/Wren.Link.Tests/KernelDebugg
   OLED Thing, UART1 to the CH343P (`FromComputer`, `ToComputer`), the user LED on D7
   behind J3.
 - Wren.Script knows `Board.Wren24`: the OLED Thing's words and `LEDS`.
-- The app: **Board → Wren 24 (STM8S103F3)** builds for Wren 24 (the OLED Thing's words and
-  `LEDS`) and emulates it; an OLED Thing testbench plays on it too. **Debug → Target → Wren
+- The app: **Board → Wren 24, 8 inputs** builds for the OLED Thing's kernel and emulates
+  Wren 24's board with all eight inputs; it is run and debugged on the real board through a
+  programmer (Target → Thing on the programmer), and Install kernel puts the OLED Thing's
+  kernel on. **Board → Wren 24, USB debugging, 6 inputs** builds for Wren 24 (the OLED
+  Thing's words and `LEDS`) and emulates it; an OLED Thing testbench plays on it too. **Debug → Target → Wren
   24 on USB** runs (Ctrl+F5) and debugs (F5) on the board through its USB port, uploading only
   when the program changed; the port that answered last is tried first. **Tools →
   Firmware… → Install kernel**, over SWIM (PicoLink or ST-LINK), puts Wren 24's kernel on an
@@ -484,8 +501,10 @@ Bring-up is not yet planned. Phases 4-6 need no board and stay here for when the
 
 <!-- 3 retired -->
 
-4. **D5 and D6 are lost.** On Wren 24 they read 1. A program that reads all eight D inputs
-   runs, but sees those two as open.
+4. **D5 and D6 under the two kernels** (the limitation at the top). Under Wren 24's kernel
+   they read 1. Under the OLED Thing's kernel they are inputs; at bring-up, check that a
+   74HC or Mega output low on D5 reads 0 with USB plugged in (the CH343P's TXD holds it high
+   through 1 kΩ), and that D6 reads both levels with the CH343P powered and unpowered.
 5. **Pin 20 (5V USB) can be fed by mistake.** Feeding it from a breadboard supply would push
    into the computer's VBUS. Keep it (useful for powering the breadboard from USB) or make
    it NC?

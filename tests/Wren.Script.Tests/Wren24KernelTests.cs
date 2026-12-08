@@ -128,4 +128,22 @@ public class Wren24SessionTests
         session.Wren24.LedLinked = false;                      // J3 cut
         Assert.False(session.Wren24.UserLed);
     }
+
+    [Fact]
+    public void WithTheOledKernelWren24ReadsAllEightInputs()
+    {
+        var oled = Kernel.Assemble(Path.Combine(AppContext.BaseDirectory, "firmware"), Board.OledThing);
+        var session = new ThingSession(oled, Wren.Emu.DeviceInfo.Stm8s103f3, wren24Board: true);
+        Assert.NotNull(session.Wren24);
+        Assert.False(session.Wren24!.SerialPort);
+        session.Upload("DIM v\nON EVERY 5\n v = INPUTS\nEND ON\n");
+        session.PowerOn();
+        int vars = oled.Symbol("VARS");
+        foreach (byte value in new byte[] { 0x00, 0xFF, 0x20, 0x40, 0x9F, 0xA5 })
+        {
+            session.SetInputs(value);
+            session.Run(0.1);
+            Assert.Equal(value, session.Mcu.Read(vars + 1));
+        }
+    }
 }

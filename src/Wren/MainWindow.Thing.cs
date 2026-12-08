@@ -160,7 +160,9 @@ public partial class MainWindow
         bool usb = Target == RunTarget.Wren24Usb;
         if (usb && boardChoice != BoardChoice.Wren24)
         {
-            messages.Add("The target is Wren 24 on USB: choose Board → Wren 24, so the program is built for it.");
+            messages.Add(boardChoice == BoardChoice.Wren24Inputs
+                ? "Wren 24 with 8 inputs runs the OLED Thing's kernel, which has no USB link: choose Target → Thing on the programmer, or Board → Wren 24, USB debugging."
+                : "The target is Wren 24 on USB: choose Board → Wren 24, USB debugging, so the program is built for it.");
             return;
         }
         if (!BuildIfNeeded()) return;

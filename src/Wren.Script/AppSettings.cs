@@ -9,7 +9,12 @@ public enum BoardChoice
     Thing,
     DevelopmentBoard,
     LedThing,
+
+    /// <summary>Wren 24 with Wren 24's kernel: USB debugging, D5 and D6 the serial lines (6 inputs).</summary>
     Wren24,
+
+    /// <summary>Wren 24 with the OLED Thing's kernel: all eight inputs, programmed over SWIM.</summary>
+    Wren24Inputs,
 }
 
 /// <summary>Where Start runs the program (Debug → Target).</summary>

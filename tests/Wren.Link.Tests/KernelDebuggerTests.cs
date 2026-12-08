@@ -283,4 +283,19 @@ public class Wren24InstallTests
         Assert.All(Enumerable.Range(0, 12), b => Assert.Equal(ProgramStore.KernelBlock, fat[ProgramStore.ChainOffset + b]));
         Assert.Equal(86, link.Target.ReadByte(ThingProgrammer.OptionUbc));
     }
+
+    [Fact]
+    public void InstallKernelPutsTheOledKernelBackForEightInputs()
+    {
+        var board = new Wren.Emu.OledThing(Wren.Emu.DeviceInfo.Stm8s103f3);
+        var link = new ThingLink(new PicoLink(new FakePico(board.Mcu)), "COM9");
+        link.Link.Sleep = _ => { };
+        link.Target.Connect();
+        string firmware = Path.Combine(AppContext.BaseDirectory, "firmware");
+        var kernels = new[] { Board.OledThing, Board.LedThing, Board.Wren24 }.Select(b => Kernel.Assemble(firmware, b).Image).ToList();
+        link.Programmer.InstallKernel(kernels, wren24: true);
+        Assert.Equal(Board.Wren24, link.Programmer.ReadInfo()!.Board);
+        link.Programmer.InstallKernel(kernels, wren24: false);
+        Assert.Equal(Board.OledThing, link.Programmer.ReadInfo()!.Board);
+    }
 }

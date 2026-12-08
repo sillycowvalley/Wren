@@ -281,7 +281,9 @@ public sealed class ThingProgrammer
         if (found.Board == Board.Unknown)
             throw new LinkException("Wren could not tell which Thing this is, so it installs nothing: " + found.How +
                 ". On an LED Thing, write Digicool's LED Thing firmware first (Write image…), then Install kernel.");
-        var board = wren24 && found.Board is Board.OledThing or Board.Wren24 ? Board.Wren24 : found.Board;
+        // Wren 24 looks like an OLED Thing to SWIM: it gets Wren 24's kernel only when asked for
+        // (USB debugging), and the OLED Thing's otherwise (all eight inputs).
+        var board = found.Board is Board.OledThing or Board.Wren24 ? (wren24 ? Board.Wren24 : Board.OledThing) : found.Board;
         var kernel = kernels.FirstOrDefault(k => KernelInfo.Of(k)?.Board == board)
             ?? throw new LinkException($"This Wren has no kernel for {Names.BoardName(board)}.");
         bool large = EepromSizeCheck.HasExtraEeprom(target);
