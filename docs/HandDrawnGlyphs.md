@@ -102,27 +102,37 @@ Glyphs run-length coded, plus 2 B a glyph (code, length) and 2 B a size (font, c
 - The glyph section goes at the start of the image, before the handlers. Its blocks then
   keep their place across edits, and the store's block matching does not rewrite them.
   The program format becomes version 2.
-- HUGE going frees about 10 B of `set_font` code. The scaled fonts never had tables, so
-  dropping them frees no flash.
+- The scaled fonts never had tables, so no font flash is freed; HUGE going saves 13 B of
+  code.
 
 ## What the kernel needs
 
-- `set_font` for NORMAL and LARGE: find that size in the program's glyph section.
-- `text_char`: find the character (a scan of at most about 20 codes, skipping by the
-  length bytes), then read nibbles through `read_program` and draw each run with `fill16`,
-  clearing the cell as today.
-- About 120-160 B of code (estimate, nothing assembled). The OLED kernel has 673 B free.
+Measured: a first draft of the drawing code was assembled with Wren.Asm into today's OLED
+kernel (scratch only, not run). Program offset 3-4 holds the glyph section's address, and the
+handlers move from offset 3 to 5, at no cost in code. `text_char` hands NORMAL and LARGE to
+the new routine. That routine finds the character and draws its runs with `fill16`,
+reading through `read_program`.
+
+| Kernel (OLED board) | Today | With run-length glyphs | Change |
+|---|---|---|---|
+| Code, $8080-$926F (4,592 B) | 3,927 B, 665 free | 4,186 B, 406 free | +259 B: drawing +272, HUGE gone -13 |
+| Font region, $9280-$967F (1,024 B) | 667 B (TINY 192, SMALL 475), 357 free | same | 0 |
+| Program store | 38 blocks | same | 0 |
+
+The kernel is the same for every program, so this change applies whichever program is
+loaded. The draft is unoptimised, and a tighter one may save some tens of bytes.
+Page-0 RAM: it uses 13 of the line-drawing bytes ($69-$75), which text never needs.
 
 ## A character not carried
 
-It falls back to SMALL scaled as today, so these keep working at no cost: the kernel's
-"Wren" splash, `DEC`'s `-` on a negative number, FontViewer's characters outside the
-hand-drawn set, and any font the compiler could not resolve. The alternative is a blank
-cell or a box, which saves the scaling code (about 25 B) but loses the splash.
+Decided: it is drawn from SMALL scaled, as today. So these keep working at no cost: the
+kernel's "Wren" splash, `DEC`'s `-` on a negative number, FontViewer's characters outside
+the hand-drawn set, and any font the compiler could not resolve.
 
 ## Open questions
 
 1. Run lengths as recommended, or column repeat on top (3 B less a LARGE glyph, more code)?
-2. Keep scaled SMALL as the fallback for characters not carried?
-3. The first hand-drawn set: the 32 NORMAL and 17 LARGE characters the census needs, or 0-9
-   and A-Z at both sizes?
+2. Which glyphs to draw. Each glyph is drawn by hand, pixel by pixel. Draw only the 49
+   characters today's programs use (32 NORMAL, 17 LARGE)? Or draw 0-9 and A-Z at both
+   sizes (72) so that new programs' capitals are hand-drawn too? Either way, a character
+   not drawn falls back to scaled SMALL.
