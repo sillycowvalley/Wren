@@ -54,7 +54,7 @@ are per glyph, averaged over the census characters.
 | Packed bits | 15.0 | 45.0 | No rounding to whole bytes |
 | Column repeat | 17.9 | 35.5 | A flag bit a column: same as the last |
 | Column repeat, packed | 13.6 | 35.5 | |
-| **Run lengths (recommended)** | **11.3** | **22.8** | Down each column, left to right, as one stream: lengths of off and on runs in turn, a nibble each (15 = add 15, go on) |
+| **Run lengths (decided)** | **11.3** | **22.8** | Down each column, left to right, as one stream: lengths of off and on runs in turn, a nibble each (15 = add 15, go on) |
 | Column repeat, then run lengths | 11.1 | 19.7 | Saves 3 B at LARGE for more decoder code |
 
 Run lengths suit this kernel well. Each run is one vertical stroke, so the decoder draws
@@ -101,7 +101,7 @@ Glyphs run-length coded, plus 2 B a glyph (code, length) and 2 B a size (font, c
   Touchstone, +671 B, 27 of 38 blocks, 708 B to spare.
 - The glyph section goes at the start of the image, before the handlers. Its blocks then
   keep their place across edits, and the store's block matching does not rewrite them.
-  The program format becomes version 2.
+  No new version byte: a new Wren replaces kernel and programs together.
 - The scaled fonts never had tables, so no font flash is freed; HUGE going saves 13 B of
   code.
 
@@ -137,6 +137,9 @@ Frequency's "Hz", `?` in Touchstone's LARGE screen, and the kernel's "Wren". The
 per-program figures above count `z` and `?` as carried, so Frequency and Touchstone come
 out about 13 B and 25 B smaller.
 
-## Open questions
+## Encoding
 
-1. Run lengths as recommended, or column repeat on top (3 B less a LARGE glyph, more code)?
+Decided: plain run lengths. Column repeat on top would save about 3 B a LARGE glyph
+(117 B over 0-9 and A-Z, about 50 B in a LARGE program) and almost nothing at NORMAL, for
+about 30-40 B more kernel code (estimate). The store has room: Touchstone, the worst case,
+leaves 708 B free.
