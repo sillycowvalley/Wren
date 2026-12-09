@@ -330,3 +330,4 @@ refuses an overlap; a test checks the store at $9280).
 - **Kernel space.** 6 bytes are free below the info block at $9270. A larger kernel
   feature needs more trimming or the store moved up another block (64 bytes of program
   space each).
+  `docs/FontSpace.md` studies giving the fonts a region of their own for better OLED text.
