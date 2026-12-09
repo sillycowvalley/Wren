@@ -42,6 +42,16 @@ public sealed class ClockController : Peripheral
     /// <summary>Master clock cycles per CPU cycle.</summary>
     public int CpuDivider => 1 << (Ckdivr & 7);
 
+    /// <summary>
+    /// Whether a peripheral's clock is on (CLK_PCKENR1/2, RM0016 9.9.6-9.9.7): I2C, SPI, UART1
+    /// and TIM4 are PCKENR1 bits 0, 1, 2 and 4; AWU and ADC are PCKENR2 bits 2 and 3. A
+    /// peripheral with its clock off neither counts nor takes register writes.
+    /// </summary>
+    public bool I2cClocked => (values[7] & 0x01) != 0;
+    public bool Uart1Clocked => (values[7] & 0x04) != 0;
+    public bool Tim4Clocked => (values[7] & 0x10) != 0;
+    public bool AdcClocked => (values[10] & 0x08) != 0;
+
     public override byte Read(int offset) => values[offset];
 
     public override void Write(int offset, byte value)
