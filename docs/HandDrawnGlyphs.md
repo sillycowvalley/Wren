@@ -48,6 +48,8 @@ Measured on stand-in glyphs, since none are hand-drawn yet. JetBrains Mono Bold 
 each box and cut to one bit: NORMAL 10 x 12, LARGE 15 x 24 (strokes 2 and 3 px). Bytes
 are per glyph, averaged over the census characters.
 
+The stand-ins beside today's scaled SMALL: [Infographics/StandIn_Glyphs.png](Infographics/StandIn_Glyphs.png).
+
 | Scheme | NORMAL | LARGE | How it works |
 |---|---|---|---|
 | Columns of whole bytes (today's format) | 20.0 | 45.0 | 2 or 3 bytes a column |
