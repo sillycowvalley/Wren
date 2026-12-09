@@ -129,10 +129,14 @@ Decided: it is drawn from SMALL scaled, as today. So these keep working at no co
 kernel's "Wren" splash, `DEC`'s `-` on a negative number, FontViewer's characters outside
 the hand-drawn set, and any font the compiler could not resolve.
 
+## The glyph set
+
+Decided: 0-9 and A-Z at both sizes, 72 glyphs, each drawn by hand. That covers every
+character the census found except three, which fall back to scaled SMALL: `z` in
+Frequency's "Hz", `?` in Touchstone's LARGE screen, and the kernel's "Wren". The
+per-program figures above count `z` and `?` as carried, so Frequency and Touchstone come
+out about 13 B and 25 B smaller.
+
 ## Open questions
 
 1. Run lengths as recommended, or column repeat on top (3 B less a LARGE glyph, more code)?
-2. Which glyphs to draw. Each glyph is drawn by hand, pixel by pixel. Draw only the 49
-   characters today's programs use (32 NORMAL, 17 LARGE)? Or draw 0-9 and A-Z at both
-   sizes (72) so that new programs' capitals are hand-drawn too? Either way, a character
-   not drawn falls back to scaled SMALL.
