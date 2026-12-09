@@ -14,7 +14,7 @@ public enum StopReason { TimeUp, Break, Breakpoint, Fault }
 
 /// <summary>
 /// An STM8S003F3 or STM8S103F3: CPU, memory and the peripherals Wren models
-/// (GPIO, EXTI, ITC, CLK, TIM4, I2C master, flash/EEPROM programming).
+/// (GPIO, EXTI, ITC, CLK, TIM4, I2C master, UART1, ADC, flash/EEPROM programming).
 /// Other peripheral registers hold their values but do nothing; touching one is recorded
 /// in UnmodelledPeripherals.
 /// </summary>
@@ -30,6 +30,8 @@ public sealed class Stm8Device : IBus
     public const int FlashStart = 0x8000;
 
     private const int CfgGcr = 0x7F60;
+    private const int WwdgCr = 0x50D1;
+    private bool softwareReset;
 
     private readonly byte[] ram;
     private readonly byte[] eeprom;
@@ -63,8 +65,9 @@ public sealed class Stm8Device : IBus
         I2c = new I2cPeripheral(Itc);
         FlashControl = new FlashController(Itc);
         Adc = new Adc(Itc, ChannelLevel);
+        Uart1 = new Uart1(Itc);
 
-        foreach (var p in new Peripheral[] { PortA, PortB, PortC, PortD, PortE, PortF, Exti, Clock, Tim4, I2c, FlashControl, Adc })
+        foreach (var p in new Peripheral[] { PortA, PortB, PortC, PortD, PortE, PortF, Exti, Clock, Tim4, I2c, FlashControl, Adc, Uart1 })
         {
             peripherals.Add(p);
             for (int i = 0; i < p.Size; i++) registerMap[p.BaseAddress - RegisterStart + i] = p;
@@ -89,6 +92,9 @@ public sealed class Stm8Device : IBus
     public I2cPeripheral I2c { get; }
     public FlashController FlashControl { get; }
     public Adc Adc { get; }
+
+    /// <summary>UART1 on PD5 (TX) and PD6 (RX), 8N1.</summary>
+    public Uart1 Uart1 { get; }
 
     /// <summary>The debug module a programmer drives over SWIM: breakpoints, STALL, freezing peripherals.</summary>
     public DebugModule Debug { get; } = new();
@@ -203,6 +209,7 @@ public sealed class Stm8Device : IBus
     /// <summary>A reset (NRST pulled low): RAM is kept, everything else restarts.</summary>
     public void Reset()
     {
+        softwareReset = false;
         foreach (var p in peripherals) p.Reset();
         Itc.Reset();
         Array.Clear(plainRegisters);
@@ -235,6 +242,12 @@ public sealed class Stm8Device : IBus
         {
             cpuCycles = Cpu.Step();
             Debug.EndOfInstruction();
+            if (softwareReset)
+            {
+                softwareReset = false;
+                Reset();
+                return;
+            }
         }
         else
         {
@@ -243,23 +256,27 @@ public sealed class Stm8Device : IBus
             Cpu.Step();
         }
         int master = cpuCycles * Clock.CpuDivider;
-        // Only TIM4 and the ADC count time; the others act when their registers are written.
+        // Only TIM4, the ADC and UART1 count time; the others act when their registers are written.
         if (!Debug.FreezesTim4) Tim4.Tick(master);
         Adc.Tick(master);
+        Uart1.Tick(master);
         HsiTicks += (long)master * (ClockController.HsiFrequency / Clock.MasterFrequency);
     }
 
     /// <summary>Runs until the given time has passed, a BREAK, a breakpoint or a fault.</summary>
     public StopReason Run(double seconds)
     {
-        long end = HsiTicks + (long)(seconds * ClockController.HsiFrequency);
+        // Counted as time passed, not up to a clock reading: a reset sets the clock back to 0.
+        long remaining = (long)(seconds * ClockController.HsiFrequency);
         bool first = true;
-        while (HsiTicks < end)
+        while (remaining > 0)
         {
             if (!first && Breakpoints.Count > 0 && Cpu.State == CpuState.Running && Breakpoints.Contains(Cpu.PC)
                 && (BreakpointFilter?.Invoke(Cpu.PC) ?? true)) return StopReason.Breakpoint;
             first = false;
+            long before = HsiTicks;
             Step();
+            remaining -= HsiTicks >= before ? HsiTicks - before : HsiTicks;
             if (Cpu.Fault != null) return StopReason.Fault;
             if (Cpu.BreakHit)
             {
@@ -313,6 +330,12 @@ public sealed class Stm8Device : IBus
         if (address >= OptionStart && address < OptionStart + OptionSize)
         {
             if (FlashControl.TryWrite(program: false)) options[address - OptionStart] = value;
+            return;
+        }
+        if (address == WwdgCr && (value & 0xC0) == 0x80)
+        {
+            // WDGA set with T6 clear: the window watchdog resets the chip at once (RM0016 17.5).
+            softwareReset = true;
             return;
         }
         if (address >= RegisterStart && address <= RegisterEnd)
@@ -436,7 +459,6 @@ public sealed class Stm8Device : IBus
             >= 0x50F0 and <= 0x50F2 => "AWU",
             0x50F3 => "BEEP",
             >= 0x5200 and <= 0x5207 => "SPI",
-            >= 0x5230 and <= 0x523A => "UART1",
             >= 0x5250 and <= 0x527F => "TIM1",
             >= 0x5300 and <= 0x532F => "TIM2",
             >= 0x53E0 and <= 0x540F => "ADC1 (buffered or watchdog modes)",

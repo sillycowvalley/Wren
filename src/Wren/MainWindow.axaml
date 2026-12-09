@@ -75,6 +75,8 @@
           <MenuItem Name="EmulatorTargetMenu" Header="_Emulator" ToggleType="Radio" GroupName="target" IsChecked="True" Click="OnTargetChanged" />
           <MenuItem Name="ThingTargetMenu" Header="_Thing on the programmer" ToggleType="Radio" GroupName="target" Click="OnTargetChanged"
                     ToolTip.Tip="Ctrl+F5 uploads the program to a real Thing (only if it changed) and runs it" />
+          <MenuItem Name="Wren24TargetMenu" Header="Wren 24 on _USB" ToggleType="Radio" GroupName="target" Click="OnTargetChanged"
+                    ToolTip.Tip="Runs and debugs the program on Wren 24 through its USB port: no programmer (its kernel goes on once over SWIM)" />
         </MenuItem>
         <Separator />
         <MenuItem Name="ResetMenu" Header="Reset the emulated Thing" Click="OnReset" />
@@ -89,6 +91,10 @@
         <MenuItem Name="ThingMenu" Header="_OLED Thing (STM8S003F3)" ToggleType="Radio" GroupName="board" IsChecked="True" Click="OnBoardChanged" />
         <MenuItem Name="LedThingMenu" Header="_LED Thing (STM8S003F3)" ToggleType="Radio" GroupName="board" Click="OnBoardChanged" />
         <MenuItem Name="DevBoardMenu" Header="_Development board (STM8S103F3)" ToggleType="Radio" GroupName="board" Click="OnBoardChanged" />
+        <MenuItem Name="Wren24InputsMenu" Header="_Wren 24, 8 inputs (STM8S103F3)" ToggleType="Radio" GroupName="board" Click="OnBoardChanged"
+                  ToolTip.Tip="The OLED Thing's kernel on Wren 24: D0-D7 all inputs; programmed and debugged over SWIM (Thing on the programmer)" />
+        <MenuItem Name="Wren24Menu" Header="Wren 24, _USB debugging, 6 inputs (STM8S103F3)" ToggleType="Radio" GroupName="board" Click="OnBoardChanged"
+                  ToolTip.Tip="Wren 24's kernel: programmed and debugged over USB; D5 and D6 are the serial lines and read 1" />
       </MenuItem>
       <MenuItem Header="_Tools">
         <MenuItem Header="_Firmware…" Click="OnOpenLink"
@@ -148,7 +154,22 @@
               </Border>
             </HeaderedContentControl>
 
-            <HeaderedContentControl Classes="group" Header="Inputs b7 – b0">
+            <HeaderedContentControl Name="Wren24LedGroup" Classes="group" Header="Wren 24's LEDs" IsVisible="False">
+              <StackPanel Spacing="4">
+                <StackPanel Orientation="Horizontal" Spacing="14">
+                  <StackPanel Spacing="2"><Ellipse Name="PwrLed" Width="16" Height="16" Fill="#1E4A1E" HorizontalAlignment="Center" /><TextBlock Text="PWR" HorizontalAlignment="Center" /></StackPanel>
+                  <StackPanel Spacing="2"><Ellipse Name="RxLed" Width="16" Height="16" Fill="#4A4214" HorizontalAlignment="Center" /><TextBlock Text="RX" HorizontalAlignment="Center" /></StackPanel>
+                  <StackPanel Spacing="2"><Ellipse Name="TxLed" Width="16" Height="16" Fill="#4A4214" HorizontalAlignment="Center" /><TextBlock Text="TX" HorizontalAlignment="Center" /></StackPanel>
+                  <StackPanel Spacing="2"><Ellipse Name="UserLed" Width="16" Height="16" Fill="#461414" HorizontalAlignment="Center" /><TextBlock Text="USER" HorizontalAlignment="Center" /></StackPanel>
+                  <CheckBox Name="J3Cut" Content="J3 cut" VerticalAlignment="Center" Click="OnJ3Clicked"
+                            ToolTip.Tip="Cutting J3's trace takes the user LED off D7 for good" />
+                </StackPanel>
+                <TextBlock Name="Wren24Note" Classes="note" TextWrapping="Wrap" HorizontalAlignment="Left"
+                           Text="USER lights while D7 is low: LEDS 1, or a low on D7. D5 and D6 are the USB serial lines (RX, TX): they read 1." />
+              </StackPanel>
+            </HeaderedContentControl>
+
+            <HeaderedContentControl Name="InputsGroup" Classes="group" Header="Inputs b7 – b0">
               <StackPanel Orientation="Horizontal" Spacing="3">
                 <ToggleButton Classes="bit" Name="B7" Content="b7" Click="OnBitClicked" />
                 <ToggleButton Classes="bit" Name="B6" Content="b6" Click="OnBitClicked" />

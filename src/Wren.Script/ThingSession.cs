@@ -20,15 +20,24 @@ public sealed class ThingSession
 
     /// <summary>
     /// An emulated Thing for the kernel's board: an OLED Thing (or, with the STM8S103F3, the
-    /// development board) for the OLED kernel, an LED Thing for the LED kernel.
+    /// development board) for the OLED kernel, an LED Thing for the LED kernel, Wren 24 (its
+    /// S103, its USB serial lines and user LED) for Wren 24's kernel. With wren24Board, the
+    /// OLED Thing's kernel runs on Wren 24's board: all eight inputs, D5 and D6 included.
     /// </summary>
-    public ThingSession(Kernel kernel, DeviceInfo chip)
+    public ThingSession(Kernel kernel, DeviceInfo chip, bool wren24Board = false)
     {
         Kernel = kernel;
         if (kernel.Board == Board.LedThing)
         {
             Leds = new LedThing(chip);
             Mcu = Leds.Mcu;
+        }
+        else if (kernel.Board == Board.Wren24 || wren24Board)
+        {
+            Wren24 = new Wren24(serialPort: kernel.Board == Board.Wren24);
+            Oled = Wren24;
+            Mcu = Wren24.Mcu;
+            chip = Mcu.Info;
         }
         else
         {
@@ -52,8 +61,11 @@ public sealed class ThingSession
     /// <summary>The chip.</summary>
     public Stm8Device Mcu { get; }
 
-    /// <summary>The OLED Thing, on an OLED Thing session; null on an LED Thing session.</summary>
-    public OledThing? Oled { get; }
+    /// <summary>The board wired as the OLED Thing (the OLED Thing, or Wren 24); null on an LED Thing session.</summary>
+    public IOledBoard? Oled { get; }
+
+    /// <summary>Wren 24, on a Wren 24 session: its user LED and serial lines.</summary>
+    public Wren24? Wren24 { get; }
 
     /// <summary>The LED Thing, on an LED Thing session; null on an OLED Thing session.</summary>
     public LedThing? Leds { get; }
@@ -109,7 +121,7 @@ public sealed class ThingSession
         statementStarts = program.Lines.Select(l => l.Address).ToHashSet();
         var store = new byte[ProgramStore.Blocks * ProgramStore.BlockSize];
         for (int i = 0; i < store.Length; i++) store[i] = Mcu.Read(ProgramStore.StoreAddress + i);
-        var upload = ProgramStore.Plan(ReadFat(), program.Image, store);
+        var upload = ProgramStore.Plan(ReadFat(), program.Image, store, Kernel.ReservedBlocks(Kernel.Board));
         Mcu.Load(upload.Bytes());
         PowerOn();
         UpdateBreakpoints();

@@ -123,8 +123,8 @@ public class PeripheralTests
     [Fact]
     public void UnmodelledPeripheralsAreReported()
     {
-        var thing = Run("start: mov $5231,#$55\n    break\n" + NoHandlers);
-        Assert.Contains("UART1", thing.Mcu.UnmodelledPeripherals);
+        var thing = Run("start: mov $5204,#$55\n    break\n" + NoHandlers);
+        Assert.Contains("SPI", thing.Mcu.UnmodelledPeripherals);
     }
 
     [Fact]

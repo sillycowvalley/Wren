@@ -10,7 +10,7 @@ namespace Wren.Emu;
 ///   OLED   SCL PB4, SDA PB5 (pull-ups on the module), I2C address $3C
 ///   SWIM   PD1, NRST (J2)
 /// </summary>
-public sealed class OledThing
+public sealed class OledThing : IOledBoard
 {
     public const int OledAddress = 0x3C;
 

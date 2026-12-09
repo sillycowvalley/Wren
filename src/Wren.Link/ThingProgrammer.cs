@@ -267,15 +267,25 @@ public sealed class ThingProgrammer
     /// one's info block. A board Wren cannot tell gets nothing: a blank LED Thing is told
     /// from a blank OLED Thing only by its missing display, so it is refused rather than guessed.
     /// </summary>
-    public int InstallKernel(IEnumerable<MemoryImage> kernels)
+    public int InstallKernel(IEnumerable<MemoryImage> kernels) => InstallKernel(kernels, wren24: false);
+
+    /// <summary>
+    /// As InstallKernel(kernels), but with wren24 an OLED board (Wren 24 looks like an OLED
+    /// Thing to SWIM) gets Wren 24's kernel, and its FAT keeps the store's first 12 blocks for
+    /// the kernel's serial code.
+    /// </summary>
+    public int InstallKernel(IEnumerable<MemoryImage> kernels, bool wren24)
     {
         var found = DetectBoard();
         Say($"The board: {found.How}.");
         if (found.Board == Board.Unknown)
             throw new LinkException("Wren could not tell which Thing this is, so it installs nothing: " + found.How +
                 ". On an LED Thing, write Digicool's LED Thing firmware first (Write image…), then Install kernel.");
-        var kernel = kernels.FirstOrDefault(k => KernelInfo.Of(k)?.Board == found.Board)
-            ?? throw new LinkException($"This Wren has no kernel for the {(found.Board == Board.LedThing ? "LED Thing" : "OLED Thing")}.");
+        // Wren 24 looks like an OLED Thing to SWIM: it gets Wren 24's kernel only when asked for
+        // (USB debugging), and the OLED Thing's otherwise (all eight inputs).
+        var board = found.Board is Board.OledThing or Board.Wren24 ? (wren24 ? Board.Wren24 : Board.OledThing) : found.Board;
+        var kernel = kernels.FirstOrDefault(k => KernelInfo.Of(k)?.Board == board)
+            ?? throw new LinkException($"This Wren has no kernel for {Names.BoardName(board)}.");
         bool large = EepromSizeCheck.HasExtraEeprom(target);
         Say(large ? "EEPROM: 640 bytes, so the program settings get 512 bytes at $4080." : $"EEPROM: 128 bytes, so the program settings get {ProgramStore.SettingsSize}.");
         int written = WriteImage(KernelInfo.ForEeprom(kernel, large ? 640 : 128), "kernel");
@@ -286,6 +296,16 @@ public sealed class ThingProgrammer
                 .Select(i => new KeyValuePair<int, byte>(ProgramStore.FatAddress + i, moved[i])).ToList();
             WriteChangedBlocks(bytes, TargetMemory.Eeprom, "FAT");
             Say("The program table is in the new layout: the program stays where it was, with its blocks' write counts.");
+            fat = moved;
+        }
+        if (board == Board.Wren24 && ProgramStore.ReserveKernelBlocks(fat, 12) is byte[] reserved)
+        {
+            var bytes = Enumerable.Range(0, ProgramStore.FatSize)
+                .Select(i => new KeyValuePair<int, byte>(ProgramStore.FatAddress + i, reserved[i])).ToList();
+            WriteChangedBlocks(bytes, TargetMemory.Eeprom, "FAT");
+            Say(reserved[1] == ProgramStore.FreeBlock && ProgramStore.IsFormatted(fat) && fat[1] != ProgramStore.FreeBlock
+                ? "The store's first 12 blocks now hold Wren 24's serial code: the program that used them is gone; upload it again."
+                : "The program table keeps the store's first 12 blocks for Wren 24's serial code.");
         }
         return written;
     }
@@ -392,7 +412,7 @@ public sealed class ThingProgrammer
             int length = Math.Min(1024, store.Length - offset);
             target.Read(ProgramStore.StoreAddress + offset, length).CopyTo(store, offset);
         }
-        var upload = ProgramStore.Plan(fat, program, store);
+        var upload = ProgramStore.Plan(fat, program, store, Kernel.ReservedBlocks(info.Board));
 
         foreach (var (block, data) in upload.BlockWrites)
         {

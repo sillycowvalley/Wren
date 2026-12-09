@@ -5,14 +5,15 @@ using Wren.Script;
 namespace Wren;
 
 /// <summary>
-/// The Thing target (Debug → Target → Thing on the programmer): the same keys as the emulator,
-/// carried out on a real Thing by a <see cref="ThingDebugger"/>. Its calls talk to the chip
-/// over SWIM and take milliseconds, so they run one after another on a background thread;
-/// what the debugger last read is kept in a <see cref="ThingView"/> for the window to show.
+/// The real-board targets (Debug → Target → Thing on the programmer, or Wren 24 on USB): the
+/// same keys as the emulator, carried out on the board by an <see cref="IThingDebugger"/>: a
+/// <see cref="ThingDebugger"/> over SWIM, or a <see cref="KernelDebugger"/> over Wren 24's USB
+/// serial port. Its calls take milliseconds, so they run one after another on a background
+/// thread; what the debugger last read is kept in a <see cref="ThingView"/> for the window to show.
 /// </summary>
 public partial class MainWindow
 {
-    private ThingDebugger? thing;
+    private IThingDebugger? thing;
     private Task thingWork = Task.CompletedTask;
     private int thingPending;
     private ThingView? thingView;
@@ -30,28 +31,42 @@ public partial class MainWindow
     /// is there, else the first one found that answers. A headless check of the window
     /// replaces it with one on the emulated Thing.
     /// </summary>
-    internal static Func<Kernel, string?, ThingDebugger> OpenThing = (k, last) =>
+    internal static Func<Kernel, string?, IThingDebugger> OpenThing = (k, last) =>
     {
         var d = ThingDebugger.Find(k, last, out var found);
         string name = found.ToString()!;
         Dispatcher.UIThread.Post(() => SavedSettings.Current.LastProgrammer = name);
         return d;
     };
-    private bool OnThingTarget => Target == RunTarget.Thing;
 
-    private static ThingView Snapshot(ThingDebugger d) => new(d.State, d.CurrentLine, d.CurrentRoutine, d.CallDepth, d.Fault,
+    /// <summary>How the window reaches Wren 24: the serial port that answered last, else the first whose kernel answers.</summary>
+    internal static Func<Kernel, string?, IThingDebugger> OpenWren24 = (k, last) =>
+    {
+        var d = KernelDebugger.Find(k, last, out var found);
+        string port = found.Port;
+        Dispatcher.UIThread.Post(() => SavedSettings.Current.LastWren24Port = port);
+        return d;
+    };
+
+    /// <summary>A real board is the target: a Thing on the programmer, or Wren 24 on USB.</summary>
+    private bool OnThingTarget => Target != RunTarget.Emulator;
+
+    /// <summary>The real board, as a sentence names it.</summary>
+    private string RealBoard => Target == RunTarget.Wren24Usb ? "Wren 24" : "the Thing";
+
+    private static ThingView Snapshot(IThingDebugger d) => new(d.State, d.CurrentLine, d.CurrentRoutine, d.CallDepth, d.Fault,
         d.EventValue, d.Globals().ToList(), d.Locals().ToList(), d.ArmedBreakpoints.ToList());
 
     private static bool Expected(Exception ex) =>
         ex is LinkException or IOException or InvalidOperationException or UnauthorizedAccessException or TimeoutException;
 
     /// <summary>Queues work for the Thing; done runs on the UI thread with what the work returned.</summary>
-    private void ThingQueue(Func<ThingDebugger?> work, Action<ThingDebugger?>? done = null)
+    private void ThingQueue(Func<IThingDebugger?> work, Action<IThingDebugger?>? done = null)
     {
         thingPending++;
         thingWork = thingWork.ContinueWith(_ =>
         {
-            ThingDebugger? result = null;
+            IThingDebugger? result = null;
             ThingView? view = null;
             string? error = null;
             try
@@ -79,7 +94,7 @@ public partial class MainWindow
         }, TaskScheduler.Default);
     }
 
-    private void ThingDo(Action<ThingDebugger> action, Action? done = null)
+    private void ThingDo(Action<IThingDebugger> action, Action? done = null)
     {
         var d = thing;
         if (d == null) return;
@@ -101,7 +116,7 @@ public partial class MainWindow
 
     private void ThingFailed(string error)
     {
-        messages.Add($"The Thing: {error}");
+        messages.Add($"{(Target == RunTarget.Wren24Usb ? "Wren 24" : "The Thing")}: {error}");
         var d = thing;
         thing = null;
         thingView = null;
@@ -115,7 +130,7 @@ public partial class MainWindow
     }
 
     /// <summary>Tells the Firmware window whether this window holds the Thing.</summary>
-    private void TellProgrammerWindow() => linkWindow?.HeldByMainWindow(thing != null, () =>
+    private void TellProgrammerWindow() => linkWindow?.HeldByMainWindow(thing is ThingDebugger, () =>
     {
         ThingStop();
         UpdateView();
@@ -142,18 +157,27 @@ public partial class MainWindow
     private void ThingStart(bool debug)
     {
         if (kernel == null || thing != null) return;
+        bool usb = Target == RunTarget.Wren24Usb;
+        if (usb && boardChoice != BoardChoice.Wren24)
+        {
+            messages.Add(boardChoice == BoardChoice.Wren24Inputs
+                ? "Wren 24 with 8 inputs runs the OLED Thing's kernel, which has no USB link: choose Target → Thing on the programmer, or Board → Wren 24, USB debugging."
+                : "The target is Wren 24 on USB: choose Board → Wren 24, USB debugging, so the program is built for it.");
+            return;
+        }
         if (!BuildIfNeeded()) return;
         var program = built!;
         var k = kernel;
-        string? last = SavedSettings.Current.LastProgrammer;
+        string? last = usb ? SavedSettings.Current.LastWren24Port : SavedSettings.Current.LastProgrammer;
+        var open = usb ? OpenWren24 : OpenThing;
         var lines = session?.Breakpoints.ToList() ?? new List<int>();
-        linkWindow?.ReleaseThing();
-        messages.Add(debug ? "Starting the program on the Thing, with the debugger…" : "Starting the program on the Thing…");
+        if (!usb) linkWindow?.ReleaseThing();
+        messages.Add(debug ? $"Starting the program on {RealBoard}, with the debugger…" : $"Starting the program on {RealBoard}…");
         SetMode(debug ? Mode.Debugging : Mode.Design);
         thingView = null;
         ThingQueue(() =>
         {
-            var d = OpenThing(k, last);
+            var d = open(k, last);
             try
             {
                 d.Progress += Say;
@@ -172,8 +196,8 @@ public partial class MainWindow
         {
             thing = d;
             TellProgrammerWindow();
-            if (SavedSettings.Current.LastProgrammer is string through) messages.Add($"Through {through}.");
-            if (!debug) messages.Add("The Thing is running the program.");
+            if ((usb ? SavedSettings.Current.LastWren24Port : SavedSettings.Current.LastProgrammer) is string through) messages.Add($"Through {through}.");
+            if (!debug) messages.Add($"{(usb ? "Wren 24" : "The Thing")} is running the program.");
             else WarnIfTooManyBreakpoints();
         });
     }
@@ -202,7 +226,7 @@ public partial class MainWindow
             return null;
         }, _ =>
         {
-            messages.Add("Debugging stopped: the Thing runs the program on its own.");
+            messages.Add($"Debugging stopped: {RealBoard} runs the program on its own.");
             thingView = null;
             TellProgrammerWindow();
             SetMode(Mode.Design);
@@ -219,7 +243,9 @@ public partial class MainWindow
             thingPortChecked = DateTime.Now;
             if (thing.Vanished)
             {
-                ThingFailed($"the programmer on {thing.PortName} was unplugged. Plug it in again and press F5.");
+                ThingFailed(Target == RunTarget.Wren24Usb
+                    ? $"Wren 24 on {thing.PortName} was unplugged. Plug it in again and press F5."
+                    : $"the programmer on {thing.PortName} was unplugged. Plug it in again and press F5.");
                 UpdateView();
                 return;
             }
@@ -249,9 +275,12 @@ public partial class MainWindow
         var program = built;
         if (session == null || program == null || thingView == null) return;
         int withStatements = session.Breakpoints.Count(l => program.Lines.Any(p => p.Line == l));
-        if (withStatements > 2)
-            messages.Add($"The Thing has two hardware breakpoints: it stops at line{(thingView.Armed.Count == 1 ? "" : "s")} " +
-                $"{string.Join(" and ", thingView.Armed)}. The emulator stops at them all.");
+        int held = thing is KernelDebugger ? KernelDebugger.MaxBreakpoints - 1 : 2;
+        if (withStatements > held)
+            messages.Add(thing is KernelDebugger
+                ? $"Wren 24's kernel holds {held} breakpoints: it stops at lines {string.Join(", ", thingView.Armed)}. The emulator stops at them all."
+                : $"The Thing has two hardware breakpoints: it stops at line{(thingView.Armed.Count == 1 ? "" : "s")} " +
+                  $"{string.Join(" and ", thingView.Armed)}. The emulator stops at them all.");
     }
 
     // ---- What the window shows on the Thing target ----
@@ -259,19 +288,19 @@ public partial class MainWindow
     private string ThingNow(int current)
     {
         var v = thingView;
-        if (thingBusy && v == null) return "Talking to the Thing…";
+        if (thingBusy && v == null) return $"Talking to {RealBoard}…";
         if (v == null) return "";
         if (v.Fault != 0)
         {
             string what = v.Fault < FaultNames.Length ? FaultNames[v.Fault] : $"fault {v.Fault}";
             return $"The program stopped: {what} (ERR {v.Fault}).";
         }
-        if (mode == Mode.Debugging) return "Running on the Thing.";
-        if (current == 0) return "Waiting for an event on the Thing.";
+        if (mode == Mode.Debugging) return $"Running on {RealBoard}.";
+        if (current == 0) return $"Waiting for an event on {RealBoard}.";
         string where = v.Routine == null ? "" : $"In {v.Routine.Name}";
         if (v.Routine != null && v.Routine.Name.StartsWith("ON ") && v.Depth == 0) where += $", VALUE = {v.EventValue} (${v.EventValue:X2})";
         if (v.Depth > 0) where += $", {v.Depth} call{(v.Depth == 1 ? "" : "s")} deep";
-        return $"{where} (on the Thing).\nNext: line {current}.";
+        return $"{where} (on {RealBoard}).\nNext: line {current}.";
     }
 
     private string ThingVariables()

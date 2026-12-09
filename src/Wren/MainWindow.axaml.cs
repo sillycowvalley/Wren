@@ -26,14 +26,28 @@ public partial class MainWindow : Window
     private readonly Stopwatch clock = new();
     private readonly List<string> messages = new();
     private ToggleButton[] bits = Array.Empty<ToggleButton>();
-    private Kernel? oledKernel, ledKernel;
+    private Kernel? oledKernel, ledKernel, wren24Kernel;
     private BoardChoice boardChoice = BoardChoice.Thing;
 
     /// <summary>The kernel for the board chosen in the Board menu.</summary>
-    private Kernel? kernel => boardChoice == BoardChoice.LedThing ? ledKernel : oledKernel;
+    private Kernel? kernel => boardChoice switch
+    {
+        BoardChoice.LedThing => ledKernel,
+        BoardChoice.Wren24 => wren24Kernel,
+        _ => oledKernel,                                // the OLED Thing, the development board, Wren 24 with 8 inputs
+    };
 
     /// <summary>The board programs are built for.</summary>
-    private Board BuildBoard => boardChoice == BoardChoice.LedThing ? Board.LedThing : Board.OledThing;
+    private Board BuildBoard => boardChoice switch
+    {
+        BoardChoice.LedThing => Board.LedThing,
+        BoardChoice.Wren24 => Board.Wren24,
+        _ => Board.OledThing,
+    };
+
+    /// <summary>The emulated chip for a board: the S103 for the development board and Wren 24.</summary>
+    private static DeviceInfo ChipFor(BoardChoice board) =>
+        board is BoardChoice.DevelopmentBoard or BoardChoice.Wren24 or BoardChoice.Wren24Inputs ? DeviceInfo.Stm8s103f3 : DeviceInfo.Stm8s003f3;
 
     /// <summary>LED brightness from the emulator's last run, b0 first.</summary>
     private double[] ledLevels = new double[8];
@@ -159,12 +173,15 @@ public partial class MainWindow : Window
         RightGrid.SizeChanged += (_, _) => FitSidePanel();
         Splitter.DragCompleted += (_, _) => sideWidth = SidePanel.ActualWidth;
         ThingTargetMenu.IsChecked = settings.Target == RunTarget.Thing;
+        Wren24TargetMenu.IsChecked = settings.Target == RunTarget.Wren24Usb;
         EmulatorTargetMenu.IsChecked = settings.Target == RunTarget.Emulator;
         boardChoice = settings.Board;
-        chip = boardChoice == BoardChoice.DevelopmentBoard ? DeviceInfo.Stm8s103f3 : DeviceInfo.Stm8s003f3;
+        chip = ChipFor(boardChoice);
         ThingMenu.IsChecked = boardChoice == BoardChoice.Thing;
         DevBoardMenu.IsChecked = boardChoice == BoardChoice.DevelopmentBoard;
         LedThingMenu.IsChecked = boardChoice == BoardChoice.LedThing;
+        Wren24Menu.IsChecked = boardChoice == BoardChoice.Wren24;
+        Wren24InputsMenu.IsChecked = boardChoice == BoardChoice.Wren24Inputs;
         DarkModeMenu.IsChecked = settings.DarkMode;
         LargeBoardMenu.IsChecked = settings.LargeBoard;
         ApplyBoardSize();
@@ -190,6 +207,7 @@ public partial class MainWindow : Window
                 ?? throw new InvalidOperationException("The firmware folder was not found next to Wren.");
             oledKernel = Kernel.Assemble(firmware, Board.OledThing);
             ledKernel = Kernel.Assemble(firmware, Board.LedThing);
+            wren24Kernel = Kernel.Assemble(firmware, Board.Wren24);
             NewSession();
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException)
@@ -224,17 +242,34 @@ public partial class MainWindow : Window
     {
         if (kernel == null) return;
         byte inputs = session?.Inputs ?? 0;
-        session = new ThingSession(kernel, chip);
+        session = new ThingSession(kernel, chip, wren24Board: boardChoice == BoardChoice.Wren24Inputs);
         session.SetInputs(inputs);
         ApplyPins();
         if (session.Oled != null) Oled.Oled = session.Oled.Oled;
         ledLevels = new double[8];
         bool led = session.Leds != null;
+        bool w24 = session.Wren24 != null;
         OledGroup.IsVisible = SpareGroup.IsVisible = AnalogGroup.IsVisible = !led;
         LedGroup.IsVisible = led;
+        Wren24LedGroup.IsVisible = w24;
         HexPin.Content = led ? "M2 (PA1)" : "HEX (PA1)";
         BarPin.Content = led ? "M1 (PA2)" : "BAR (PA2)";
         InvPin.Content = led ? "M0 (PA3)" : "INV (PA3)";
+        // Wren 24 names its inputs D0-D7; D5 and D6 are its USB serial lines, not inputs.
+        InputsGroup.Header = w24 ? "Inputs D7 – D0" : "Inputs b7 – b0";
+        bool serial = session.Wren24?.SerialPort == true;
+        for (int i = 0; i < 8; i++)
+        {
+            bits[i].Content = serial && i is 5 or 6 ? (i == 6 ? "TX" : "RX") : w24 ? $"D{i}" : $"b{i}";
+            bits[i].IsEnabled = !(serial && i is 5 or 6);
+            ToolTip.SetTip(bits[i], serial && i is 5 or 6 ? $"D{i} is Wren 24's USB serial {(i == 6 ? "TX" : "RX")} line under its own kernel: it reads 1. Board → Wren 24, 8 inputs makes it an input." : null);
+        }
+        Wren24Note.Text = serial
+            ? "USER lights while D7 is low: LEDS 1, or a low on D7. D5 and D6 are the USB serial lines (RX, TX): they read 1."
+            : "All eight inputs, under the OLED Thing's kernel. USER lights while D7 is low.";
+        ModeNote.Text = w24 ? "Checked = wired to GND on the breadboard (Wren 24 has no jumpers; the kernel's pull-ups hold them high)."
+            : "Checked = pulled to GND.";
+        if (session.Wren24 is { } board24) board24.LedLinked = J3Cut.IsChecked != true;
     }
 
     // ---- The program ----
@@ -665,7 +700,7 @@ public partial class MainWindow : Window
             linkWindow.Activate();
             return;
         }
-        linkWindow = new LinkWindow(oledKernel, ledKernel);
+        linkWindow = new LinkWindow(oledKernel, ledKernel, wren24Kernel, () => boardChoice == BoardChoice.Wren24);
         linkWindow.Closed += (_, _) => linkWindow = null;
         linkWindow.Show(this);
         TellProgrammerWindow();
@@ -829,14 +864,18 @@ public partial class MainWindow : Window
 
     private void OnTargetChanged(object? sender, RoutedEventArgs e)
     {
-        var chosen = ThingTargetMenu.IsChecked ? RunTarget.Thing : RunTarget.Emulator;
+        var chosen = ThingTargetMenu.IsChecked ? RunTarget.Thing : Wren24TargetMenu.IsChecked ? RunTarget.Wren24Usb : RunTarget.Emulator;
         if (chosen == Target) return;
         if (thing != null) ThingStop();
         SavedSettings.Current.Target = chosen;
         SetMode(Mode.Design);
-        messages.Add(chosen == RunTarget.Thing
-            ? "Target: the Thing on the programmer. F5 runs the program there with the debugger, Ctrl+F5 without; it is uploaded only when it changed."
-            : "Target: the emulator.");
+        messages.Add(chosen switch
+        {
+            RunTarget.Thing => "Target: the Thing on the programmer. F5 runs the program there with the debugger, Ctrl+F5 without; it is uploaded only when it changed.",
+            RunTarget.Wren24Usb => "Target: Wren 24 on USB. F5 runs the program there with the debugger, Ctrl+F5 without; it is uploaded only when it changed." +
+                (boardChoice == BoardChoice.Wren24 ? "" : " Choose Board → Wren 24, USB debugging, too: it is the kernel with the USB link."),
+            _ => "Target: the emulator.",
+        });
         UpdateView();
     }
 
@@ -932,7 +971,8 @@ public partial class MainWindow : Window
             UpdateView();
             return;
         }
-        if (loaded.Board != session.Board)
+        // Wren 24 is wired as the OLED Thing, so an OLED Thing's testbench plays on it too.
+        if (loaded.Board != session.Board && !(loaded.Board == Board.OledThing && session.Board == Board.Wren24))
         {
             messages.Add($"Testbench {Path.GetFileName(chosen)} is for the {(loaded.Board == Board.LedThing ? "LED" : "OLED")} Thing: choose it in the Board menu first.");
             UpdateView();
@@ -968,18 +1008,19 @@ public partial class MainWindow : Window
 
     private void OnBoardChanged(object? sender, RoutedEventArgs e)
     {
-        var chosen = LedThingMenu.IsChecked ? BoardChoice.LedThing : DevBoardMenu.IsChecked ? BoardChoice.DevelopmentBoard : BoardChoice.Thing;
+        var chosen = LedThingMenu.IsChecked ? BoardChoice.LedThing : DevBoardMenu.IsChecked ? BoardChoice.DevelopmentBoard
+            : Wren24Menu.IsChecked ? BoardChoice.Wren24 : Wren24InputsMenu.IsChecked ? BoardChoice.Wren24Inputs : BoardChoice.Thing;
         if (chosen == boardChoice) return;
         if (thing != null) ThingStop();
         boardChoice = chosen;
         CloseTestbench();                              // a testbench is for one board
-        chip = chosen == BoardChoice.DevelopmentBoard ? DeviceInfo.Stm8s103f3 : DeviceInfo.Stm8s003f3;
+        chip = ChipFor(chosen);
         SavedSettings.Current.Board = chosen;
         NewSession();
         SetMode(Mode.Design);
         built = null;                                  // build again, for this board
         ApplyHighlighting();
-        messages.Add($"Board: {chosen switch { BoardChoice.DevelopmentBoard => "the development board", BoardChoice.LedThing => "the LED Thing", _ => "the OLED Thing" }}. Press F5 to run the program on it.");
+        messages.Add($"Board: {chosen switch { BoardChoice.DevelopmentBoard => "the development board", BoardChoice.LedThing => "the LED Thing", BoardChoice.Wren24 => "Wren 24 with USB debugging (D5 and D6 are the serial lines)", BoardChoice.Wren24Inputs => "Wren 24 with all 8 inputs (the OLED Thing's kernel; Target → Thing on the programmer for the real board)", _ => "the OLED Thing" }}. Press F5 to run the program on it.");
         UpdateView();
     }
 
@@ -1060,6 +1101,7 @@ public partial class MainWindow : Window
             for (int i = 0; i < 8; i++) bits[i].IsChecked = (board.Inputs & (1 << i)) != 0;
             if (!HexBox.IsFocused) HexBox.Text = board.Inputs.ToString("X2");
             if (board.Leds != null) ShowLeds();
+            if (board.Wren24 != null) ShowWren24Leds(board.Wren24);
         }
 
         int current = mode is not (Mode.Paused or Mode.Stepping) ? 0
@@ -1081,7 +1123,12 @@ public partial class MainWindow : Window
             Mode.Stepping => "Stepping: waiting for the next statement",
             _ => "Paused",
         };
-        string target = Target == RunTarget.Thing ? (thingBusy ? "Target: Thing (busy)" : "Target: Thing") : "Target: emulator";
+        string target = Target switch
+        {
+            RunTarget.Thing => thingBusy ? "Target: Thing (busy)" : "Target: Thing",
+            RunTarget.Wren24Usb => thingBusy ? "Target: Wren 24 on USB (busy)" : "Target: Wren 24 on USB",
+            _ => "Target: emulator",
+        };
         StatusText.Text = board == null ? "" :
             $"{state}   {target}" + (OutOfDate && (Editor.Text ?? "").Length > 0 ? "   Edited since the last build" : "") +
             (mode == Mode.Design || OnThingTarget ? "" : $"   {board.Mcu.Seconds:F2} s since reset" + (board.Oled is { } o ? $"   OLED {(o.Oled.Lit ? "on" : "off")}" : ""));
@@ -1104,6 +1151,25 @@ public partial class MainWindow : Window
     }
 
     /// <summary>The emulated LED Thing's LEDs: a scan lights each LED an eighth of the time, which is full brightness.</summary>
+    private void OnJ3Clicked(object? sender, RoutedEventArgs e)
+    {
+        if (session?.Wren24 is { } board) board.LedLinked = J3Cut.IsChecked != true;
+        UpdateView();
+    }
+
+    private DateTime txSeen;
+
+    /// <summary>Wren 24's LEDs: PWR while powered, TX for a moment after the chip sends, USER while D7 is low.</summary>
+    private void ShowWren24Leds(Wren24 board)
+    {
+        if (board.TakeTransmitted() > 0) txSeen = DateTime.Now;
+        bool tx = DateTime.Now - txSeen < TimeSpan.FromMilliseconds(100);
+        PwrLed.Fill = new SolidColorBrush(Color.FromRgb(80, 230, 80));    // the emulated board always has power
+        TxLed.Fill = new SolidColorBrush(tx ? Color.FromRgb(255, 220, 60) : Color.FromRgb(74, 66, 20));
+        RxLed.Fill = new SolidColorBrush(Color.FromRgb(74, 66, 20));     // nothing sends to the emulated board
+        UserLed.Fill = new SolidColorBrush(board.UserLed ? Color.FromRgb(255, 60, 50) : Color.FromRgb(70, 20, 20));
+    }
+
     private void ShowLeds()
     {
         var shapes = new[] { Led0, Led1, Led2, Led3, Led4, Led5, Led6, Led7 };
@@ -1144,7 +1210,7 @@ public partial class MainWindow : Window
         if (session == null) return "";
         if (mode == Mode.Design)
             return errorLine > 0 ? "The program has errors: see Messages." :
-                OnThingTarget ? (thingBusy ? "Talking to the Thing…" : "Not running on the Thing. F5 runs it there with the debugger (set breakpoints with F9), Ctrl+F5 runs it without.") :
+                OnThingTarget ? (thingBusy ? $"Talking to {RealBoard}…" : $"Not running on {RealBoard}. F5 runs it there with the debugger (set breakpoints with F9), Ctrl+F5 runs it without.") :
                 "Not running. F5 starts debugging (set breakpoints with F9), Ctrl+F5 runs without debugging.";
         if (OnThingTarget) return ThingNow(current);
         if (session.Program == null) return "No program.";
