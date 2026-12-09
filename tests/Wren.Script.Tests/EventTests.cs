@@ -191,7 +191,7 @@ public class EventTests
         run.Thing.PowerOn();
         run.For(0.05);
         Assert.Equal(1, run.Global("r"));
-        Assert.Equal(2, run.Mcu.Read(ProgramStore.FatAddress + ProgramStore.SettingsOffset + 3));
+        Assert.Equal(2, run.Mcu.Read(ProgramStore.FatAddress + StoreLayout.Version3.SettingsOffset + 3));
     }
 
     [Fact]

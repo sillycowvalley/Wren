@@ -56,7 +56,7 @@ public class LinkTests
         int written = link.Programmer.InstallKernel(Kernel.Image);
         Assert.True(written > 60);
         link.Target.Connect(); // the chip loads its option bytes at reset: the lock counts from here
-        int kernelBlocks = (ProgramStore.StoreAddress - 0x8000) / 64;
+        int kernelBlocks = (StoreLayout.Version3.StoreAddress - 0x8000) / 64;   // 90: the kernel, its info block and the fonts
         Assert.Equal(kernelBlocks, thing.Mcu.ProtectedBlocks);
 
         var status = link.Programmer.ReadStatus(Kernel.Image);

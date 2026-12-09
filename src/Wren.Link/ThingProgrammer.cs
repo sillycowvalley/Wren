@@ -6,8 +6,12 @@ namespace Wren.Link;
 /// <summary>Which board a Thing is, and how Wren knows.</summary>
 public sealed record BoardFinding(Board Board, string How);
 
-/// <summary>The program store's wear, read from a Thing's program table.</summary>
-public sealed record StoreWear(IReadOnlyList<int> WriteCounts, IReadOnlyList<int> ProgramBlocks, int Uploads, int ProgramLength);
+/// <summary>
+/// The program store's wear, read from a Thing's program table: a count for each store block
+/// (the first at StoreAddress), and the kernel installs counted when the layout keeps them (else -1).
+/// </summary>
+public sealed record StoreWear(IReadOnlyList<int> WriteCounts, IReadOnlyList<int> ProgramBlocks, int Uploads, int ProgramLength,
+    int StoreAddress = 0x9680, int Installs = -1);
 
 /// <summary>What the flash holds: nothing, Wren's kernel as this build makes it, or other firmware.</summary>
 /// <summary>
@@ -58,18 +62,41 @@ public sealed class ThingProgrammer
 
     /// <summary>
     /// The program store's wear, as the Thing's own program table records it: the writes to
-    /// each of the 54 store blocks, the blocks the current program occupies, and the number of
-    /// uploads. Only meaningful under Wren's kernel. Reads only.
+    /// each store block, the blocks the current program occupies, the number of uploads, and
+    /// the kernel installs where the layout counts them. Only meaningful under Wren's kernel.
+    /// Reads only.
     /// </summary>
     public StoreWear ReadWear()
     {
         byte[] fat = ReadFat();
-        bool formatted = ProgramStore.IsFormatted(fat);
+        var layout = StoreOf(ReadInfo(), fat);
+        bool formatted = layout.IsFormatted(fat);
         return new StoreWear(
-            formatted ? ProgramStore.WriteCounts(fat) : new int[ProgramStore.Blocks],
-            ProgramStore.ProgramBlocks(fat),
+            layout.WriteCounts(fat),
+            layout.ProgramBlocks(fat),
             formatted ? (fat[6] << 8) | fat[7] : 0,
-            formatted && fat[1] != ProgramStore.FreeBlock ? (fat[2] << 8) | fat[3] : 0);
+            formatted && fat[1] != ProgramStore.FreeBlock ? (fat[2] << 8) | fat[3] : 0,
+            layout.StoreAddress,
+            formatted && layout.InstallsOffset >= 0 ? fat[layout.InstallsOffset] : -1);
+    }
+
+    /// <summary>
+    /// The store layout of the kernel the Thing holds (its info block), else the one its FAT
+    /// names, else the OLED board's.
+    /// </summary>
+    private static StoreLayout StoreOf(KernelInfo? info, byte[] fat) =>
+        info?.Layout ?? StoreLayout.ForVersion(fat[0]) ?? StoreLayout.Version3;
+
+    /// <summary>The whole store of a layout, as the Thing holds it.</summary>
+    private byte[] ReadStore(StoreLayout layout)
+    {
+        var store = new byte[layout.Blocks * ProgramStore.BlockSize];
+        for (int offset = 0; offset < store.Length; offset += 1024)
+        {
+            int length = Math.Min(1024, store.Length - offset);
+            target.Read(layout.StoreAddress + offset, length).CopyTo(store, offset);
+        }
+        return store;
     }
 
     /// <summary>
@@ -92,15 +119,21 @@ public sealed class ThingProgrammer
             var installed = info != null ? KernelInfo.ForEeprom(kernel, info.EepromSize) : kernel;
             var (blocks, differ) = CompareBlocks(installed);
             differing = differ;
-            // Another build of Wren's kernel shares nearly all its blocks; an older layout
-            // (before the info block) still starts with Wren's vectors; other firmware shares neither.
+            // Another build of Wren's kernel starts with Wren's vectors and has an info block
+            // naming this kernel's board (a new layout can differ in many blocks), or shares
+            // nearly all its blocks; an older layout (before the info block) still starts with
+            // Wren's vectors; other firmware has none of these. (An info block alone proves
+            // nothing: other firmware written over a kernel can leave it behind.)
+            bool wrenVectors = vectors.AsSpan().SequenceEqual(WrenVectors);
+            bool sameBoard = info != null && info.Board == KernelInfo.Of(kernel)?.Board;
             flash = differ == 0 ? FlashContents.WrenKernel
-                : differ * 4 <= blocks ? FlashContents.WrenKernelOtherBuild
-                : info == null && vectors.AsSpan().SequenceEqual(WrenVectors) ? FlashContents.WrenKernelOlder
+                : (wrenVectors && sameBoard) || differ * 4 <= blocks ? FlashContents.WrenKernelOtherBuild
+                : info == null && wrenVectors ? FlashContents.WrenKernelOlder
                 : FlashContents.OtherFirmware;
         }
         byte[] fat = ReadFat();
-        bool formatted = flash is not (FlashContents.Empty or FlashContents.OtherFirmware) && ProgramStore.IsFormatted(fat);
+        var layout = StoreOf(info, fat);
+        bool formatted = flash is not (FlashContents.Empty or FlashContents.OtherFirmware) && layout.IsFormatted(fat);
         return new ThingStatus(
             rop == RopOn,
             ubc,
@@ -108,14 +141,14 @@ public sealed class ThingProgrammer
             differing,
             formatted && fat[1] != ProgramStore.FreeBlock ? (fat[2] << 8) | fat[3] : 0,
             formatted ? (fat[6] << 8) | fat[7] : 0,
-            formatted ? ProgramStore.WriteCounts(fat) : new int[ProgramStore.Blocks],
+            formatted ? layout.WriteCounts(fat) : new int[layout.Blocks],
             info);
     }
 
     /// <summary>The first 8 bytes of every Wren kernel: reset to start ($8081), TRAP to an IRET ($8080).</summary>
     private static readonly byte[] WrenVectors = { 0x82, 0x00, 0x80, 0x81, 0x82, 0x00, 0x80, 0x80 };
 
-    /// <summary>The program table, an older version 1 table read as this layout (its program in place).</summary>
+    /// <summary>The program table, an older version 1 table read as version 2 (its program in place).</summary>
     private byte[] ReadFat()
     {
         byte[] fat = target.Read(ProgramStore.FatAddress, ProgramStore.FatSize);
@@ -276,19 +309,71 @@ public sealed class ThingProgrammer
                 ". On an LED Thing, write Digicool's LED Thing firmware first (Write image…), then Install kernel.");
         var kernel = kernels.FirstOrDefault(k => KernelInfo.Of(k)?.Board == found.Board)
             ?? throw new LinkException($"This Wren has no kernel for the {(found.Board == Board.LedThing ? "LED Thing" : "OLED Thing")}.");
+        var layout = KernelInfo.Of(kernel)?.Layout ?? throw new LinkException("This Wren's kernel has no info block it knows.");
         bool large = EepromSizeCheck.HasExtraEeprom(target);
-        Say(large ? "EEPROM: 640 bytes, so the program settings get 512 bytes at $4080." : $"EEPROM: 128 bytes, so the program settings get {ProgramStore.SettingsSize}.");
-        int written = WriteImage(KernelInfo.ForEeprom(kernel, large ? 640 : 128), "kernel");
-        byte[] fat = target.Read(ProgramStore.FatAddress, ProgramStore.FatSize);
-        if (ProgramStore.MigrateVersion1(fat) is byte[] moved)
+        Say(large ? "EEPROM: 640 bytes, so the program settings get 512 bytes at $4080." : $"EEPROM: 128 bytes, so the program settings get {layout.SettingsSize}.");
+
+        // Everything is read before anything is written: the program table (a version 1 one
+        // read as version 2, its program in place), and under an older layout the store and
+        // the program in it, which the new layout may move.
+        byte[] fat = ReadFat();
+        byte[]? newFat = layout.IsFormatted(fat) ? fat : null;
+        byte[]? program = null;
+        bool migrated = layout == StoreLayout.Version3 && StoreLayout.Version2.IsFormatted(fat);
+        if (migrated)
         {
-            var bytes = Enumerable.Range(0, ProgramStore.FatSize)
-                .Select(i => new KeyValuePair<int, byte>(ProgramStore.FatAddress + i, moved[i])).ToList();
-            WriteChangedBlocks(bytes, TargetMemory.Eeprom, "FAT");
-            Say("The program table is in the new layout: the program stays where it was, with its blocks' write counts.");
+            var old = StoreLayout.Version2;
+            program = old.ReadProgram(fat, ReadStore(old));
+            var counts = old.WriteCounts(fat).Take(ProgramStore.FontBlocks).ToArray();
+            int worst = counts.Max();
+            Say($"Store blocks 0-{ProgramStore.FontBlocks - 1} ($9280-$967F) become the font tables; the most writes to one of them so far: {worst}.");
+            if (worst > MaxFontBlockWrites)
+                throw new LinkException($"A store block that would hold the font tables has been written {worst} times, of about 100 its flash is rated for, " +
+                    "too close to wearing out to take the kernel. Nothing was written.");
+            newFat = ProgramStore.MigrateVersion2(fat);
         }
+        if (newFat == null && layout.InstallsOffset >= 0)
+        {
+            newFat = new byte[ProgramStore.FatSize];                 // an empty store, so the install can be counted
+            newFat[0] = layout.FatVersion;
+            newFat[1] = ProgramStore.FreeBlock;
+            for (int b = 0; b < layout.Blocks; b++) newFat[ProgramStore.ChainOffset + b] = ProgramStore.FreeBlock;
+        }
+
+        int written = WriteImage(KernelInfo.ForEeprom(kernel, large ? 640 : 128), "kernel");
+
+        if (newFat == null) return written;
+        if (layout.InstallsOffset >= 0) newFat[layout.InstallsOffset] = (byte)Math.Min(newFat[layout.InstallsOffset] + 1, 255);
+        if (program != null)
+        {
+            // The program again on the new layout: its blocks above the font tables are used
+            // where they are; any that were among the 16 are written to the least-written blocks.
+            var upload = layout.Plan(newFat, program, ReadStore(layout));
+            foreach (var (block, data) in upload.BlockWrites)
+            {
+                Say($"Program block {block} at ${layout.BlockAddress(block):X4}");
+                target.WriteBlocks(layout.BlockAddress(block), data, TargetMemory.Flash);
+            }
+            newFat = upload.Fat;
+            newFat[6] = fat[6];                                     // moving it is not an upload
+            newFat[7] = fat[7];
+            Say($"The program is in the new store: {upload.Reused} of its blocks stayed where they were, {upload.BlockWrites.Count} moved.");
+        }
+        var fatBytes = Enumerable.Range(0, ProgramStore.FatSize)
+            .Select(i => new KeyValuePair<int, byte>(ProgramStore.FatAddress + i, newFat[i])).ToList();
+        WriteChangedBlocks(fatBytes, TargetMemory.Eeprom, "FAT");
+        Verify(fatBytes, "FAT");
+        if (migrated)
+            Say("The program table is in the new layout, with the store blocks' write counts and the program settings.");
         return written;
     }
+
+    /// <summary>
+    /// The most writes a store block may have had and still become one of the font tables'
+    /// blocks: its flash is rated for about 100, Digicool's factory programming took one, and
+    /// some are kept for the kernel installs still to come.
+    /// </summary>
+    public const int MaxFontBlockWrites = 80;
 
     /// <summary>
     /// Writes any firmware image (a .s19 or .hex, such as a Thing's factory firmware) the way
@@ -376,27 +461,29 @@ public sealed class ThingProgrammer
     }
 
     /// <summary>
+    /// The store of the kernel the Thing holds, when it is this Wren's layout for its board;
+    /// null for an older kernel (which Install kernel brings up to date) or none.
+    /// </summary>
+    public StoreLayout? CurrentStore()
+    {
+        var info = ReadInfo();
+        return info?.Layout is { } layout && layout == StoreLayout.For(info.Board) ? layout : null;
+    }
+
+    /// <summary>
     /// Uploads a compiled program through the FAT: least-written blocks, data first and the
     /// FAT last, then everything read back.
     /// </summary>
     public void UploadProgram(byte[] program)
     {
-        var info = ReadInfo();
-        if (info == null || info.FatVersion != ProgramStore.FatVersion || info.StoreAddress != ProgramStore.StoreAddress)
-            throw new LinkException("The Thing's kernel is older than this Wren's: click Install kernel first.");
+        var layout = CurrentStore() ?? throw new LinkException("The Thing's kernel is older than this Wren's: click Install kernel first.");
         byte[] fat = target.Read(ProgramStore.FatAddress, ProgramStore.FatSize);
         // Read before writing: blocks the store already holds are chained, not written.
-        var store = new byte[ProgramStore.Blocks * ProgramStore.BlockSize];
-        for (int offset = 0; offset < store.Length; offset += 1024)
-        {
-            int length = Math.Min(1024, store.Length - offset);
-            target.Read(ProgramStore.StoreAddress + offset, length).CopyTo(store, offset);
-        }
-        var upload = ProgramStore.Plan(fat, program, store);
+        var upload = layout.Plan(fat, program, ReadStore(layout));
 
         foreach (var (block, data) in upload.BlockWrites)
         {
-            int address = ProgramStore.StoreAddress + block * ProgramStore.BlockSize;
+            int address = layout.BlockAddress(block);
             Say($"Program block {block} at ${address:X4}");
             target.WriteBlocks(address, data, TargetMemory.Flash);
         }
@@ -416,14 +503,16 @@ public sealed class ThingProgrammer
     /// </summary>
     public bool HoldsProgram(byte[] program)
     {
+        var layout = CurrentStore();
+        if (layout == null) return false;
         byte[] fat = target.Read(ProgramStore.FatAddress, ProgramStore.FatSize);
-        if (!ProgramStore.IsFormatted(fat) || fat[1] == ProgramStore.FreeBlock || ((fat[2] << 8) | fat[3]) != program.Length) return false;
-        var blocks = ProgramStore.ProgramBlocks(fat);
+        if (!layout.IsFormatted(fat) || fat[1] == ProgramStore.FreeBlock || ((fat[2] << 8) | fat[3]) != program.Length) return false;
+        var blocks = layout.ProgramBlocks(fat);
         if (blocks.Count * ProgramStore.BlockSize < program.Length) return false;
         for (int i = 0; i * ProgramStore.BlockSize < program.Length; i++)
         {
             int n = Math.Min(ProgramStore.BlockSize, program.Length - i * ProgramStore.BlockSize);
-            byte[] held = target.Read(ProgramStore.StoreAddress + blocks[i] * ProgramStore.BlockSize, n);
+            byte[] held = target.Read(layout.BlockAddress(blocks[i]), n);
             if (!held.AsSpan().SequenceEqual(program.AsSpan(i * ProgramStore.BlockSize, n))) return false;
         }
         return true;

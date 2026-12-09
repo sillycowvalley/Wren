@@ -12,19 +12,23 @@ public class KernelTests
     }
 
     [Fact]
-    public void KernelEndsBelowTheProgramStore()
+    public void KernelEndsBelowItsInfoBlockAndTheFontsBelowTheStore()
     {
+        Assert.True(Run.Kernel.Symbol("kernel_end") <= KernelInfo.Address, $"The kernel's code ends at ${Run.Kernel.Symbol("kernel_end"):X4}");
+        Assert.Equal(KernelInfo.Address + KernelInfo.Size, Run.Kernel.Symbol("FontNormal") < Run.Kernel.Symbol("FontSmall") ? Run.Kernel.Symbol("FontNormal") : Run.Kernel.Symbol("FontSmall"));
+        Assert.True(Run.Kernel.Symbol("fonts_end") <= StoreLayout.Version3.StoreAddress, $"The fonts end at ${Run.Kernel.Symbol("fonts_end"):X4}");
         int end = Run.Kernel.Image.Bytes.Max(kv => kv.Key);
-        Assert.True(end < ProgramStore.StoreAddress, $"The kernel ends at ${end:X4}");
+        Assert.True(end < StoreLayout.Version3.StoreAddress, $"The kernel ends at ${end:X4}");
+        Assert.Equal((StoreLayout.Version3.StoreAddress - 0x8000) / 64, Run.Kernel.Image[0x4801]);   // UBC locks the fonts too
     }
 
     [Fact]
     public void FatLayoutMatchesTheKernel()
     {
-        Assert.Equal(ProgramStore.StoreAddress, Run.Kernel.Symbol("STORE"));
-        Assert.Equal(ProgramStore.Blocks, Run.Kernel.Symbol("STORE_BLOCKS"));
-        Assert.Equal(ProgramStore.FatAddress + ProgramStore.SettingsOffset, Run.Kernel.Symbol("SETTINGS"));
-        Assert.Equal(ProgramStore.FatVersion, Run.Kernel.Symbol("FAT_FORMAT"));
+        Assert.Equal(StoreLayout.Version3.StoreAddress, Run.Kernel.Symbol("STORE"));
+        Assert.Equal(StoreLayout.Version3.Blocks, Run.Kernel.Symbol("STORE_BLOCKS"));
+        Assert.Equal(ProgramStore.FatAddress + StoreLayout.Version3.SettingsOffset, Run.Kernel.Symbol("SETTINGS"));
+        Assert.Equal(StoreLayout.Version3.FatVersion, Run.Kernel.Symbol("FAT_FORMAT"));
         Assert.Equal(KernelInfo.Address, Run.Kernel.Symbol("INFO"));
     }
 
@@ -34,12 +38,12 @@ public class KernelTests
         var info = KernelInfo.Of(Run.Kernel.Image)!;
         Assert.Equal(Board.OledThing, info.Board);
         Assert.Equal(Run.Kernel.Symbol("KERNEL_VERSION"), info.KernelVersion);
-        Assert.Equal(ProgramStore.FatVersion, info.FatVersion);
-        Assert.Equal(ProgramStore.StoreAddress, info.StoreAddress);
-        Assert.Equal(ProgramStore.Blocks, info.StoreBlocks);
+        Assert.Equal(StoreLayout.Version3.FatVersion, info.FatVersion);
+        Assert.Equal(StoreLayout.Version3.StoreAddress, info.StoreAddress);
+        Assert.Equal(StoreLayout.Version3.Blocks, info.StoreBlocks);
         Assert.Equal(128, info.EepromSize);
-        Assert.Equal(KernelInfo.SmallSettingsAddress, info.SettingsAddress);
-        Assert.Equal(ProgramStore.SettingsSize, info.SettingsSize);
+        Assert.Equal(ProgramStore.FatAddress + StoreLayout.Version3.SettingsOffset, info.SettingsAddress);
+        Assert.Equal(StoreLayout.Version3.SettingsSize, info.SettingsSize);
 
         var large = KernelInfo.Of(KernelInfo.ForEeprom(Run.Kernel.Image, 640))!;
         Assert.Equal(640, large.EepromSize);
@@ -58,8 +62,9 @@ public class KernelTests
         Assert.Equal(Op.Leds - Op.PushByte + 1, led.Symbol("OP_COUNT"));
         var info = KernelInfo.Of(led.Image)!;
         Assert.Equal(Board.LedThing, info.Board);
-        Assert.Equal(ProgramStore.StoreAddress, info.StoreAddress);
-        Assert.True(led.Image.Bytes.Max(kv => kv.Key) < ProgramStore.StoreAddress);
+        Assert.Equal(StoreLayout.Version2, info.Layout);
+        Assert.True(led.Image.Bytes.Max(kv => kv.Key) < StoreLayout.Version2.StoreAddress);
+        Assert.Equal(ProgramStore.FatAddress + StoreLayout.Version2.SettingsOffset, info.SettingsAddress);
         Assert.True(led.Symbol("kernel_end") < KernelInfo.Address);
         // The symbols the debugger reads are where the OLED kernel has them.
         foreach (string name in new[] { "vpc", "vsp", "fp", "csp", "evt_id", "evt_value", "vm_fault", "VARS" })

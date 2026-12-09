@@ -49,6 +49,9 @@ public sealed class ThingSession
     /// <summary>The board the session emulates (the kernel's).</summary>
     public Board Board => Kernel.Board;
 
+    /// <summary>The kernel's program store.</summary>
+    public StoreLayout Store => StoreLayout.For(Kernel.Board);
+
     /// <summary>The chip.</summary>
     public Stm8Device Mcu { get; }
 
@@ -107,9 +110,9 @@ public sealed class ThingSession
         }
         Program = program;
         statementStarts = program.Lines.Select(l => l.Address).ToHashSet();
-        var store = new byte[ProgramStore.Blocks * ProgramStore.BlockSize];
-        for (int i = 0; i < store.Length; i++) store[i] = Mcu.Read(ProgramStore.StoreAddress + i);
-        var upload = ProgramStore.Plan(ReadFat(), program.Image, store);
+        var store = new byte[Store.Blocks * ProgramStore.BlockSize];
+        for (int i = 0; i < store.Length; i++) store[i] = Mcu.Read(Store.StoreAddress + i);
+        var upload = Store.Plan(ReadFat(), program.Image, store);
         Mcu.Load(upload.Bytes());
         PowerOn();
         UpdateBreakpoints();

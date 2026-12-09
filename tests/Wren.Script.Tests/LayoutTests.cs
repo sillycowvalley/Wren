@@ -21,12 +21,12 @@ public class LayoutTests
     }
 
     [Fact]
-    public void A128ByteEepromKeepsTwelveSettingsBesideTheFat()
+    public void A128ByteEepromKeeps43SettingsBesideTheFat()
     {
-        var run = Run.Start("DIM a, b\nON START\n EEWRITE 11, 77\n EEWRITE 12, 99\n a = EEREAD(11)\n b = EEREAD(12)\nEND ON\n");
+        var run = Run.Start("DIM a, b\nON START\n EEWRITE 42, 77\n EEWRITE 43, 99\n a = EEREAD(42)\n b = EEREAD(43)\nEND ON\n");
         Assert.Equal(77, run.Global("a"));
-        Assert.Equal(0, run.Global("b"));                  // beyond the 12: ignored, reads 0
-        Assert.Equal(77, run.Mcu.Read(KernelInfo.SmallSettingsAddress + 11));
+        Assert.Equal(0, run.Global("b"));                  // beyond the 43: ignored, reads 0
+        Assert.Equal(77, run.Mcu.Read(ProgramStore.FatAddress + StoreLayout.Version3.SettingsOffset + 42));
     }
 
     [Fact]
@@ -35,7 +35,7 @@ public class LayoutTests
         var program = Run.Compile("DIM a\nON START\n EEWRITE 300, 42\n EEWRITE 511, 7\n a = EEREAD(300)\nEND ON\n");
         var thing = new OledThing(DeviceInfo.Stm8s103f3);
         thing.Mcu.Load(KernelInfo.ForEeprom(Run.Kernel.Image, 640).Bytes);
-        thing.Mcu.Load(ProgramStore.Plan(null, program.Image).Bytes());
+        thing.Mcu.Load(StoreLayout.Version3.Plan(null, program.Image).Bytes());
         thing.PowerOn();
         thing.Mcu.Run(0.1);
         Assert.Equal(42, thing.Mcu.Read(0x4080 + 300));

@@ -33,7 +33,7 @@
       <HeaderedContentControl Classes="group" Header="Diagnostics">
         <StackPanel Orientation="Horizontal" Spacing="6">
           <Button Name="WearButton" Content="Wear report…" Click="OnWearReport"
-                  ToolTip.Tip="Shows the writes the Thing has recorded for each of its 54 program-store blocks; reads only" />
+                  ToolTip.Tip="Shows the writes the Thing has recorded for each of its program-store blocks; reads only" />
           <Button Name="DebugChecksButton" Content="Debug module checks" Click="OnDebugChecks"
                   ToolTip.Tip="Checks the chip's debug module for debugging on the Thing: a breakpoint on reading the program, reading RAM while it runs, stopping it, and freezing its 1 ms timer. Writes no flash or EEPROM." />
         </StackPanel>

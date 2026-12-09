@@ -315,25 +315,29 @@ the order page has the last word. About $58 more per order for about 7 mm less b
 
 ## Firmware
 
-### Space: the OLED kernel is full
+### Space: the OLED kernel's room
 
-Measured on this branch's kernel with Wren.Asm:
+Measured with Wren.Asm. The OLED board's fonts now sit in 16 blocks of their own between
+the info block and the store ($9280-$967F), so the code has room again:
 
-| Kernel | Ends at | Bytes | Free below the info block ($9270) |
+| Kernel | Code ends at | Free below the info block ($9270) | Store |
 |---|---|---|---|
-| OLED Thing | $925C | 4,686 | **19** |
-| LED Thing | $89CA | 2,429 | 2,213 |
+| OLED board (and Wren 24) | $8FCF | 673 | $9680, 38 blocks |
+| LED board | $89CA | 2,213 | $9280, 54 blocks |
 
-The serial loader cannot fit below $9270 beside the OLED code. **Michael's decision: the
-Wren 24 kernel takes the room from its own program store**, in the Wren 24 build only. The
-S103's program flash is rated 100,000 writes (ST DocID15441, Table 37) against the
-S003's 100, so Wren 24 needs less spare store for wear-levelling. **The Wren 24 kernel puts its serial code in the first 12
-blocks of the program store** ($9280-$957F, 768 bytes)
-and its FAT marks those blocks reserved with a new value, $FD ("kernel"). The FAT format,
-its version, the info block's place and the store address all stay as they are; Wren's
-planner treats $FD as never free; programs on Wren 24 get 42 blocks (2,688 bytes; the OLED
-Thing's own program is 509). The info block's store fields already tell Wren what a
-kernel offers.
+`docs/FontSpace.md` plans to spend most of the 673 bytes on better OLED text (smoothing,
+then hand-drawn hex digits), so the serial loader is still planned outside the code room.
+**Michael's decision: the Wren 24 kernel takes the room from its own program store**, in
+the Wren 24 build only. Wren 24's chip, the S103, is rated for far more flash writes than
+the S003's 100 (the docs have said 100,000, ST DocID15441 Table 37; the emulator models
+10,000; to be checked against the datasheet), so it needs less spare store for
+wear-levelling. **The Wren 24 kernel puts its serial code in the first 12 blocks of the
+program store** ($9680-$9C7F, 768 bytes) and its FAT marks those blocks reserved with a
+new value, $FD ("kernel"); programs on Wren 24 get 26 blocks (1,664 bytes; the OLED
+board's own program is 509). Two things are open: today's planner does not read chain
+values, so it would upload over $FD blocks (the Wren 24 FAT needs its own version, or the
+loader the UBC lock below the store); and the FAT's 8-bit write counts stop at 255, after
+which wear-levelling picks the lowest blocks every time, which matters only on the S103.
 
 ### Kernel serial loader: estimate
 
@@ -347,7 +351,7 @@ kernel offers.
 | Breakpoints: a table of 8 bytecode addresses checked in `vm_next` while debugging; stop loop; step one opcode | 120 |
 | Kernel update: a small updater copied into RAM, polling the UART and writing any flash block | 160 |
 | `LEDS` for the user LED (PD4 output low, or input with pull-up) | 20 |
-| **Total** | **about 660 (12 blocks reserved: 768; the store keeps 42 of its 54)** |
+| **Total** | **about 660 (12 blocks reserved: 768; the store keeps 26 of its 38)** |
 
 The protocol sketch (Wren sends, the kernel answers; one frame at a time):
 
@@ -445,7 +449,7 @@ Bring-up is not yet planned. Phases 4-6 need no board and stay here for when the
 <!-- 1 retired -->
 
 2. **Store blocks for the loader.** Reserving 12 store blocks with FAT value $FD is the
-   plan; say if Wren 24 should rather drop an OLED kernel feature to keep all 54.
+   plan; say if Wren 24 should rather drop an OLED kernel feature to keep all 38.
 
 <!-- 3 retired -->
 

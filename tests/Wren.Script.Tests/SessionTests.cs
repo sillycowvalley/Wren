@@ -144,11 +144,11 @@ public class SessionTests
         var program = Compiler.Compile(Source);
         s.Load(program);
         s.Load(Compiler.Compile(Source));
-        Assert.Equal(1, ProgramStore.WriteCounts(s.ReadFat()).Sum());
+        Assert.Equal(1, StoreLayout.Version3.WriteCounts(s.ReadFat()).Sum());
         s.Load(Compiler.Compile(Source + "' changed\n"));
-        Assert.Equal(1, ProgramStore.WriteCounts(s.ReadFat()).Sum()); // a comment changes no bytes
+        Assert.Equal(1, StoreLayout.Version3.WriteCounts(s.ReadFat()).Sum()); // a comment changes no bytes
         s.Load(Compiler.Compile(Source.Replace("a = 1", "a = 2")));
-        Assert.Equal(2, ProgramStore.WriteCounts(s.ReadFat()).Sum());
+        Assert.Equal(2, StoreLayout.Version3.WriteCounts(s.ReadFat()).Sum());
     }
 
     [Fact]
@@ -156,7 +156,7 @@ public class SessionTests
     {
         var s = new ThingSession(Run.Kernel, DeviceInfo.Stm8s003f3);
         for (int i = 0; i < 5; i++) s.Upload(Source.Replace("a = 1", $"a = {i + 1}"));
-        var counts = ProgramStore.WriteCounts(s.ReadFat());
+        var counts = StoreLayout.Version3.WriteCounts(s.ReadFat());
         Assert.Equal(5, counts.Sum());
         Assert.Equal(1, counts.Max());
     }

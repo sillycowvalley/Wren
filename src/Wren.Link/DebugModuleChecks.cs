@@ -101,7 +101,8 @@ public sealed class DebugModuleChecks
         target.Link.GenerateReset();
         target.Link.Sleep(20);
         log($"    After a reset: DM_CSR1 = ${target.ReadByte(DmCsr1):X2}, DM_CSR2 = ${target.ReadByte(DmCsr2):X2}.");
-        int store = ProgramStore.StoreAddress, end = 0xA000 - 1;
+        int store = KernelInfo.Parse(target.Read(KernelInfo.Address, KernelInfo.Size))?.StoreAddress ?? StoreLayout.Version3.StoreAddress;
+        int end = ProgramStore.FlashEnd - 1;
         WriteAddress(DmBk1, store);
         WriteAddress(DmBk2, end);
         target.WriteByte(DmCr1, BreakOnReadInRange);

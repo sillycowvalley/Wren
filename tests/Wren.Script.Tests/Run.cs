@@ -38,7 +38,7 @@ public sealed class Run
         var program = Compile(source);
         var thing = new OledThing();
         thing.Mcu.Load(Kernel.Image.Bytes);
-        thing.Mcu.Load(ProgramStore.Plan(null, program.Image).Bytes());
+        thing.Mcu.Load(StoreLayout.Version3.Plan(null, program.Image).Bytes());
         setup?.Invoke(thing);
         thing.PowerOn();
         var run = new Run(thing, program);

@@ -108,7 +108,7 @@ public class BoardAndLayoutTests
     }
 
     [Theory]
-    [InlineData(false, 128, KernelInfo.SmallSettingsAddress)]
+    [InlineData(false, 128, 0x4055)]                    // the OLED board's FAT leaves 43 setting bytes from $4055
     [InlineData(true, 640, KernelInfo.LargeSettingsAddress)]
     public void InstallRecordsTheEepromInTheInfoBlock(bool developmentBoard, int eeprom, int settings)
     {
@@ -130,8 +130,9 @@ public class BoardAndLayoutTests
     [Fact]
     public void AnOldKernelsProgramSurvivesTheUpdate()
     {
-        // A Thing as the previous kernel left it: program table version 1 (47 blocks at $9440),
-        // and a program in old blocks 2, 4, 6 ...
+        // A Thing as a kernel two layouts back left it: program table version 1 (47 blocks at
+        // $9440), and a program in old blocks 2, 4, 6 ... (version 2's blocks 9, 11, 13 ...,
+        // all among the 16 that now hold the font tables, so the install moves the program).
         var program = Compiler.Compile("DIM a\nON START\n a = 2468\nEND ON\n" +
             string.Concat(Enumerable.Range(0, 20).Select(i => $"SUB S{i}\n a = a + {i}\nEND SUB\n")));
         Assert.True(program.Success);
@@ -163,9 +164,11 @@ public class BoardAndLayoutTests
         link.Programmer.InstallKernel(Kernel.Image);
         link.Target.Connect();
         var wear = link.Programmer.ReadWear();
-        Assert.Equal(oldBlocks.Select(b => b + 7), wear.ProgramBlocks);
-        Assert.Equal(5, wear.WriteCounts[9]);
-        Assert.Equal(3, wear.Uploads);
+        Assert.Equal(StoreLayout.Version3.StoreAddress, wear.StoreAddress);
+        Assert.Equal(Enumerable.Range(0, program.Blocks), wear.ProgramBlocks);   // the least-written blocks of the new store
+        Assert.All(wear.ProgramBlocks, b => Assert.Equal(1, wear.WriteCounts[b]));
+        Assert.Equal(3, wear.Uploads);                                            // moving it was not an upload
+        Assert.Equal(1, wear.Installs);
 
         link.Programmer.Run();
         thing.Mcu.Run(0.1);

@@ -13,29 +13,48 @@
 
         relax                       ; JP and CALL become JRA and CALLR where the target is near
 
-KERNEL_VERSION  equ 2
 BOARD_OLED      equ 1           ; the boards (the info block's board byte); BOARD is one of them
 BOARD_LED       equ 2
 
 ; ---- Memory ----
 
-STORE       equ $9280       ; program store: 64-byte blocks from here to the end of flash
-STORE_BLOCKS equ ($A000-STORE)/64   ; 54
-INFO        equ STORE-16    ; the kernel info block, read by Wren (docs/Bytecode.md)
+; Flash: the kernel from $8080, its info block at $9270 (fixed: Wren finds every kernel by it),
+; then on the OLED board the font tables in 16 blocks of their own, then the program store
+; to the end of flash. The UBC lock covers everything below the store.
+INFO        equ $9270       ; the kernel info block, read by Wren (docs/Bytecode.md)
+        IF BOARD = BOARD_OLED
+KERNEL_VERSION equ 3
+FONTS       equ INFO+16     ; $9280: the font tables
+FONT_BLOCKS equ 16
+STORE       equ FONTS+64*FONT_BLOCKS    ; $9680
+        ELSE
+KERNEL_VERSION equ 2
+STORE       equ INFO+16     ; $9280
+        ENDIF
+STORE_BLOCKS equ ($A000-STORE)/64   ; 38 on the OLED board, 54 on the LED board
 INFO_EEPROM equ INFO+11     ; 1  the Thing's EEPROM in 64-byte units (2: 128 bytes, 10: 640)
 INFO_SETTINGS equ INFO+12   ; 2  where the program settings (EEREAD/EEWRITE) are in EEPROM
 INFO_SETSIZE equ INFO+14    ; 2  how many setting bytes there are
 
 FAT         equ $4000
-FAT_FORMAT  equ 2           ; the FAT's version byte for this store
+        IF BOARD = BOARD_OLED
+FAT_FORMAT  equ 3           ; the FAT's version byte for this store
+        ELSE
+FAT_FORMAT  equ 2
+        ENDIF
 FAT_VERSION equ FAT+0
 FAT_FIRST   equ FAT+1
 FAT_LENGTH  equ FAT+2
 FAT_CRC     equ FAT+4
 FAT_CHAIN   equ FAT+8                       ; next block, one byte per block
 FAT_COUNTS  equ FAT_CHAIN+STORE_BLOCKS      ; write counts, one byte per block
-SETTINGS    equ FAT_COUNTS+STORE_BLOCKS     ; program settings in a 128-byte EEPROM: the rest of it
-SETTINGS_SIZE equ FAT+128-SETTINGS          ; 12 (a 640-byte EEPROM keeps them at $4080: 512)
+        IF BOARD = BOARD_OLED
+FAT_INSTALLS equ FAT_COUNTS+STORE_BLOCKS    ; kernel installs, counted by Wren
+SETTINGS    equ FAT_INSTALLS+1              ; program settings in a 128-byte EEPROM: the rest of it
+        ELSE
+SETTINGS    equ FAT_COUNTS+STORE_BLOCKS
+        ENDIF
+SETTINGS_SIZE equ FAT+128-SETTINGS          ; 43 or 12 (a 640-byte EEPROM keeps them at $4080: 512)
 
 VSTACK_LOW  equ $0080       ; VM value stack, grows down from $0100
 VSTACK_TOP  equ $0100
@@ -188,8 +207,9 @@ msg_noprog: dc.b 2,22,1, 10,"No program"
         ENDIF
 
 ; ---- Option bytes ----
-; UBC (OPT1) write-protects the kernel's 81 blocks, $8000-$943F, against firmware
-; writes, so a program upload can never damage it. NOPT1 is its complement.
+; UBC (OPT1) write-protects everything below the store against firmware writes (the
+; kernel, its info block and the OLED board's fonts: 90 blocks there, 74 on the LED
+; board), so a program upload can never damage them. NOPT1 is its complement.
         org $4801
         dc.b (STORE-$8000)/64, ~((STORE-$8000)/64) & $FF
 
@@ -978,7 +998,6 @@ vm_error:
         IF BOARD = BOARD_OLED
         include "Graphics.inc"
         include "Oled.inc"
-        include "Fonts.inc"
         ELSE
         include "Leds.inc"
         ENDIF
@@ -1067,3 +1086,10 @@ kernel_end:
         dc.b 2                      ; +11 EEPROM: 2 x 64 = 128 bytes (Wren writes 10 for 640)
         dc.w SETTINGS               ; +12 settings in EEPROM
         dc.w SETTINGS_SIZE          ; +14
+
+; ---- The OLED board's font tables, in their own blocks between the info block and the store ----
+        IF BOARD = BOARD_OLED
+        org FONTS
+        include "Fonts.inc"
+fonts_end:
+        ENDIF

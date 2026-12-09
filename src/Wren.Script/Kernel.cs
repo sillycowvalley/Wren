@@ -43,9 +43,12 @@ public sealed class Kernel
         assembler.Defines["BOARD"] = (long)board;
         var result = assembler.Assemble(File.ReadAllText(Path.Combine(kernelFolder, "Kernel.asm")), "Kernel.asm");
         if (!result.Success) throw new InvalidOperationException("The kernel did not assemble:\n" + string.Join("\n", result.Errors));
+        int store = StoreLayout.For(board).StoreAddress;
         int end = result.Image.Bytes.Max(kv => kv.Key);
-        if (end >= ProgramStore.StoreAddress)
-            throw new InvalidOperationException($"The kernel ends at ${end:X4}, inside the program store at ${ProgramStore.StoreAddress:X4}");
+        if (end >= store)
+            throw new InvalidOperationException($"The kernel ends at ${end:X4}, inside the program store at ${store:X4}");
+        if (result.Symbols["kernel_end"] > KernelInfo.Address)
+            throw new InvalidOperationException($"The kernel's code ends at ${result.Symbols["kernel_end"]:X4}, past its info block at ${KernelInfo.Address:X4}");
         return new Kernel(result, board);
     }
 
