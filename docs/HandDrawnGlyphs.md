@@ -55,7 +55,7 @@ Measured on the hand-drawn glyphs, `art/Glyphs/Normal.txt` (10 x 12, strokes 2) 
 | Column repeat | 15.9 | 32.6 | A flag bit a column: same as the last |
 | Column repeat, packed | 12.1 | 32.6 | |
 | **Run lengths (decided)** | **13.9** | **25.4** | Down each column, left to right, as one stream: lengths of off and on runs in turn, a nibble each (15 = add 15, go on) |
-| Column repeat, then run lengths | 12.2 | 20.2 | |
+| Column repeat, then run lengths | 12.1 | 20.2 | |
 
 The hand-drawn glyphs come out larger than the stand-ins first measured (JetBrains Mono
 Bold scaled, [Infographics/StandIn_Glyphs.png](Infographics/StandIn_Glyphs.png): 11.0 and
@@ -91,17 +91,17 @@ count). `z` and `?` are not in the set, so Frequency and Touchstone carry one gl
 | Program | Bytes | NORMAL | LARGE | Extra | Program then | Blocks before, after |
 |---|---|---|---|---|---|---|
 | LibraryTour | 395 | 6 | 2 | 149 | 544 | 7, 9 |
-| LatchTest | 215 | 10 | - | 192 | 407 | 4, 7 |
-| Stopwatch | 348 | 10 | - | 192 | 540 | 6, 9 |
-| Frequency | 376 | 11 | - | 203 | 579 | 6, 10 |
-| Voltmeter | 282 | 11 | - | 205 | 487 | 5, 8 |
-| Latch | 34 | 16 | - | 294 | 328 | 1, 6 |
+| LatchTest | 215 | 10 | - | 189 | 404 | 4, 7 |
+| Stopwatch | 348 | 10 | - | 189 | 537 | 6, 9 |
+| Frequency | 376 | 11 | - | 200 | 576 | 6, 9 |
+| Voltmeter | 282 | 11 | - | 202 | 484 | 5, 8 |
+| Latch | 34 | 16 | - | 291 | 325 | 1, 6 |
 | FaultDemo | 51 | - | 10 | 310 | 361 | 1, 6 |
 | OledThing | 509 | - | 16 | 481 | 990 | 8, 16 |
 | Touchstone | 1,053 | 20 | 16 | 783 | 1,836 | 17, 29 |
-| FontViewer | 507 | 36 | - | 576 | 1,083 | 8, 17 |
+| FontViewer | 507 | 36 | - | 573 | 1,080 | 8, 17 |
 
-- The store is 38 blocks (2,432 B). Typical (median of the nine): +205 B, 4 blocks. Worst:
+- The store is 38 blocks (2,432 B). Typical (median of the nine): +202 B, 4 blocks. Worst:
   Touchstone, +783 B, 29 of 38 blocks, 596 B to spare.
 - The glyph section goes at the start of the image, before the handlers. Its blocks then
   keep their place across edits, and the store's block matching does not rewrite them.
@@ -135,8 +135,8 @@ the hand-drawn set, and any font the compiler could not resolve.
 
 ## The glyph set
 
-Decided: 0-9 and A-Z at both sizes, 72 glyphs, drawn by hand in `art/Glyphs`. First draft,
-for review. Strokes are 2 pixels at NORMAL and 3 at LARGE; corners are cut on a step; 0
+Decided: 0-9 and A-Z at both sizes, 72 glyphs, drawn by hand in `art/Glyphs`, revised
+after an aesthetic review of all four fonts. Strokes are 2 pixels at NORMAL and 3 at LARGE; corners are cut on a step; 0
 has a slash, as SMALL's does. Three characters the census found are not in the set and
 fall back to scaled SMALL: `z` in Frequency's "Hz", `?` in Touchstone's LARGE screen, and
 the kernel's "Wren".
