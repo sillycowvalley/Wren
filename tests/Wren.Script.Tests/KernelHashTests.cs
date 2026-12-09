@@ -7,12 +7,12 @@ namespace Wren.Script.Tests;
 /// The OLED Thing's and LED Thing's kernels stay byte for byte as they were last meant to be:
 /// Wren 24's parts live in IF BOARD = BOARD_WREN24 blocks, and a change that moves either
 /// Thing's bytes has to be meant (docs/Wren24.md, The kernel source). The OLED kernel's last
-/// such change gave its fonts blocks of their own (docs/FontSpace.md); the LED kernel's bytes
+/// such change was its glyphs (Fonts.inc); the LED kernel's bytes
 /// are as they were when Wren 24's kernel work began.
 /// </summary>
 public class KernelHashTests
 {
-    private const string OledThingHash = "EC775B98CF590C9AFC4671865F879796F38B0AB465BB118B33DF9C479D2DA006";
+    private const string OledThingHash = "E4A8A095BEFFA554FFBB30C88B3D1776719D1919975F173988685F395F698A18";
     private const string LedThingHash = "447EBA0AEC6B20E120E65DFA39C25A8909FC57FB49CE9BB292641FC24B99FE1A";
 
     /// <summary>SHA-256 over every byte of the image, each as its address (4 bytes, little-endian) then its value.</summary>
