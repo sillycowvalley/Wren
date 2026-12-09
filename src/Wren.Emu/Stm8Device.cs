@@ -257,9 +257,9 @@ public sealed class Stm8Device : IBus
         }
         int master = cpuCycles * Clock.CpuDivider;
         // Only TIM4, the ADC and UART1 count time; the others act when their registers are written.
-        if (!Debug.FreezesTim4) Tim4.Tick(master);
-        Adc.Tick(master);
-        Uart1.Tick(master);
+        if (!Debug.FreezesTim4 && Clock.Tim4Clocked) Tim4.Tick(master);
+        if (Clock.AdcClocked) Adc.Tick(master);
+        if (Clock.Uart1Clocked) Uart1.Tick(master);
         HsiTicks += (long)master * (ClockController.HsiFrequency / Clock.MasterFrequency);
     }
 
@@ -343,6 +343,7 @@ public sealed class Stm8Device : IBus
             var p = registerMap[address - RegisterStart];
             if (p != null)
             {
+                if (!Clocked(p)) return;               // a peripheral with its clock gated off takes no writes
                 p.Write(address - p.BaseAddress, value);
                 return;
             }
@@ -367,6 +368,9 @@ public sealed class Stm8Device : IBus
         }
         if (address == CfgGcr) cfgGcr = (byte)(value & 3);
     }
+
+    private bool Clocked(Peripheral p) =>
+        p == I2c ? Clock.I2cClocked : p == Uart1 ? Clock.Uart1Clocked : p == Tim4 ? Clock.Tim4Clocked : p == Adc ? Clock.AdcClocked : true;
 
     /// <summary>
     /// A write into program flash: refused while locked or inside the UBC; in block mode

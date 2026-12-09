@@ -1037,6 +1037,20 @@ vm_error:
 ; back, and a pulse of any length is caught. The tick goes to level 1, below the port
 ; interrupts' level 3, so a LATCH never waits for it.
 setup_exti:
+        ; Clocks only for the peripherals this board's kernel uses (RM0016 9.9.6-9.9.7): the
+        ; others (TIM1, TIM2, SPI, AWU, and UART1 and the ADC where unused) draw less current
+        ; with theirs off. PCKENR1: I2C b0, UART1 b2, TIM4 b4; PCKENR2: ADC b3.
+        IF BOARD = BOARD_LED
+        mov CLK_PCKENR1,#$10        ; TIM4
+        clr CLK_PCKENR2
+        ELSE
+        IF BOARD = BOARD_WREN24
+        mov CLK_PCKENR1,#$15        ; I2C (the OLED), UART1 (USB), TIM4
+        ELSE
+        mov CLK_PCKENR1,#$11        ; I2C (the OLED), TIM4
+        ENDIF
+        mov CLK_PCKENR2,#$08        ; the ADC (ANALOG)
+        ENDIF
         mov ITC_SPR1+5,#$7F         ; TIM4 (IRQ 23: ITC_SPR6 bits 7:6) at level 1
         IF BOARD = BOARD_LED
         mov EXTI_CR1,#$03           ; both edges on port A; port D holds no LATCH pins

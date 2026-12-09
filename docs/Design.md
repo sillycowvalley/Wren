@@ -135,6 +135,12 @@ n is version 2's block n + 7, at the same address.
   and returns, and `SYS n`, which calls kernel service n (drawing, timers, pins).
 - Speed: about 100-200 thousand operations a second at 16 MHz, far more than a 64x32
   display needs.
+- Power: the CPU runs at 16 MHz and never sleeps (no WFI: SWIM cannot reach a chip in
+  WFI, so the debugger could not read or pause it). Once a program is loaded, only the
+  peripherals the board's kernel uses keep their clocks (`setup_exti`): TIM4 and, on the
+  OLED board, I2C and the ADC; on Wren 24's own kernel UART1 too. TIM1, TIM2, SPI and AWU
+  are off. The inputs' pull-ups draw nothing while the pins are open; `PULLUPS 0` turns
+  them off for signals that must not be loaded.
 - Safety: stack depth, array indexes and jump targets are checked. A fault stops the
   program and shows `ERR code @ address` on the OLED (on the LED Thing, b7 lit with the
   code in b0-b6). The kernel itself keeps running,
