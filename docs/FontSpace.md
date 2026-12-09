@@ -4,7 +4,9 @@
 tables sit in 16 blocks at $9280-$967F, the store is 38 blocks at $9680 (FAT version 3,
 with an install count), the info block stays at $9270, and Install kernel migrates a
 version 2 board as described below, refusing one whose font blocks are worn past 80
-writes. The LED board keeps its layout and kernel bytes. Still to do, in the plan's order:
+writes. Wren 24's kernel has the same layout, with its serial code in the store's first 12
+blocks ($9680-$997F, marked $FD and under the UBC lock), so its programs get 26 blocks
+(question 3). The LED board keeps its layout and kernel bytes. Still to do, in the plan's order:
 TINY's N and @, smoothing, hand-drawn hex digits, then text styles. The rest of this
 document is the study as written before the layout was built: its open questions are
 answered where this note says so.

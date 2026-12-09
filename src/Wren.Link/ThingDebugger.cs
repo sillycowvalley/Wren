@@ -19,7 +19,7 @@ public enum ThingRunState { Running, Paused, Stepping }
 /// The CPU is stalled for every read and decision, so its calls are slow (milliseconds);
 /// call them off the UI thread.
 /// </summary>
-public sealed class ThingDebugger : IDisposable
+public sealed class ThingDebugger : IThingDebugger
 {
     private const int DmBk1 = 0x7F90, DmBk2 = 0x7F93, DmCr1 = 0x7F96, DmCsr1 = 0x7F98, DmCsr2 = 0x7F99, DmEnfctr = 0x7F9A;
     private const int CpuX = 0x7F04;

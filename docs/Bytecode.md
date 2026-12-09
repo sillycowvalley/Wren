@@ -40,7 +40,7 @@ last 54, $9280-$9FFF (FAT version 2). Block n is at the store address + 64 n.
 | $4002 | 2 | Program length in bytes |
 | $4004 | 2 | CRC-16/CCITT (start $FFFF, polynomial $1021) of the program |
 | $4006 | 2 | Upload count |
-| $4008 | 38 | Next block for each block (0-37), $FE last, $FF free |
+| $4008 | 38 | Next block for each block (0-37), $FE last, $FF free, $FD the kernel's (Wren 24: blocks 0-11) |
 | $402E | 38 | Times each block has been written |
 | $4054 | 1 | Kernel installs, counted by Wren (stops at 255) |
 | $4055 | 43 | Program settings on a 128-byte EEPROM (`EEREAD`, `EEWRITE`, n = 0-42) |
@@ -59,6 +59,12 @@ The kernel image also sets the UBC option byte to the blocks below the store (90
 OLED board, 74 on the LED board), so firmware can never write the kernel, its info block
 or the fonts; only a SWIM programmer can.
 
+Wren 24's kernel has the OLED board's fonts and store (FAT version 3), and keeps its
+serial code (`Serial.inc`) in the store's first 12 blocks, $9680-$997F: its FAT marks
+them $FD, never free, so programs get the other 26 blocks (1,664 bytes), and its UBC
+option byte is 102 blocks ($8000-$997F). Only a Wren that knows FAT version 3 uploads to
+it, and every such Wren plans around the $FD blocks.
+
 ## The kernel info block
 
 Sixteen bytes at $9270, the end of block 73 on both boards, which Wren reads on Connect.
@@ -69,8 +75,8 @@ Thing's EEPROM.
 |---|---|---|
 | 0 | 4 | "WREN" |
 | 4 | 1 | The block's format: 1 |
-| 5 | 1 | Kernel version: 3 on the OLED board, 2 on the LED board |
-| 6 | 1 | Board: 1 the OLED board (and Wren 24), 2 the LED board |
+| 5 | 1 | Kernel version: 3 on the OLED board and Wren 24, 2 on the LED board |
+| 6 | 1 | Board: 1 the OLED board, 2 the LED board, 3 Wren 24 |
 | 7 | 1 | FAT version: 3 or 2 |
 | 8 | 2 | Program store address: $9680 or $9280 |
 | 10 | 1 | Program store blocks: 38 or 54 |
@@ -137,7 +143,7 @@ Stack effects are written before -- after; the top of the stack is on the right.
 | $73 | LOST | | -- events lost |
 | $74 | FLIP | | f -- (non-zero: the picture upside down) |
 | $75 | PULLUPS | | mask -- (bit n set: bn pulled up; clear: floating) |
-| $76 | LEDS | | v -- (LED Thing: bit n lights bn's LED) |
+| $76 | LEDS | | v -- (LED Thing: bit n lights bn's LED; Wren 24: bit 0 lights the user LED on D7) |
 
 Opcodes from $30 are dispatched through one table in the kernel, so they stay
 contiguous: a new opcode goes on the end.
@@ -145,7 +151,8 @@ contiguous: a new opcode goes on the end.
 The kernel is built for one board (`BOARD` in `Kernel.asm`). The OLED Thing's kernel
 ends its table at $75, so `LEDS` is a bad opcode there. The LED Thing's kernel has
 `LEDS`, and treats the OLED's services (`CLS` to `BAR`, `FLIP`, `ANALOG`) as bad opcodes.
-The compiler refuses the other board's words before either happens.
+Wren 24's kernel has the OLED Thing's services and `LEDS`. The compiler refuses a word
+the board has not got before any of these happens.
 
 Colours: 0 clear, 1 set, 2 invert. Pins: PA1 0, PA2 1, PA3 2, PD2 3, PD3 4; on the LED
 Thing, M2 (PA1) 0, M1 (PA2) 1, M0 (PA3) 2.

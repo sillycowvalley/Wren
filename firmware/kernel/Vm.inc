@@ -13,8 +13,8 @@ FAULT_OPCODE    equ 6
 FAULT_JUMP      equ 7
 
 OP_FIRST        equ $30         ; opcodes from here on are in op_table
-        IF BOARD = BOARD_LED
-OP_COUNT        equ $47         ; $30-$76: the LED Thing's LEDS is $76
+        IF BOARD <> BOARD_OLED
+OP_COUNT        equ $47         ; $30-$76: the LED Thing's and Wren 24's LEDS is $76
         ELSE
 OP_COUNT        equ $46         ; $30-$75
         ENDIF
@@ -31,6 +31,12 @@ vm_run:
 
 ; Each instruction starts here. Wren's debugger stops on this address.
 vm_next:
+        IF BOARD = BOARD_WREN24
+        tnz dbg                     ; a stop, a step or breakpoints asked over the serial port
+        jreq vm_go
+        call dbg_check              ; Serial.inc
+vm_go:
+        ENDIF
         call vm_fetch
         cp a,#OP_FIRST
         jrult vm_small
@@ -63,7 +69,7 @@ op_table:
         dc.w sv_inverse,sv_text,sv_hex,sv_dec,sv_bin,sv_bits,sv_bar,sv_wait         ; $61
         dc.w sv_eewrite,sv_inputs,sv_pin,sv_analog,sv_millis,sv_eeread,sv_rnd,sv_abs ; $69
         dc.w sv_min,sv_max,sv_lost,sv_flip,sv_pullups                               ; $71
-        IF BOARD = BOARD_LED
+        IF BOARD <> BOARD_OLED
         dc.w sv_leds                                                                ; $76
         ENDIF
 
@@ -633,7 +639,7 @@ pop_args_loop:
 pop_args_done:
         ret
 
-        IF BOARD = BOARD_OLED
+        IF BOARD <> BOARD_LED
 ; Copies args a0-a3 to the rectangle rx, ry, rw, rh.
 args_to_rect:
         ldw x,args
@@ -850,7 +856,7 @@ ee_wait:
 ee_same:
         ret
 
-        IF BOARD = BOARD_OLED
+        IF BOARD <> BOARD_LED
 ; PULLUPS mask: bit n pulls bn up (1) or leaves it floating (0). b0-b4 are PC7-PC3,
 ; b5-b7 PD6-PD4.
 sv_pullups:
@@ -934,7 +940,7 @@ pin_zero:
         clrw x
         jp vpush
 
-        IF BOARD = BOARD_OLED
+        IF BOARD <> BOARD_LED
 ; ANALOG p: 0-1023 from PD2 (AIN3) or PD3 (AIN4); other pins give 0. The pin's pull-up
 ; is turned off, since it would pull the voltage up: the pin is then an analog input.
 sv_analog:

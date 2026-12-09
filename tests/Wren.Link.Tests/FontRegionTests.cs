@@ -190,4 +190,26 @@ public class FontRegionTests
         Assert.True(link.Programmer.HoldsProgram(program));
         Assert.Equal(4321, RunAndReadFirstVariable(thing, link));
     }
+
+    [Fact]
+    public void Wren24sSerialCodeMovesAProgramOutOfItsBlocks()
+    {
+        var thing = new OledThing(DeviceInfo.Stm8s103f3);
+        var link = Connect(thing.Mcu);
+        link.Programmer.InstallKernel(Kernel.Image);                              // the OLED kernel: all 38 blocks
+        var program = Program();
+        link.Programmer.UploadProgram(program);
+        Assert.Contains(0, link.Programmer.ReadWear().ProgramBlocks);              // the least-written: from block 0
+
+        string firmware = Path.Combine(AppContext.BaseDirectory, "firmware");
+        var kernels = new[] { Board.OledThing, Board.LedThing, Board.Wren24 }.Select(b => Wren.Script.Kernel.Assemble(firmware, b).Image).ToList();
+        link.Programmer.InstallKernel(kernels, wren24: true);
+        link.Target.Connect();
+        var wear = link.Programmer.ReadWear();
+        Assert.All(wear.ProgramBlocks, b => Assert.True(b >= Wren.Script.Kernel.ReservedBlocks(Board.Wren24), $"block {b}"));
+        Assert.True(link.Programmer.HoldsProgram(program));
+        var fat = link.Target.Read(ProgramStore.FatAddress, ProgramStore.FatSize);
+        Assert.All(Enumerable.Range(0, 12), b => Assert.Equal(ProgramStore.KernelBlock, fat[ProgramStore.ChainOffset + b]));
+        Assert.Equal(2, wear.Installs);
+    }
 }

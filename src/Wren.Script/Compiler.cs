@@ -202,7 +202,7 @@ public sealed class Compiler
             DataBytes = dataBytes,
         };
 
-        int storeBlocks = StoreLayout.For(board).Blocks;
+        int storeBlocks = StoreLayout.For(board).Blocks - Kernel.ReservedBlocks(board);   // Wren 24: 26
         if (result.Blocks > storeBlocks)
             result.Errors.Add(new ScriptError(0, $"The program is {layout.Code.Length} bytes; the store holds {storeBlocks * 64}"));
         else if (dataBytes + result.Blocks > VariableArea)

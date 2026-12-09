@@ -1,6 +1,8 @@
 ; Wren kernel for the OLED Thing (STM8S003F3), the STM8S103F3 development board wired the
-; same way, and the LED Thing. BOARD (1 the OLED Thing, 2 the LED Thing) is set by Wren as
-; it assembles the kernel; IF BOARD = BOARD_OLED ... ELSE ... ENDIF keep each board's parts.
+; same way, the LED Thing and Wren 24. BOARD (1 the OLED Thing, 2 the LED Thing, 3 Wren 24)
+; is set by Wren as it assembles the kernel. Wren 24 is an OLED Thing with a serial port, so
+; IF BOARD <> BOARD_LED keeps what the OLED Thing and Wren 24 share, and
+; IF BOARD = BOARD_WREN24 Wren 24's own parts (its serial code is in Serial.inc).
 ;
 ; Start-up, loading the program (FAT in EEPROM), the event queue and its interrupts,
 ; and the dispatcher that runs event handlers on the VM. See docs/Design.md and
@@ -15,14 +17,16 @@
 
 BOARD_OLED      equ 1           ; the boards (the info block's board byte); BOARD is one of them
 BOARD_LED       equ 2
+BOARD_WREN24    equ 3
 
 ; ---- Memory ----
 
 ; Flash: the kernel from $8080, its info block at $9270 (fixed: Wren finds every kernel by it),
-; then on the OLED board the font tables in 16 blocks of their own, then the program store
-; to the end of flash. The UBC lock covers everything below the store.
+; then on the OLED board and Wren 24 the font tables in 16 blocks of their own, then the
+; program store to the end of flash (on Wren 24 its first 12 blocks hold the serial code).
+; The UBC lock covers everything below the store, and on Wren 24 the serial code too.
 INFO        equ $9270       ; the kernel info block, read by Wren (docs/Bytecode.md)
-        IF BOARD = BOARD_OLED
+        IF BOARD <> BOARD_LED
 KERNEL_VERSION equ 3
 FONTS       equ INFO+16     ; $9280: the font tables
 FONT_BLOCKS equ 16
@@ -31,13 +35,13 @@ STORE       equ FONTS+64*FONT_BLOCKS    ; $9680
 KERNEL_VERSION equ 2
 STORE       equ INFO+16     ; $9280
         ENDIF
-STORE_BLOCKS equ ($A000-STORE)/64   ; 38 on the OLED board, 54 on the LED board
+STORE_BLOCKS equ ($A000-STORE)/64   ; 38 on the OLED board and Wren 24, 54 on the LED board
 INFO_EEPROM equ INFO+11     ; 1  the Thing's EEPROM in 64-byte units (2: 128 bytes, 10: 640)
 INFO_SETTINGS equ INFO+12   ; 2  where the program settings (EEREAD/EEWRITE) are in EEPROM
 INFO_SETSIZE equ INFO+14    ; 2  how many setting bytes there are
 
 FAT         equ $4000
-        IF BOARD = BOARD_OLED
+        IF BOARD <> BOARD_LED
 FAT_FORMAT  equ 3           ; the FAT's version byte for this store
         ELSE
 FAT_FORMAT  equ 2
@@ -48,7 +52,7 @@ FAT_LENGTH  equ FAT+2
 FAT_CRC     equ FAT+4
 FAT_CHAIN   equ FAT+8                       ; next block, one byte per block
 FAT_COUNTS  equ FAT_CHAIN+STORE_BLOCKS      ; write counts, one byte per block
-        IF BOARD = BOARD_OLED
+        IF BOARD <> BOARD_LED
 FAT_INSTALLS equ FAT_COUNTS+STORE_BLOCKS    ; kernel installs, counted by Wren
 SETTINGS    equ FAT_INSTALLS+1              ; program settings in a 128-byte EEPROM: the rest of it
         ELSE
@@ -56,7 +60,12 @@ SETTINGS    equ FAT_COUNTS+STORE_BLOCKS
         ENDIF
 SETTINGS_SIZE equ FAT+128-SETTINGS          ; 43 or 12 (a 640-byte EEPROM keeps them at $4080: 512)
 
+        IF BOARD = BOARD_WREN24
+VSTACK_LOW  equ $00A8       ; VM value stack, grows down from $0100; Serial.inc's
+                            ; variables take $0080-$00A7
+        ELSE
 VSTACK_LOW  equ $0080       ; VM value stack, grows down from $0100
+        ENDIF
 VSTACK_TOP  equ $0100
 FB          equ $0100       ; frame buffer: 4 pages of 64 columns
 VARS        equ $0200       ; program variables; the block map sits at the top
@@ -161,7 +170,7 @@ DEBOUNCE_MS equ 20
         int exti_a                  ; 3 port A
         int unused_irq              ; 4 port B
         int unused_irq              ; 5 port C
-        IF BOARD = BOARD_OLED
+        IF BOARD <> BOARD_LED
         int exti_d                  ; 6 port D (at the end)
         ELSE
         int unused_irq              ; 6 port D: b0 and the LEDs, no LATCH pins
@@ -172,7 +181,7 @@ DEBOUNCE_MS equ 20
         org $8024
 bit_masks:  dc.b $01,$02,$04,$08,$10,$20,$40,$80
 
-        IF BOARD = BOARD_OLED
+        IF BOARD <> BOARD_LED
 oled_init_table:
         dc.b $AE                    ; display off
         dc.b $D5,$80                ; clock
@@ -194,6 +203,10 @@ oled_init_table:
 
 ; Messages: x, y, font, then the counted text.
 msg_err:    dc.b 0,0,1, 4,"ERR "
+        IF BOARD = BOARD_WREN24
+        org $8008+4*IRQ_UART1_RX
+        int uart_rx                 ; 18 UART1 RX: Wren 24's serial port (Serial.inc)
+        ENDIF
 msg_at:     dc.b 0,10,1, 3,"AT "
 msg_wren:   dc.b 20,4,2, 4,"Wren"
         ENDIF
@@ -202,16 +215,24 @@ msg_wren:   dc.b 20,4,2, 4,"Wren"
         int tim4_irq                ; 23 TIM4
 
 ; IRQs 24 to 29 are never enabled either: 24 more bytes.
-        IF BOARD = BOARD_OLED
+        IF BOARD <> BOARD_LED
 msg_noprog: dc.b 2,22,1, 10,"No program"
         ENDIF
 
 ; ---- Option bytes ----
 ; UBC (OPT1) write-protects everything below the store against firmware writes (the
 ; kernel, its info block and the OLED board's fonts: 90 blocks there, 74 on the LED
-; board), so a program upload can never damage them. NOPT1 is its complement.
+; board), and on Wren 24 the store's first 12 blocks, its serial code (102 blocks), so a
+; program upload can never damage them. NOPT1 is its complement.
+        IF BOARD = BOARD_WREN24
+LOADER      equ STORE           ; Serial.inc, in the program store's first blocks
+LOADER_BLOCKS equ 12            ; the FAT marks them $FD
+UBC_END     equ STORE+LOADER_BLOCKS*64
+        ELSE
+UBC_END     equ STORE
+        ENDIF
         org $4801
-        dc.b (STORE-$8000)/64, ~((STORE-$8000)/64) & $FF
+        dc.b (UBC_END-$8000)/64, ~((UBC_END-$8000)/64) & $FF
 
         org $8080
 unused_irq:
@@ -236,7 +257,7 @@ clear_ram:
         ; left open read 1; on the mode and spare pins (PA1-PA3, PD2, PD3); and on PD1 (SWIM,
         ; its reset state). Padded to the 16 bytes this code always took, so that the code
         ; after it does not move and a kernel update rewrites only this flash block.
-        IF BOARD = BOARD_OLED
+        IF BOARD <> BOARD_LED
         mov PA_CR1,#$0E
         mov PC_CR1,#$F8
         mov PD_CR1,#$7E
@@ -260,10 +281,13 @@ clear_ram:
         ldw x,#CSTACK_TOP
         ldw csp,x
 
-        IF BOARD = BOARD_OLED
+        IF BOARD <> BOARD_LED
         call i2c_init
         call oled_init
         call gfx_cls
+        ENDIF
+        IF BOARD = BOARD_WREN24
+        call uart_init
         ENDIF
 
         call load_program
@@ -326,7 +350,7 @@ idle:
         jra idle
 
 no_program:
-        IF BOARD = BOARD_OLED
+        IF BOARD <> BOARD_LED
         call gfx_cls
         ldw x,#msg_wren
         call draw_message
@@ -341,7 +365,7 @@ no_program:
         jra idle
         ENDIF
 
-        IF BOARD = BOARD_OLED
+        IF BOARD <> BOARD_LED
 ; Draws the message record at X: x, y, font, then the counted text.
 draw_message:
         clr tx
@@ -684,7 +708,7 @@ queue_full:
 
 ; ---- Inputs ----
 
-        IF BOARD = BOARD_OLED
+        IF BOARD <> BOARD_LED
 ; A = b7..b0. b0-b4 are PC7-PC3, b5-b7 are PD6-PD4. Bits are rotated into a byte on
 ; the CPU stack, so interrupts can use this too.
 read_inputs:
@@ -709,6 +733,9 @@ read_inputs:
         sll a                       ; PD4 = b7
         rrc (1,sp)
         pop a
+        IF BOARD = BOARD_WREN24
+        or a,#$60                   ; b5 and b6 are the serial lines: they read 1
+        ENDIF
         ret
 
 ; A = PA1,PA2,PA3,PD2,PD3 as bits 0-4.
@@ -995,7 +1022,7 @@ vm_error:
 
 
         include "Vm.inc"
-        IF BOARD = BOARD_OLED
+        IF BOARD <> BOARD_LED
         include "Graphics.inc"
         include "Oled.inc"
         ELSE
@@ -1087,9 +1114,15 @@ kernel_end:
         dc.w SETTINGS               ; +12 settings in EEPROM
         dc.w SETTINGS_SIZE          ; +14
 
-; ---- The OLED board's font tables, in their own blocks between the info block and the store ----
-        IF BOARD = BOARD_OLED
+; ---- The OLED board's and Wren 24's font tables, in their own blocks between the info block and the store ----
+        IF BOARD <> BOARD_LED
         org FONTS
         include "Fonts.inc"
 fonts_end:
+        ENDIF
+
+; ---- Wren 24's serial code, in the program store's first 12 blocks ----
+        IF BOARD = BOARD_WREN24
+        org LOADER
+        include "Serial.inc"
         ENDIF

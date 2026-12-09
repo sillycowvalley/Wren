@@ -300,16 +300,27 @@ public sealed class ThingProgrammer
     /// one's info block. A board Wren cannot tell gets nothing: a blank LED Thing is told
     /// from a blank OLED Thing only by its missing display, so it is refused rather than guessed.
     /// </summary>
-    public int InstallKernel(IEnumerable<MemoryImage> kernels)
+    public int InstallKernel(IEnumerable<MemoryImage> kernels) => InstallKernel(kernels, wren24: false);
+
+    /// <summary>
+    /// As InstallKernel(kernels), but with wren24 an OLED board (Wren 24 looks like an OLED
+    /// Thing to SWIM) gets Wren 24's kernel, and its FAT keeps the store's first 12 blocks for
+    /// the kernel's serial code.
+    /// </summary>
+    public int InstallKernel(IEnumerable<MemoryImage> kernels, bool wren24)
     {
         var found = DetectBoard();
         Say($"The board: {found.How}.");
         if (found.Board == Board.Unknown)
             throw new LinkException("Wren could not tell which Thing this is, so it installs nothing: " + found.How +
                 ". On an LED Thing, write Digicool's LED Thing firmware first (Write image…), then Install kernel.");
-        var kernel = kernels.FirstOrDefault(k => KernelInfo.Of(k)?.Board == found.Board)
-            ?? throw new LinkException($"This Wren has no kernel for the {(found.Board == Board.LedThing ? "LED Thing" : "OLED Thing")}.");
+        // Wren 24 looks like an OLED Thing to SWIM: it gets Wren 24's kernel only when asked for
+        // (USB debugging), and the OLED Thing's otherwise (all eight inputs).
+        var board = found.Board is Board.OledThing or Board.Wren24 ? (wren24 ? Board.Wren24 : Board.OledThing) : found.Board;
+        var kernel = kernels.FirstOrDefault(k => KernelInfo.Of(k)?.Board == board)
+            ?? throw new LinkException($"This Wren has no kernel for {Names.BoardName(board)}.");
         var layout = KernelInfo.Of(kernel)?.Layout ?? throw new LinkException("This Wren's kernel has no info block it knows.");
+        int reserved = Kernel.ReservedBlocks(board);
         bool large = EepromSizeCheck.HasExtraEeprom(target);
         Say(large ? "EEPROM: 640 bytes, so the program settings get 512 bytes at $4080." : $"EEPROM: 128 bytes, so the program settings get {layout.SettingsSize}.");
 
@@ -332,12 +343,14 @@ public sealed class ThingProgrammer
                     "too close to wearing out to take the kernel. Nothing was written.");
             newFat = ProgramStore.MigrateVersion2(fat);
         }
-        if (newFat == null && layout.InstallsOffset >= 0)
+        else if (reserved > 0 && layout.IsFormatted(fat) && layout.ProgramBlocks(fat).Any(b => b < reserved))
+            program = layout.ReadProgram(fat, ReadStore(layout));    // Wren 24's serial code takes its blocks: moved below
+        if (newFat == null && layout.InstallsOffset >= 0) newFat = layout.Empty();   // so the install can be counted
+        if (reserved > 0 && newFat != null)
         {
-            newFat = new byte[ProgramStore.FatSize];                 // an empty store, so the install can be counted
-            newFat[0] = layout.FatVersion;
-            newFat[1] = ProgramStore.FreeBlock;
-            for (int b = 0; b < layout.Blocks; b++) newFat[ProgramStore.ChainOffset + b] = ProgramStore.FreeBlock;
+            // Wren 24's serial code goes in the store's first blocks: the FAT marks them $FD.
+            newFat = layout.ReserveKernelBlocks(newFat, reserved) ?? newFat;
+            Say($"The program table keeps the store's first {reserved} blocks for Wren 24's serial code.");
         }
 
         int written = WriteImage(KernelInfo.ForEeprom(kernel, large ? 640 : 128), "kernel");
@@ -346,9 +359,9 @@ public sealed class ThingProgrammer
         if (layout.InstallsOffset >= 0) newFat[layout.InstallsOffset] = (byte)Math.Min(newFat[layout.InstallsOffset] + 1, 255);
         if (program != null)
         {
-            // The program again on the new layout: its blocks above the font tables are used
-            // where they are; any that were among the 16 are written to the least-written blocks.
-            var upload = layout.Plan(newFat, program, ReadStore(layout));
+            // The program again on the new layout: its blocks above the font tables (and Wren 24's
+            // serial code) are used where they are; the others go to the least-written blocks.
+            var upload = layout.Plan(newFat, program, ReadStore(layout), reserved);
             foreach (var (block, data) in upload.BlockWrites)
             {
                 Say($"Program block {block} at ${layout.BlockAddress(block):X4}");
@@ -479,7 +492,8 @@ public sealed class ThingProgrammer
         var layout = CurrentStore() ?? throw new LinkException("The Thing's kernel is older than this Wren's: click Install kernel first.");
         byte[] fat = target.Read(ProgramStore.FatAddress, ProgramStore.FatSize);
         // Read before writing: blocks the store already holds are chained, not written.
-        var upload = layout.Plan(fat, program, ReadStore(layout));
+        var info = ReadInfo()!;
+        var upload = layout.Plan(fat, program, ReadStore(layout), Kernel.ReservedBlocks(info.Board));
 
         foreach (var (block, data) in upload.BlockWrites)
         {

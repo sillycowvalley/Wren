@@ -38,11 +38,11 @@ Facts from RM0016 for the STM8S003 (low density):
 |---|---|---|---|
 | 0-1 | $8000-$807F | 128 B | Interrupt vectors (locked) |
 | 2-73 | $8080-$926F | 3.9 KB | Kernel code, locked by the UBC option byte; on the OLED board 673 bytes free before the info block |
-| 73 | $9270-$927F | 16 B | The kernel info block (Bytecode.md), at the end of block 73 on both boards |
-| 74-89 | $9280-$967F | 1 KB | OLED board: the font tables (667 bytes, 357 spare), locked with the kernel |
-| 90-127 | $9680-$9FFF | 2,432 B | OLED board: the program store, 38 blocks |
+| 73 | $9270-$927F | 16 B | The kernel info block (Bytecode.md), at the end of block 73 on every board |
+| 74-89 | $9280-$967F | 1 KB | OLED board and Wren 24: the font tables (667 bytes, 357 spare), locked with the kernel |
+| 90-127 | $9680-$9FFF | 2,432 B | OLED board: the program store, 38 blocks; on Wren 24 the first 12 hold its serial code, locked too, and programs get 26 (`docs/Wren24.md`) |
 | 74-127 | $9280-$9FFF | 3,456 B | LED board: the program store, 54 blocks (its kernel has no fonts) |
-| EEPROM | $4000-$4054 | 85 B | The FAT (OLED board): header, block chain, write counts and the install count |
+| EEPROM | $4000-$4054 | 85 B | The FAT (OLED board and Wren 24): header, block chain, write counts and the install count |
 | EEPROM | $4055-$407F | 43 B | Program settings (`EEREAD`/`EEWRITE`) on a 128-byte EEPROM (the LED board's FAT leaves 12, from $4074) |
 | EEPROM | $4080-$427F | 512 B | Program settings on a 640-byte EEPROM instead |
 
@@ -162,7 +162,7 @@ RAM budget (1 KB):
 |---|---|
 | 256 | Frame buffer (64x32, 1 bit per pixel) |
 | 256 | Program variables and arrays, sharing with the block map: the map takes one byte per block the program uses (1-54) and the variables get the rest (255-202) |
-| 128 | VM value stack |
+| 128 | VM value stack (88 on Wren 24, whose serial code takes $0080-$00A7) |
 | 64 | VM call stack |
 | 16 | Event queue (8 slots of event and value; 7 can wait) |
 | 96 | Kernel variables (timers, latches, debounce) |

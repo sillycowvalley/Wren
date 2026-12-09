@@ -8,6 +8,7 @@ public enum Board : byte
     Unknown = 0,
     OledThing = 1,
     LedThing = 2,
+    Wren24 = 3,
 }
 
 /// <summary>

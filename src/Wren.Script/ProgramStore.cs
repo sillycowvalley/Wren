@@ -24,7 +24,7 @@ public sealed class StoreLayout
     /// <summary>The OLED board's store at $9680, 38 blocks, above 16 blocks of font tables.</summary>
     public static readonly StoreLayout Version3 = new(3, 0x9680, true);
 
-    /// <summary>The layout this Wren's kernel for a board uses (Wren 24 runs the OLED board's).</summary>
+    /// <summary>The layout this Wren's kernel for a board uses (Wren 24's is the OLED board's, its first 12 blocks the kernel's).</summary>
     public static StoreLayout For(Board board) => board == Board.LedThing ? Version2 : Version3;
 
     /// <summary>The layout a FAT version byte names, or null for none Wren knows.</summary>
@@ -82,13 +82,14 @@ public sealed class StoreLayout
     /// the current program's or a freed one, is chained as it is and not written: editing
     /// the end of a program, or going back to an earlier one, costs few writes or none.
     /// The other blocks are written to the least-written blocks left; write counts, the
-    /// install count and program settings are kept.
+    /// install count and program settings are kept. The store's first reserved blocks are
+    /// the kernel's (Wren 24's serial code): never used, and marked $FD.
     /// </summary>
-    public Upload Plan(byte[]? currentFat, byte[] program, byte[]? store = null)
+    public Upload Plan(byte[]? currentFat, byte[] program, byte[]? store = null, int reserved = 0)
     {
         if (program.Length == 0) throw new ArgumentException("The program is empty", nameof(program));
         int needed = (program.Length + ProgramStore.BlockSize - 1) / ProgramStore.BlockSize;
-        if (needed > Blocks) throw new ArgumentException($"The program needs {needed} blocks; the store has {Blocks}", nameof(program));
+        if (needed > Blocks - reserved) throw new ArgumentException($"The program needs {needed} blocks; the store has {Blocks - reserved}", nameof(program));
 
         bool formatted = IsFormatted(currentFat);
         var counts = new int[Blocks];
@@ -107,6 +108,7 @@ public sealed class StoreLayout
         var chosen = new int[needed];
         var reused = new bool[needed];
         var taken = new bool[Blocks];
+        for (int b = 0; b < reserved; b++) taken[b] = true;    // the kernel's own blocks (Wren 24's serial code)
         if (store != null && formatted)
         {
             if (store.Length != Blocks * ProgramStore.BlockSize) throw new ArgumentException($"The store is {Blocks * ProgramStore.BlockSize} bytes", nameof(store));
@@ -142,7 +144,7 @@ public sealed class StoreLayout
         uploads = Math.Min(uploads + 1, 0xFFFF);
         fat[6] = (byte)(uploads >> 8);
         fat[7] = (byte)uploads;
-        for (int b = 0; b < Blocks; b++) fat[ProgramStore.ChainOffset + b] = ProgramStore.FreeBlock;
+        for (int b = 0; b < Blocks; b++) fat[ProgramStore.ChainOffset + b] = b < reserved ? ProgramStore.KernelBlock : ProgramStore.FreeBlock;
         for (int i = 0; i < needed; i++)
             fat[ProgramStore.ChainOffset + chosen[i]] = i + 1 < needed ? (byte)chosen[i + 1] : ProgramStore.LastBlock;
         for (int i = 0; i < needed; i++) if (!reused[i]) counts[chosen[i]]++;
@@ -159,6 +161,37 @@ public sealed class StoreLayout
             writes.Add((chosen[i], data));
         }
         return new Upload(this, writes, fat, Enumerable.Range(0, needed).Where(i => reused[i]).Select(i => chosen[i]).ToList());
+    }
+
+    /// <summary>
+    /// The FAT with its first reserved blocks marked as the kernel's ($FD), as installing Wren
+    /// 24's kernel needs: its serial code is written over them. A program that used any of
+    /// them is gone (no program); write counts, the install count and settings are kept. An
+    /// unformatted FAT becomes a formatted one with no program. Null when nothing changes.
+    /// </summary>
+    public byte[]? ReserveKernelBlocks(byte[]? fat, int reserved)
+    {
+        if (reserved <= 0) return null;
+        byte[] result = IsFormatted(fat) ? (byte[])fat!.Clone() : Empty();
+        var program = ProgramBlocks(result);
+        if (program.Any(b => b < reserved))
+        {
+            foreach (int b in program) result[ProgramStore.ChainOffset + b] = ProgramStore.FreeBlock;
+            result[1] = ProgramStore.FreeBlock;
+            result[2] = result[3] = 0;
+        }
+        for (int b = 0; b < reserved; b++) result[ProgramStore.ChainOffset + b] = ProgramStore.KernelBlock;
+        return fat != null && result.AsSpan().SequenceEqual(fat) ? null : result;
+    }
+
+    /// <summary>A FAT of this layout with no program: every block free and unwritten.</summary>
+    public byte[] Empty()
+    {
+        var fat = new byte[ProgramStore.FatSize];
+        fat[0] = FatVersion;
+        fat[1] = ProgramStore.FreeBlock;
+        for (int b = 0; b < Blocks; b++) fat[ProgramStore.ChainOffset + b] = ProgramStore.FreeBlock;
+        return fat;
     }
 
     /// <summary>The store blocks the current program occupies, in order; empty when there is none.</summary>
@@ -216,6 +249,9 @@ public static class ProgramStore
     public const int ChainOffset = 8;
     public const byte LastBlock = 0xFE;
     public const byte FreeBlock = 0xFF;
+
+    /// <summary>A block the kernel keeps for its own code (Wren 24's serial code): never free.</summary>
+    public const byte KernelBlock = 0xFD;
 
     /// <summary>How many blocks the OLED board's store gave up to its font tables (old blocks 0-15 at $9280).</summary>
     public const int FontBlocks = (0x9680 - 0x9280) / BlockSize;
