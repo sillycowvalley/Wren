@@ -76,7 +76,8 @@ jobs:
           dotnet @publish
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           New-Item -ItemType Directory -Force publish/docs/Infographics | Out-Null
-          Copy-Item docs/Infographics/*.png publish/docs/Infographics/
+          # Wren 24 is not offered in a release (OfferedBoards.ShowUnfinishedBoards), so its sheet stays out.
+          Get-ChildItem docs/Infographics -Filter *.png | Where-Object Name -notlike 'Wren24_*' | Copy-Item -Destination publish/docs/Infographics/
           Copy-Item README.md, LICENSE publish/
           Get-ChildItem publish -Filter *.pdb | Remove-Item
 
