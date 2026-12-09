@@ -44,26 +44,27 @@ RotatedHex, SerialDecoder, SevenSegment, Snake.
 
 ## Compression
 
-Measured on stand-in glyphs, since none are hand-drawn yet. JetBrains Mono Bold was scaled into
-each box and cut to one bit: NORMAL 10 x 12, LARGE 15 x 24 (strokes 2 and 3 px). Bytes
-are per glyph, averaged over the census characters.
-
-The stand-ins beside today's scaled SMALL: [Infographics/StandIn_Glyphs.png](Infographics/StandIn_Glyphs.png).
+Measured on the hand-drawn glyphs, `art/Glyphs/Normal.txt` (10 x 12, strokes 2) and
+`art/Glyphs/Large.txt` (15 x 24, strokes 3); the sheet is
+[Infographics/Glyphs.png](Infographics/Glyphs.png). Bytes a glyph, over all 36 of each.
 
 | Scheme | NORMAL | LARGE | How it works |
 |---|---|---|---|
 | Columns of whole bytes (today's format) | 20.0 | 45.0 | 2 or 3 bytes a column |
 | Packed bits | 15.0 | 45.0 | No rounding to whole bytes |
-| Column repeat | 17.9 | 35.5 | A flag bit a column: same as the last |
-| Column repeat, packed | 13.6 | 35.5 | |
-| **Run lengths (decided)** | **11.3** | **22.8** | Down each column, left to right, as one stream: lengths of off and on runs in turn, a nibble each (15 = add 15, go on) |
-| Column repeat, then run lengths | 11.1 | 19.7 | Saves 3 B at LARGE for more decoder code |
+| Column repeat | 15.9 | 32.6 | A flag bit a column: same as the last |
+| Column repeat, packed | 12.1 | 32.6 | |
+| **Run lengths (decided)** | **13.9** | **25.4** | Down each column, left to right, as one stream: lengths of off and on runs in turn, a nibble each (15 = add 15, go on) |
+| Column repeat, then run lengths | 12.2 | 20.2 | |
+
+The hand-drawn glyphs come out larger than the stand-ins first measured (JetBrains Mono
+Bold scaled, [Infographics/StandIn_Glyphs.png](Infographics/StandIn_Glyphs.png): 11.0 and
+21.5), because their strokes are wider and their ink fills the whole box.
 
 Run lengths suit this kernel well. Each run is one vertical stroke, so the decoder draws
 it with one `fill16` call (split where it passes the cell's bottom row). That replaces
 today's bit-by-bit loop, with fewer calls, so it is faster as well as smaller.
-Hand-drawn glyphs have cleaner edges than a scaled font, so their runs should be no worse.
-A glyph now varies in length, so the index carries a length byte beside each character code.
+A glyph varies in length, so the index carries a length byte beside each character code.
 
 ## TINY and SMALL: compress them too?
 
@@ -84,23 +85,24 @@ No. Measured on the kernel's own tables:
 
 ## What a program carries
 
-Glyphs run-length coded, plus 2 B a glyph (code, length) and 2 B a size (font, count):
+Hand-drawn glyphs, run-length coded, plus 2 B a glyph (code, length) and 2 B a size (font,
+count). `z` and `?` are not in the set, so Frequency and Touchstone carry one glyph fewer.
 
-| Program | Bytes | NORMAL | LARGE | Extra, today's format | Extra, run lengths | Program then | Blocks before, after |
-|---|---|---|---|---|---|---|---|
-| LibraryTour | 395 | 6 | 2 | 222 | 122 | 517 | 7, 9 |
-| LatchTest | 215 | 10 | - | 212 | 153 | 368 | 4, 6 |
-| Stopwatch | 348 | 10 | - | 212 | 153 | 501 | 6, 8 |
-| Voltmeter | 282 | 11 | - | 233 | 164 | 446 | 5, 7 |
-| Frequency | 376 | 12 | - | 254 | 183 | 559 | 6, 9 |
-| Latch | 34 | 16 | - | 338 | 233 | 267 | 1, 5 |
-| FaultDemo | 51 | - | 10 | 462 | 260 | 311 | 1, 5 |
-| OledThing | 509 | - | 16 | 738 | 403 | 912 | 8, 15 |
-| Touchstone | 1,053 | 20 | 17 | 1,206 | 671 | 1,724 | 17, 27 |
-| FontViewer, 0-9 A-Z | 507 | 36 | - | 758 | 471 | 978 | 8, 16 |
+| Program | Bytes | NORMAL | LARGE | Extra | Program then | Blocks before, after |
+|---|---|---|---|---|---|---|
+| LibraryTour | 395 | 6 | 2 | 149 | 544 | 7, 9 |
+| LatchTest | 215 | 10 | - | 192 | 407 | 4, 7 |
+| Stopwatch | 348 | 10 | - | 192 | 540 | 6, 9 |
+| Frequency | 376 | 11 | - | 203 | 579 | 6, 10 |
+| Voltmeter | 282 | 11 | - | 205 | 487 | 5, 8 |
+| Latch | 34 | 16 | - | 294 | 328 | 1, 6 |
+| FaultDemo | 51 | - | 10 | 310 | 361 | 1, 6 |
+| OledThing | 509 | - | 16 | 481 | 990 | 8, 16 |
+| Touchstone | 1,053 | 20 | 16 | 783 | 1,836 | 17, 29 |
+| FontViewer | 507 | 36 | - | 576 | 1,083 | 8, 17 |
 
-- The store is 38 blocks (2,432 B). Typical (median of the nine): +183 B, 3 blocks. Worst:
-  Touchstone, +671 B, 27 of 38 blocks, 708 B to spare.
+- The store is 38 blocks (2,432 B). Typical (median of the nine): +205 B, 4 blocks. Worst:
+  Touchstone, +783 B, 29 of 38 blocks, 596 B to spare.
 - The glyph section goes at the start of the image, before the handlers. Its blocks then
   keep their place across edits, and the store's block matching does not rewrite them.
   No new version byte: a new Wren replaces kernel and programs together.
@@ -133,15 +135,16 @@ the hand-drawn set, and any font the compiler could not resolve.
 
 ## The glyph set
 
-Decided: 0-9 and A-Z at both sizes, 72 glyphs, each drawn by hand. That covers every
-character the census found except three, which fall back to scaled SMALL: `z` in
-Frequency's "Hz", `?` in Touchstone's LARGE screen, and the kernel's "Wren". The
-per-program figures above count `z` and `?` as carried, so Frequency and Touchstone come
-out about 13 B and 25 B smaller.
+Decided: 0-9 and A-Z at both sizes, 72 glyphs, drawn by hand in `art/Glyphs`. First draft,
+for review. Strokes are 2 pixels at NORMAL and 3 at LARGE; corners are cut on a step; 0
+has a slash, as SMALL's does. Three characters the census found are not in the set and
+fall back to scaled SMALL: `z` in Frequency's "Hz", `?` in Touchstone's LARGE screen, and
+the kernel's "Wren".
 
 ## Encoding
 
-Decided: plain run lengths. Column repeat on top would save about 3 B a LARGE glyph
-(117 B over 0-9 and A-Z, about 50 B in a LARGE program) and almost nothing at NORMAL, for
-about 30-40 B more kernel code (estimate). The store has room: Touchstone, the worst case,
-leaves 708 B free.
+Decided: plain run lengths. Measured on the hand-drawn glyphs, column repeat on top would
+save about 5 B a LARGE glyph (187 B over all 36; about 95 B in OledThing, 120 B in
+Touchstone) and 2 B a NORMAL glyph, for about 30-40 B more kernel code (estimate). That is
+more than the 3 B measured on the stand-ins when this was decided. The store has room:
+Touchstone, the worst case, leaves 596 B free.
