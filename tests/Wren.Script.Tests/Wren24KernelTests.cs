@@ -147,3 +147,22 @@ public class Wren24SessionTests
         }
     }
 }
+
+public class PeripheralClockTests
+{
+    [Theory]
+    [InlineData(Board.OledThing, 0x11, 0x08)]    // I2C, TIM4; the ADC
+    [InlineData(Board.LedThing, 0x10, 0x00)]     // TIM4
+    [InlineData(Board.Wren24, 0x15, 0x08)]       // I2C, UART1, TIM4; the ADC
+    public void OnlyThePeripheralsTheKernelUsesAreClocked(Board board, int pckenr1, int pckenr2)
+    {
+        var kernel = Kernel.Assemble(Path.Combine(AppContext.BaseDirectory, "firmware"), board);
+        var session = new ThingSession(kernel, Wren.Emu.DeviceInfo.Stm8s103f3);
+        session.Upload("DIM n\nON EVERY 5\n n = n + 1\nEND ON\n");
+        session.PowerOn();
+        session.Run(0.3);
+        Assert.Equal(pckenr1, session.Mcu.Read(0x50C7));
+        Assert.Equal(pckenr2, session.Mcu.Read(0x50CA));
+        Assert.True(session.Mcu.Read(kernel.Symbol("VARS") + 1) > 20);       // the tick still runs
+    }
+}
