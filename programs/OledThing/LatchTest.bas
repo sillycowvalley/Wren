@@ -33,20 +33,20 @@ ON EVERY 1000 MS
   before = strobes
   CLS
   IF failed THEN
-    TEXT 0, 0, "FAILED", NORMAL
-    TEXT 0, 10, "GOT", SMALL
-    HEX 16, 10, got, 2, SMALL
-    TEXT 28, 10, "WANT", SMALL
-    HEX 48, 10, want, 2, SMALL
-    TEXT 0, 18, "AT", SMALL
-    DEC 12, 18, failRate, SMALL
-    TEXT 32, 18, "/S", SMALL
-    TEXT 0, 26, "LOST", SMALL
-    DEC 20, 26, LOST, SMALL                  ' strobes dropped by a full event queue
+    TEXT 0, 0, "FAILED", SMALL
+    TEXT 0, 10, "GOT", TINY
+    HEX 16, 10, got, 2, TINY
+    TEXT 28, 10, "WANT", TINY
+    HEX 48, 10, want, 2, TINY
+    TEXT 0, 18, "AT", TINY
+    DEC 12, 18, failRate, TINY
+    TEXT 32, 18, "/S", TINY
+    TEXT 0, 26, "LOST", TINY
+    DEC 20, 26, LOST, TINY                  ' strobes dropped by a full event queue
   ELSE
-    DEC 0, 0, rate, LARGE
-    TEXT 0, 18, "STROBES A SECOND", SMALL
-    IF locked THEN TEXT 0, 26, "ALL GOOD", SMALL ELSE TEXT 0, 26, "WAITING", SMALL
+    DEC 0, 0, rate, NORMAL
+    TEXT 0, 18, "STROBES A SECOND", TINY
+    IF locked THEN TEXT 0, 26, "ALL GOOD", TINY ELSE TEXT 0, 26, "WAITING", TINY
   END IF
   SHOW
 END ON

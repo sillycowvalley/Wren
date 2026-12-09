@@ -329,25 +329,30 @@ the order page has the last word. About $58 more per order for about 7 mm less b
 
 ## Firmware
 
-### Space: the OLED kernel is full
+### Space: the OLED kernel's room
 
-Measured on this branch's kernel with Wren.Asm:
+Measured with Wren.Asm. The OLED board's fonts now sit in 16 blocks of their own between
+the info block and the store ($9280-$967F), so the code has room again:
 
-| Kernel | Ends at | Bytes | Free below the info block ($9270) |
+| Kernel | Code ends at | Free below the info block ($9270) | Store |
 |---|---|---|---|
-| OLED Thing | $925C | 4,686 | **19** |
-| LED Thing | $89CA | 2,429 | 2,213 |
+| OLED board | $8FCF | 673 | $9680, 38 blocks |
+| Wren 24 | $8FDF | 657 | $9680, 38 blocks, the first 12 its serial code |
+| LED board | $89CA | 2,213 | $9280, 54 blocks |
 
-The serial loader cannot fit below $9270 beside the OLED code. **Michael's decision: the
-Wren 24 kernel takes the room from its own program store**, in the Wren 24 build only. The
-S103's program flash is rated 100,000 writes (ST DocID15441, Table 37) against the
-S003's 100, so Wren 24 needs less spare store for wear-levelling. **The Wren 24 kernel puts its serial code in the first 12
-blocks of the program store** ($9280-$957F, 768 bytes)
-and its FAT marks those blocks reserved with a new value, $FD ("kernel"). The FAT format,
-its version, the info block's place and the store address all stay as they are; Wren's
-planner treats $FD as never free; programs on Wren 24 get 42 blocks (2,688 bytes; the OLED
-Thing's own program is 502). The info block's store fields already tell Wren what a
-kernel offers.
+`docs/FontSpace.md` plans to spend most of the 673 bytes on better OLED text (smoothing,
+then hand-drawn hex digits), so the serial loader is still planned outside the code room.
+**Michael's decision: the Wren 24 kernel takes the room from its own program store**, in
+the Wren 24 build only. Wren 24's chip, the S103, is rated for far more flash writes than
+the S003's 100 (the docs have said 100,000, ST DocID15441 Table 37; the emulator models
+10,000; to be checked against the datasheet), so it needs less spare store for
+wear-levelling. **The Wren 24 kernel keeps its serial code in the first 12 blocks of the
+program store** ($9680-$997F, 768 bytes): its FAT marks them $FD ("kernel") and its UBC
+lock covers them (102 blocks), so programs on Wren 24 get 26 blocks (1,664 bytes; the
+OLED board's own program is 509). Only a Wren that knows FAT version 3 uploads to such a
+board, and it plans around the $FD blocks. One thing is open: the FAT's 8-bit write counts
+stop at 255, after which wear-levelling picks the lowest blocks every time, which matters
+only on the S103.
 
 ### The kernel's serial code
 
@@ -355,11 +360,12 @@ Built and tested in the emulator (`firmware/kernel/Serial.inc`, `tests/Wren.Scri
 
 | | Wren 24's kernel |
 |---|---|
-| Main code | The OLED Thing's, ending at $926D: 3 bytes under the info block. Wren 24 adds 14 bytes there: the hook in `vm_next`, `uart_init`'s call, D5/D6 reading 1, and `LEDS` in the opcode table |
-| Serial code | In the 12 blocks' 768 bytes: UART1, the start-up window, frames, breakpoints, stepping, `LEDS` |
+| Main code | The OLED board's, ending at $8FDF: 657 bytes under the info block. Wren 24 adds 16 bytes there: the hook in `vm_next`, `uart_init`'s call, D5/D6 reading 1, and `LEDS` in the opcode table |
+| Fonts | The OLED board's, at $9280-$967F |
+| Serial code | In the store's first 12 blocks' 768 bytes ($9680-$997F): UART1, the start-up window, frames, breakpoints, stepping, `LEDS` |
 | RAM | $0080-$00A7 for the serial code (frame, 8 breakpoints, flags); the value stack keeps $00A8-$00FF |
 | UART1 | 115200 baud (16 MHz HSI, UART_DIV 139), receive interrupt at level 2: above the tick, below the port interrupts, so a LATCH never waits for a flash write |
-| The Things | Their kernels are byte for byte as before (`KernelHashTests`) |
+| The Things | The LED Thing's kernel is byte for byte as before; the OLED Thing's changed once since, on purpose, for its fonts' blocks (`KernelHashTests`) |
 
 A frame is a command byte, a length (0-16), that many payload bytes, and a checksum (the
 sum of the rest, modulo 256). The receive interrupt collects a frame and acts on it there,
@@ -399,10 +405,13 @@ of the same shape. Wren sends one frame and waits for its answer before the next
 
 - `BOARD_WREN24 equ 3`. Wren 24 shares the OLED Thing's code, so those parts are in
   `IF BOARD <> BOARD_LED`; Wren 24's own parts are in `IF BOARD = BOARD_WREN24`, and its
-  serial code is `Serial.inc`, assembled at `LOADER` ($9280) after the info block. The
+  serial code is `Serial.inc`, assembled at `LOADER` ($9680, the store's first block) after
+  the info block and the fonts. The
   vector table puts UART1's receive vector ($8050) among the OLED's message tables.
-- **The OLED Thing's and LED Thing's kernels stay byte-identical**: `KernelHashTests`
-  holds both images' SHA-256 to what they were before Wren 24's work.
+- **Wren 24's work leaves the OLED Thing's and LED Thing's kernels byte-identical**:
+  `KernelHashTests` holds both images' SHA-256. The LED Thing's is as it was before Wren 24's
+  work; the OLED Thing's changed once since, on purpose, when its fonts got blocks of their
+  own (`docs/FontSpace.md`).
 - Kernel opcodes do not change: the serial code is not in the opcode table; `LEDS` ($76)
   is the LED Thing's opcode.
 
@@ -446,7 +455,7 @@ Built and tested against the emulated board (`tests/Wren.Link.Tests/KernelDebugg
   when the program changed; the port that answered last is tried first. **Tools →
   Firmware… → Install kernel**, over SWIM (PicoLink or ST-LINK), puts Wren 24's kernel on an
   OLED board while Board → Wren 24 is chosen, and its FAT keeps the store's first 12 blocks
-  (a program that used them is gone, and is uploaded again).
+  (a program that used them is read first and written back above them).
 - The emulated Wren 24 is the emulator's `Wren24` board (always the S103). Its panel names
   the inputs D7-D0, with D6 and D5 shown as TX and RX and not clickable (the serial lines
   read 1); it shows the PWR, RX, TX and USER LEDs (USER lights while D7 is low, from `LEDS 1`
@@ -496,8 +505,10 @@ Bring-up is not yet planned. Phases 4-6 need no board and stay here for when the
 
 <!-- 1 retired -->
 
-2. **Store blocks for the loader.** Reserving 12 store blocks with FAT value $FD is the
-   plan; say if Wren 24 should rather drop an OLED kernel feature to keep all 54.
+2. **Store blocks for the serial code.** Wren 24 keeps 12 of its 38 store blocks for its
+   serial code (FAT value $FD), leaving programs 26. The OLED code room (657 bytes on Wren
+   24) is planned for better text (`docs/FontSpace.md`); moving the serial code there
+   instead would give programs all 38 but leave the fonts' code no room.
 
 <!-- 3 retired -->
 

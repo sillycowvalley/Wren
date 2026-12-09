@@ -22,7 +22,7 @@ A Thing's flash is rated for only ~100 writes, so firmware reaches it last:
 
 - **Development board:** STM8S103F3P6 "minimum system" boards. They have the same core,
   peripherals and pins as the S003, including I2C on PB4/PB5, so the same binary runs on
-  both. 8 KB flash like the S003, but rated 100k writes instead of ~100, and 640 B
+  both. 8 KB flash like the S003, but rated for far more writes than ~100 (100k in these docs, 10k in the emulator: to be checked against the datasheet), and 640 B
   EEPROM. The board's test LED is usually on PB5 (SDA); remove it if I2C misbehaves.
   Cheap boards sometimes carry a relabelled S003; it would still work, with an
   unguaranteed flash rating.
@@ -60,14 +60,15 @@ first run. The firmware design is in [Design.md](Design.md) and the bytecode in
    S103 board first, then a Thing. A Raspberry Pi Pico does the same job at low SWIM
    speed and has programmed a Thing ([PicoLink.md](PicoLink.md)).
 3. **The firmware (done).** The kernel (VM, graphics, events, the program table) fits in
-   8 KB flash and 1 KB RAM beside a 3,456-byte program store, and ends with an info block
+   8 KB flash and 1 KB RAM beside a 2,432-byte program store (the LED board's: 3,456), its
+   font tables in 16 blocks of their own, and ends with an info block
    that tells Wren its version, board and the Thing's EEPROM. It runs on a real OLED Thing.
    Like Digicool's firmware, it sets the OLED up with segment remap and reversed COM
    scan, because the Thing's module is mounted rotated 180°. It also turns on pull-ups on
    b0–b7, so inputs left open read 1 (`PULLUPS` changes that). Programs reach a Thing over
    SWIM (Wren.Link). Install kernel first tells the board from its firmware or by asking
    for the OLED on I2C, and installs that board's kernel.
-4. **Wren BASIC (done).** The OLED Thing's own behaviour is 502 bytes of BASIC, the LED
+4. **Wren BASIC (done).** The OLED Thing's own behaviour is 509 bytes of BASIC, the LED
    Thing's 625.
 5. **Debugging on the Thing (built).** On **Debug → Target → Thing on the programmer** the
    main window runs and debugs a program on a real Thing with the same keys as the

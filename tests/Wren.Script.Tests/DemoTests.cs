@@ -359,6 +359,62 @@ public class DemoTests
     }
 
     [Fact]
+    public void TheFontViewerStepsThroughEveryCharacter()
+    {
+        var run = Run.Start(Program("OledThing", "FontViewer.bas"), seconds: 0.2);
+        void Press(Action<bool> pin)
+        {
+            pin(true);
+            run.For(0.04);
+            pin(false);
+            run.For(0.06);
+        }
+        // The character's cells: NORMAL at the top, then TINY and SMALL inverted in their rows.
+        void Shows(int code)
+        {
+            Assert.Equal(0, run.VmFault);
+            Assert.Equal(code, run.Global("code"));
+            var expected = new Panel();
+            expected.Text(27, 0, ((char)code).ToString(), 2);
+            expected.Text(31, 17, ((char)code).ToString(), 0);
+            expected.Text(30, 24, ((char)code).ToString(), 1);
+            for (int y = 0; y < 32; y++)
+                for (int x = 0; x < 64; x++)
+                {
+                    bool large = x >= 27 && x < 39 && y < 16;
+                    bool small = x >= 31 && x < 35 && y >= 17 && y < 23, normal = x >= 30 && x < 36 && y >= 24;
+                    if (large) Assert.True(expected.Lit[y, x] == run.Thing.Oled.Pixel(x, y), $"'{(char)code}' NORMAL at {x},{y}\n{run.Panel}");
+                    if (small) Assert.True(expected.Lit[y, x] != run.Thing.Oled.Pixel(x, y), $"'{(char)code}' TINY at {x},{y}");
+                    if (normal) Assert.True(expected.Lit[y, x] != run.Thing.Oled.Pixel(x, y), $"'{(char)code}' SMALL at {x},{y}");
+                }
+        }
+
+        Shows(32);
+        for (int code = 33; code <= 126; code++)
+        {
+            Press(low => run.Thing.Pd3Low = low);           // forward
+            Shows(code);
+        }
+        Press(low => run.Thing.Pd3Low = low);               // round to the start
+        Shows(32);
+        Press(low => run.Thing.Pd2Low = low);               // back, round to the end
+        Shows(126);
+        Press(low => run.Thing.Pd2Low = low);
+        Shows(125);
+
+        run.Thing.SetInputs(0x41);                           // b0-b7 jump to a character
+        run.For(0.1);
+        Shows('A');
+
+        run.Thing.HexLow = true;                             // stepping on its own
+        run.For(3.2);                                        // a step a second, from the PINS event
+        Shows('D');
+        run.Thing.HexLow = false;
+        run.For(2);
+        Shows('D');
+    }
+
+    [Fact]
     public void TheLibraryTourStepsThroughEveryPageWithoutAFault()
     {
         var run = Run.Start(Program("OledThing", "LibraryTour.bas"), seconds: 25);

@@ -222,29 +222,34 @@ public sealed class KernelLink : IDisposable
 
     public byte[] ReadFat() => Read(ProgramStore.FatAddress, ProgramStore.FatSize);
 
+    /// <summary>Wren 24's store: the OLED board's, its first 12 blocks the kernel's.</summary>
+    public static StoreLayout Store => StoreLayout.For(Board.Wren24);
+
     /// <summary>The store's wear as the kernel's program table records it.</summary>
     public StoreWear ReadWear()
     {
         byte[] fat = ReadFat();
-        bool formatted = ProgramStore.IsFormatted(fat);
+        bool formatted = Store.IsFormatted(fat);
         return new StoreWear(
-            formatted ? ProgramStore.WriteCounts(fat) : new int[ProgramStore.Blocks],
-            ProgramStore.ProgramBlocks(fat),
+            Store.WriteCounts(fat),
+            Store.ProgramBlocks(fat),
             formatted ? (fat[6] << 8) | fat[7] : 0,
-            formatted && fat[1] != ProgramStore.FreeBlock ? (fat[2] << 8) | fat[3] : 0);
+            formatted && fat[1] != ProgramStore.FreeBlock ? (fat[2] << 8) | fat[3] : 0,
+            Store.StoreAddress,
+            formatted ? fat[Store.InstallsOffset] : -1);
     }
 
     /// <summary>True when the kernel's store already holds exactly this program.</summary>
     public bool HoldsProgram(byte[] program)
     {
         byte[] fat = ReadFat();
-        if (!ProgramStore.IsFormatted(fat) || fat[1] == ProgramStore.FreeBlock || ((fat[2] << 8) | fat[3]) != program.Length) return false;
-        var blocks = ProgramStore.ProgramBlocks(fat);
+        if (!Store.IsFormatted(fat) || fat[1] == ProgramStore.FreeBlock || ((fat[2] << 8) | fat[3]) != program.Length) return false;
+        var blocks = Store.ProgramBlocks(fat);
         if (blocks.Count * ProgramStore.BlockSize < program.Length) return false;
         for (int i = 0; i * ProgramStore.BlockSize < program.Length; i++)
         {
             int n = Math.Min(ProgramStore.BlockSize, program.Length - i * ProgramStore.BlockSize);
-            byte[] held = Read(ProgramStore.StoreAddress + blocks[i] * ProgramStore.BlockSize, n);
+            byte[] held = Read(Store.BlockAddress(blocks[i]), n);
             if (!held.AsSpan().SequenceEqual(program.AsSpan(i * ProgramStore.BlockSize, n))) return false;
         }
         return true;
@@ -258,23 +263,23 @@ public sealed class KernelLink : IDisposable
     public void UploadProgram(byte[] program, int vmFaultAddress)
     {
         var hello = Hello();
-        if (hello.Info == null || hello.Info.FatVersion != ProgramStore.FatVersion || hello.Info.StoreAddress != ProgramStore.StoreAddress)
+        if (hello.Info?.Layout != Store)
             throw new LinkException("Wren 24's kernel is older than this Wren's: install it again over SWIM.");
         Stop();
         Write(vmFaultAddress, new byte[] { 0xFF });
         byte[] fat = ReadFat();
-        byte[] store = Read(ProgramStore.StoreAddress, ProgramStore.Blocks * ProgramStore.BlockSize);
-        var upload = ProgramStore.Plan(fat, program, store, ReservedBlocks);
+        byte[] store = Read(Store.StoreAddress, Store.Blocks * ProgramStore.BlockSize);
+        var upload = Store.Plan(fat, program, store, ReservedBlocks);
         foreach (var (block, data) in upload.BlockWrites)
         {
-            int address = ProgramStore.StoreAddress + block * ProgramStore.BlockSize;
+            int address = Store.BlockAddress(block);
             Say($"Program block {block} at ${address:X4}");
             Write(address, data);
         }
         Write(ProgramStore.FatAddress, upload.Fat);
         foreach (var (block, data) in upload.BlockWrites)
         {
-            if (!Read(ProgramStore.StoreAddress + block * ProgramStore.BlockSize, data.Length).AsSpan().SequenceEqual(data))
+            if (!Read(Store.BlockAddress(block), data.Length).AsSpan().SequenceEqual(data))
                 throw new LinkException($"Program block {block} did not read back as written.");
         }
         if (!ReadFat().AsSpan().SequenceEqual(upload.Fat)) throw new LinkException("The program table did not read back as written.");

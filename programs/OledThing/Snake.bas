@@ -153,7 +153,7 @@ SUB GameOver
   CLS
   BOX 0, 0, 64, 32
   TEXT 5, 6, "GAME OVER"
-  TEXT 14, 18, "SCORE", SMALL
-  DEC 38, 18, score, SMALL
+  TEXT 14, 18, "SCORE", TINY
+  DEC 38, 18, score, TINY
   over = 40                     ' about 3 seconds
 END SUB

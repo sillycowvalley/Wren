@@ -100,7 +100,7 @@ public class Wren24SerialTests
         if (source != null)
         {
             var program = Compile(source);
-            board.Mcu.Load(ProgramStore.Plan(null, program.Image, reserved: 12).Bytes());
+            board.Mcu.Load(StoreLayout.Version3.Plan(null, program.Image, reserved: 12).Bytes());
         }
         board.PowerOn();
         var link = new Serial24(board);
@@ -165,7 +165,7 @@ public class Wren24SerialTests
         link.Write(0x4100, 0xDE, 0xAD, 0xBE, 0xEF);             // a word
         link.Write(0x4105, 0x42);                               // a byte
         Assert.Equal(new byte[] { 0xDE, 0xAD, 0xBE, 0xEF, 0, 0x42 }, link.Read(0x4100, 6));
-        int block = ProgramStore.StoreAddress + 20 * 64;
+        int block = StoreLayout.Version3.StoreAddress + 20 * 64;
         link.Write(block, 1, 2, 3, 4);
         Assert.Equal(new byte[] { 1, 2, 3, 4 }, link.Read(block, 4));
         Assert.Equal(1, board.Mcu.FlashBlockCycles[(block - 0x8000) / 64] > 0 ? 1 : 0);
@@ -175,7 +175,7 @@ public class Wren24SerialTests
     public void TheKernelAndItsSerialCodeRefuseWrites()
     {
         var (board, link) = Boot();
-        foreach (int address in new[] { 0x8100, ProgramStore.StoreAddress, ProgramStore.StoreAddress + 11 * 64 + 60 })
+        foreach (int address in new[] { 0x8100, StoreLayout.Version3.StoreAddress, StoreLayout.Version3.StoreAddress + 11 * 64 + 60 })
         {
             byte before = board.Mcu.Read(address);
             Assert.Equal(('!', 4), Unpack(link.Send('w', (byte)(address >> 8), (byte)address, 0x11, 0x22, 0x33, 0x44)));
@@ -188,9 +188,9 @@ public class Wren24SerialTests
     {
         var (board, link) = Boot();
         var program = Compile("DIM n\nON START\n n = 1234\n LEDS 1\nEND ON\n");
-        var upload = ProgramStore.Plan(link.Read(ProgramStore.FatAddress, 128), program.Image, reserved: 12);
+        var upload = StoreLayout.Version3.Plan(link.Read(ProgramStore.FatAddress, 128), program.Image, reserved: 12);
         Assert.All(upload.BlockWrites, w => Assert.True(w.Block >= 12));
-        foreach (var (b, data) in upload.BlockWrites) link.WriteAll(ProgramStore.StoreAddress + b * 64, data);
+        foreach (var (b, data) in upload.BlockWrites) link.WriteAll(StoreLayout.Version3.StoreAddress + b * 64, data);
         link.WriteAll(ProgramStore.FatAddress, upload.Fat);
         Assert.Equal('x', link.Send('x').Cmd);
         board.Mcu.Run(0.15);
@@ -283,7 +283,7 @@ public class Wren24SerialTests
         var board = new Wren24();
         board.Mcu.Load(KernelInfo.ForEeprom(Kernel.Image, 640).Bytes);
         var program = Compile(Counter);
-        board.Mcu.Load(ProgramStore.Plan(null, program.Image, reserved: 12).Bytes());
+        board.Mcu.Load(StoreLayout.Version3.Plan(null, program.Image, reserved: 12).Bytes());
         board.PowerOn();
         var link = new Serial24(board);
         Assert.Equal('R', link.Next()!.Value.Cmd);

@@ -29,36 +29,45 @@ Event numbers: 0 START, 1 CHANGE, 2 PINS, 3-7 LATCH, 8-12 PRESS, 13-17 RELEASE
 
 ## The FAT (EEPROM)
 
-The program store is the last 54 blocks of flash, $9280-$9FFF. Block n is at
-$9280 + 64 n.
+The program store runs to the end of flash: on the OLED board the last 38 blocks,
+$9680-$9FFF (FAT version 3), above its font tables at $9280-$967F; on the LED board the
+last 54, $9280-$9FFF (FAT version 2). Block n is at the store address + 64 n.
 
-| Address | Bytes | Contents |
+| Address | Bytes | Contents (version 3, the OLED board) |
 |---|---|---|
-| $4000 | 1 | FAT version: 2 |
-| $4001 | 1 | First block of the program (0-53), $FF for none |
+| $4000 | 1 | FAT version: 3 |
+| $4001 | 1 | First block of the program (0-37), $FF for none |
 | $4002 | 2 | Program length in bytes |
 | $4004 | 2 | CRC-16/CCITT (start $FFFF, polynomial $1021) of the program |
 | $4006 | 2 | Upload count |
-| $4008 | 54 | Next block for each block (0-53), $FE last, $FF free, $FD the kernel's (Wren 24: blocks 0-11) |
-| $403E | 54 | Times each block has been written |
-| $4074 | 12 | Program settings on a 128-byte EEPROM (`EEREAD`, `EEWRITE`, n = 0-11) |
+| $4008 | 38 | Next block for each block (0-37), $FE last, $FF free, $FD the kernel's (Wren 24: blocks 0-11) |
+| $402E | 38 | Times each block has been written |
+| $4054 | 1 | Kernel installs, counted by Wren (stops at 255) |
+| $4055 | 43 | Program settings on a 128-byte EEPROM (`EEREAD`, `EEWRITE`, n = 0-42) |
 
-On a Thing with a 640-byte EEPROM the program settings are $4080-$427F instead (n =
-0-511); the kernel's info block says which. FAT version 1 was the 47-block store at
-$9440 (with 26 setting bytes from $4066); Install kernel rewrites a version 1 table as
-version 2, the program in place: old block n is new block n + 7.
+Version 2 (the LED board) has the same header, then 54 next-block bytes at $4008 (0-53),
+54 write counts at $403E, no install count, and 12 setting bytes at $4074 (n = 0-11).
 
-The kernel image also sets the UBC option byte to 74 blocks, so firmware can never
-write the kernel ($8000-$927F); only a SWIM programmer can.
+On a board with a 640-byte EEPROM the program settings are $4080-$427F instead (n =
+0-511); the kernel's info block says which. Install kernel brings an older table up to
+date: version 1 (the 47-block store at $9440, 26 setting bytes from $4066) is read as
+version 2 with the program in place (old block n is block n + 7); on the OLED board
+version 2 becomes version 3 (old block n + 16 is block n, the program is planned again on
+the new store, and the 12 setting bytes move to $4055).
 
-Wren 24's kernel keeps its serial code (`Serial.inc`) in the store's first 12 blocks,
-$9280-$957F: its FAT marks them $FD, never free, so programs get the other 42 blocks
-(2,688 bytes), and its UBC option byte is 86 blocks ($8000-$957F). The store's address,
-its 54 blocks and the FAT's layout are the same as on the Things.
+The kernel image also sets the UBC option byte to the blocks below the store (90 on the
+OLED board, 74 on the LED board), so firmware can never write the kernel, its info block
+or the fonts; only a SWIM programmer can.
+
+Wren 24's kernel has the OLED board's fonts and store (FAT version 3), and keeps its
+serial code (`Serial.inc`) in the store's first 12 blocks, $9680-$997F: its FAT marks
+them $FD, never free, so programs get the other 26 blocks (1,664 bytes), and its UBC
+option byte is 102 blocks ($8000-$997F). Only a Wren that knows FAT version 3 uploads to
+it, and every such Wren plans around the $FD blocks.
 
 ## The kernel info block
 
-Sixteen bytes at $9270, the end of the kernel's last block, which Wren reads on Connect.
+Sixteen bytes at $9270, the end of block 73 on both boards, which Wren reads on Connect.
 Wren fills in bytes 11-15 for each Thing as it installs the kernel, after checking the
 Thing's EEPROM.
 
@@ -66,14 +75,14 @@ Thing's EEPROM.
 |---|---|---|
 | 0 | 4 | "WREN" |
 | 4 | 1 | The block's format: 1 |
-| 5 | 1 | Kernel version: 2 |
-| 6 | 1 | Board: 1 the OLED Thing, 2 the LED Thing, 3 Wren 24 |
-| 7 | 1 | FAT version: 2 |
-| 8 | 2 | Program store address: $9280 |
-| 10 | 1 | Program store blocks: 54 |
-| 11 | 1 | The Thing's EEPROM in 64-byte units: 2 (128 bytes) or 10 (640) |
-| 12 | 2 | Where the program settings start in EEPROM: $4074 or $4080 |
-| 14 | 2 | How many setting bytes there are: 12 or 512 |
+| 5 | 1 | Kernel version: 3 on the OLED board and Wren 24, 2 on the LED board |
+| 6 | 1 | Board: 1 the OLED board, 2 the LED board, 3 Wren 24 |
+| 7 | 1 | FAT version: 3 or 2 |
+| 8 | 2 | Program store address: $9680 or $9280 |
+| 10 | 1 | Program store blocks: 38 or 54 |
+| 11 | 1 | The board's EEPROM in 64-byte units: 2 (128 bytes) or 10 (640) |
+| 12 | 2 | Where the program settings start in EEPROM: $4055 (LED board $4074) or $4080 |
+| 14 | 2 | How many setting bytes there are: 43 (LED board 12) or 512 |
 
 ## Opcodes
 
@@ -147,7 +156,7 @@ the board has not got before any of these happens.
 
 Colours: 0 clear, 1 set, 2 invert. Pins: PA1 0, PA2 1, PA3 2, PD2 3, PD3 4; on the LED
 Thing, M2 (PA1) 0, M1 (PA2) 1, M0 (PA3) 2.
-Fonts: SMALL 0, NORMAL 1, LARGE 2, BIG 3.
+Fonts: TINY 0, SMALL 1, NORMAL 2, LARGE 3, HUGE 4.
 
 ## Calls
 

@@ -82,7 +82,7 @@ public class KernelDebuggerTests
         int vars = Kernel.Symbol("VARS");
         Assert.Equal(11, (fake.Board.Mcu.Read(vars + 2) << 8) | fake.Board.Mcu.Read(vars + 3));   // b
         Assert.Equal(1, fake.Resets);
-        Assert.All(ProgramStore.ProgramBlocks(Enumerable.Range(0, 128).Select(i => fake.Board.Mcu.Read(0x4000 + i)).ToArray()),
+        Assert.All(StoreLayout.Version3.ProgramBlocks(Enumerable.Range(0, 128).Select(i => fake.Board.Mcu.Read(0x4000 + i)).ToArray()),
             b => Assert.True(b >= KernelLink.ReservedBlocks));
     }
 
@@ -281,7 +281,7 @@ public class Wren24InstallTests
         Assert.Equal(640, info.EepromSize);
         var fat = link.Target.Read(ProgramStore.FatAddress, ProgramStore.FatSize);
         Assert.All(Enumerable.Range(0, 12), b => Assert.Equal(ProgramStore.KernelBlock, fat[ProgramStore.ChainOffset + b]));
-        Assert.Equal(86, link.Target.ReadByte(ThingProgrammer.OptionUbc));
+        Assert.Equal(102, link.Target.ReadByte(ThingProgrammer.OptionUbc));
     }
 
     [Fact]

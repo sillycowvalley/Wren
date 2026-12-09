@@ -100,7 +100,7 @@ public sealed class KernelDebugger : IThingDebugger
             var hello = link.Hello();
             if (hello.Board != Board.Wren24)
                 throw new LinkException("this is not Wren 24: Things are debugged through a programmer.");
-            if (hello.Info == null || hello.Info.FatVersion != ProgramStore.FatVersion || hello.Info.StoreAddress != ProgramStore.StoreAddress
+            if (hello.Info?.Layout != KernelLink.Store
                 || hello.KernelVersion != kernel.Symbol("KERNEL_VERSION"))
                 throw new LinkException("Wren 24 does not run this Wren's kernel: install it over SWIM with Tools → Firmware… first.");
             return new KernelDebugger(link, kernel);

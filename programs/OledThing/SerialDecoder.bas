@@ -35,14 +35,14 @@ ON EVERY 20 MS
   fresh = FALSE
   CLS
   ' The bits so far, newest on the right; a line; the log, oldest first; the count.
-  IF have > 0 THEN BIN 0, 0, shift, have, NORMAL
+  IF have > 0 THEN BIN 0, 0, shift, have, SMALL
   BOX 0, 9, 64, 1
   FOR i = 0 TO KEEP - 1
     IF taken > KEEP - 1 - i THEN
-      HEX (i MOD 5) * 13, 12 + (i / 5) * 7, heard((oldest + i) MOD KEEP), 2, SMALL
+      HEX (i MOD 5) * 13, 12 + (i / 5) * 7, heard((oldest + i) MOD KEEP), 2, TINY
     END IF
   NEXT
-  TEXT 0, 26, "BYTES", SMALL
-  DEC 24, 26, taken, SMALL
+  TEXT 0, 26, "BYTES", TINY
+  DEC 24, 26, taken, TINY
   SHOW
 END ON

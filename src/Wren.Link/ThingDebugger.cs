@@ -38,6 +38,7 @@ public sealed class ThingDebugger : IThingDebugger
     private readonly byte[] ram = new byte[1024];
     private CompiledProgram? program;
     private IReadOnlyList<int> blocks = Array.Empty<int>();
+    private StoreLayout store = StoreLayout.Version3;
     private HashSet<int> statementStarts = new();
     private StepKind step;
     private int stepDepth;
@@ -124,7 +125,7 @@ public sealed class ThingDebugger : IThingDebugger
             if (link.Target.NoAccess)
                 throw new LinkException("The Thing refuses memory access (read-out protection?): see Tools → Firmware….");
             var info = link.Programmer.ReadInfo();
-            if (info == null || info.FatVersion != ProgramStore.FatVersion || info.StoreAddress != ProgramStore.StoreAddress)
+            if (info == null || link.Programmer.CurrentStore() == null)
                 throw new LinkException("The Thing does not run this Wren's kernel: install it with Tools → Firmware… first.");
             if (info.Board != kernel.Board)
                 throw new LinkException(info.Board == Board.LedThing
@@ -150,7 +151,8 @@ public sealed class ThingDebugger : IThingDebugger
         program = compiled;
         statementStarts = compiled.Lines.Select(l => l.Address).ToHashSet();
         link.Programmer.UploadIfChanged(compiled.Image);
-        blocks = ProgramStore.ProgramBlocks(link.Target.Read(ProgramStore.FatAddress, ProgramStore.FatSize));
+        store = StoreLayout.For(kernel.Board);
+        blocks = store.ProgramBlocks(link.Target.Read(ProgramStore.FatAddress, ProgramStore.FatSize));
         if (!debug)
         {
             Trace("Start: without debugging");
@@ -426,7 +428,7 @@ public sealed class ThingDebugger : IThingDebugger
     private int FirstAddress(int line) => program!.Lines.First(l => l.Line == line).Address;
 
     /// <summary>Where program address a sits in flash, through the program table's chain.</summary>
-    private int Physical(int a) => ProgramStore.StoreAddress + blocks[a / ProgramStore.BlockSize] * ProgramStore.BlockSize + a % ProgramStore.BlockSize;
+    private int Physical(int a) => store.BlockAddress(blocks[a / ProgramStore.BlockSize]) + a % ProgramStore.BlockSize;
 
     private void WriteAddress(int register, int address)
     {

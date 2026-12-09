@@ -37,12 +37,19 @@ Facts from RM0016 for the STM8S003 (low density):
 | Blocks | Address | Size | Use |
 |---|---|---|---|
 | 0-1 | $8000-$807F | 128 B | Interrupt vectors (locked) |
-| 2-73 | $8080-$927F | 4.6 KB | Kernel, locked by the UBC option byte; 19 bytes free before the info block |
-| 73 | $9270-$927F | 16 B | The kernel info block (Bytecode.md), the end of the kernel's last block |
-| 74-127 | $9280-$9FFF | 3.4 KB | Program store: 54 blocks (3,456 bytes); on Wren 24 the first 12 hold its serial code (`docs/Wren24.md`) |
-| EEPROM | $4000-$4073 | 116 B | The FAT: header, block chain and write counts |
-| EEPROM | $4074-$407F | 12 B | Program settings (`EEREAD`/`EEWRITE`) on a 128-byte EEPROM |
+| 2-73 | $8080-$926F | 3.9 KB | Kernel code, locked by the UBC option byte; on the OLED board 673 bytes free before the info block |
+| 73 | $9270-$927F | 16 B | The kernel info block (Bytecode.md), at the end of block 73 on every board |
+| 74-89 | $9280-$967F | 1 KB | OLED board and Wren 24: the font tables (667 bytes, 357 spare), locked with the kernel |
+| 90-127 | $9680-$9FFF | 2,432 B | OLED board: the program store, 38 blocks; on Wren 24 the first 12 hold its serial code, locked too, and programs get 26 (`docs/Wren24.md`) |
+| 74-127 | $9280-$9FFF | 3,456 B | LED board: the program store, 54 blocks (its kernel has no fonts) |
+| EEPROM | $4000-$4054 | 85 B | The FAT (OLED board and Wren 24): header, block chain, write counts and the install count |
+| EEPROM | $4055-$407F | 43 B | Program settings (`EEREAD`/`EEWRITE`) on a 128-byte EEPROM (the LED board's FAT leaves 12, from $4074) |
 | EEPROM | $4080-$427F | 512 B | Program settings on a 640-byte EEPROM instead |
+
+The OLED board's fonts have blocks of their own so that the text can improve without taking
+the kernel's code room, and so that a change to the code never moves them (or a change to
+them the code). The store gave up 16 blocks for them; `docs/FontSpace.md` is the study
+behind this, with the wear it costs.
 
 ## Wear levelling: the FAT in EEPROM
 
@@ -50,14 +57,18 @@ A program may sit in any blocks of the store, in any order. The EEPROM describes
 
 | EEPROM | Bytes | Contents |
 |---|---|---|
-| $4000 | 1 | Format version: 2 |
-| $4001 | 1 | First block of the program (0-53), or $FF for no program |
+| $4000 | 1 | Format version: 3 |
+| $4001 | 1 | First block of the program (0-37), or $FF for no program |
 | $4002 | 2 | Length of the bytecode in bytes |
 | $4004 | 2 | CRC-16 of the bytecode |
 | $4006 | 2 | Upload count |
-| $4008 | 54 | Chain: for each block, the next block of the program (0-53), $FE for the last one, $FF for free |
-| $403E | 54 | Write counts: how many times each block has been written |
-| $4074 | 12 | Program settings, on a 128-byte EEPROM |
+| $4008 | 38 | Chain: for each block, the next block of the program (0-37), $FE for the last one, $FF for free |
+| $402E | 38 | Write counts: how many times each block has been written |
+| $4054 | 1 | Kernel installs, counted by Wren (stops at 255) |
+| $4055 | 43 | Program settings, on a 128-byte EEPROM |
+
+That is the OLED board's FAT. The LED board's is version 2: 54 blocks, its chain at $4008,
+its counts at $403E, no install count and 12 setting bytes at $4074 (Bytecode.md).
 
 Writing a program (Wren does this over SWIM and reads everything back):
 
@@ -65,7 +76,8 @@ Writing a program (Wren does this over SWIM and reads everything back):
    already holds, byte for byte (the current program's or one left by an earlier
    program), is chained as it is and not written. The other blocks are taken from those
    left, least-written first. The old program is replaced, so all its blocks are free for
-   the new one: a program can use the whole store (3,456 bytes).
+   the new one: a program can use the whole store (2,432 bytes on the OLED board, 3,456
+   on the LED board).
 2. Write the program's new blocks; each is one block write, one wear cycle. On
    `OledThing.bas` (8 blocks), changing a number or adding a statement near the end
    writes 1 block, and going back to a program uploaded earlier writes none; an edit near
@@ -76,16 +88,17 @@ Writing a program (Wren does this over SWIM and reads everything back):
 At start-up the kernel checks the CRC, follows the chain once and builds a RAM table
 from program address to physical block, so the VM finds any byte with one lookup.
 
-How far this stretches the ~100 writes (54-block store), for programs that differ in
-every block (reused blocks cost nothing, so real use goes further). Choosing the
-least-written blocks keeps all 54 within one write of each other:
+How far this stretches the ~100 writes (the OLED board's 38-block store), for programs
+that differ in every block (reused blocks cost nothing, so real use goes further: an edit
+to `OledThing.bas` rewrites about 5 of its 8 blocks). Choosing the least-written blocks
+keeps all 38 within one write of each other:
 
 | Program size | Blocks | Uploads before any block reaches 100 writes |
 |---|---|---|
-| 128 B | 2 | about 2,700 |
-| 256 B | 4 | about 1,350 |
-| 1 KB | 16 | about 335 |
-| 3,456 B (largest) | 54 | 100 |
+| 128 B | 2 | about 1,900 |
+| 256 B | 4 | about 950 |
+| 1 KB | 16 | about 235 |
+| 2,432 B (largest) | 38 | 100 |
 
 Wren shows the write counts after every upload. The EEPROM itself is rated ~100k
 writes, so the FAT outlasts the flash many times over.
@@ -100,9 +113,19 @@ the development board and installed on a Thing only a handful of times. Before w
 Install kernel checks the board (Digicool's firmware, a Wren kernel's info block, or an
 OLED answering on I2C) and installs that board's kernel, refusing a board it cannot tell;
 it checks the EEPROM's
-size and records it in the kernel's info block. A Thing whose FAT is version 1 (the
-47-block store at $9440) keeps its program: old block n is new block n + 7 at the same
-address, so the table is rewritten with the program and its write counts in place.
+size and records it in the kernel's info block, and counts the install in the FAT.
+
+An OLED board whose FAT is version 2 (the 54-block store at $9280, before the fonts had
+blocks of their own) keeps its program, its blocks' write counts and its settings. Install
+kernel reads the FAT and the whole store before it writes anything, and refuses (writing
+nothing) if one of the 16 blocks that become font tables has been written more than 80
+times. Old block n + 16 is new block n at the same address, with its write count; the
+program is planned again on the new store, so its blocks above the fonts stay where they
+are and any among the 16 are written to the least-written blocks, which is not counted as
+an upload. On a 128-byte EEPROM the 12 setting bytes move to the start of the 43. An older
+Wren that puts its kernel back leaves a version 2 FAT, which the next install moves again.
+A FAT of version 1 (the 47-block store at $9440) is read as version 2 first: its old block
+n is version 2's block n + 7, at the same address.
 
 ## The VM
 
@@ -129,7 +152,7 @@ costs few bytes:
   constant (`PIXEL x,y` means colour 1).
 - `IF` and loops use short relative jumps (2 bytes) wherever they reach.
 
-For example, `HEX 21, 2, shown, 2, LARGE` is 7 bytes. The whole "usual views" program
+For example, `HEX 21, 2, shown, 2, NORMAL` is 7 bytes. The whole "usual views" program
 below comes to about 100 bytes: 2 blocks, so about 2,700 uploads before a block
 reaches its rating.
 
@@ -188,16 +211,17 @@ Built-in services:
 | Area | Statements and functions |
 |---|---|
 | Display | `CLS`, `SHOW` (send the frame buffer to the OLED), `PIXEL x,y[,c]`, `LINE x1,y1,x2,y2[,c]`, `BOX x,y,w,h[,c]`, `FILL x,y,w,h[,c]`, `INVERT x,y,w,h`, `CONTRAST n`, `INVERSE on`, `FLIP on` (upside down, for a Thing mounted the other way up) |
-| Text and numbers | `TEXT x,y,"text"[,font]`, `HEX x,y,v,digits[,font]`, `DEC x,y,v[,font]`, `BIN x,y,v,bits[,font]`, `BITS x,y,w,h,v` (eight cells, b7 on the left: filled for a 1 bit, outlined for a 0, as the Thing's own BAR view), `BAR x,y,w,h,v,max` |
-| Fonts | `SMALL` (3x5: 16 columns x 5 rows; capitals only: lowercase is drawn as capitals), `NORMAL` (5x7: 10 x 4), `LARGE` (5x7 drawn 2x: 10x14, 5 x 2), `BIG` (5x7 drawn 3x across and 4x down: 15x28 in an 18x32 cell, 3 characters on one line) |
+| Text and numbers | `TEXT x,y,"text"[,font]` (`""` in the text is one `"`), `HEX x,y,v,digits[,font]`, `DEC x,y,v[,font]`, `BIN x,y,v,bits[,font]`, `BITS x,y,w,h,v` (eight cells, b7 on the left: filled for a 1 bit, outlined for a 0, as the Thing's own BAR view), `BAR x,y,w,h,v,max` |
+| Fonts | `TINY` (3x5: 16 columns x 5 rows; capitals only: lowercase is drawn as capitals), `SMALL` (5x7: 10 x 4), `NORMAL` (5x7 drawn 2x: 10x14, 5 x 2), `LARGE` (5x7 drawn 3x across and 4x down: 15x28 in an 18x32 cell, 3 characters on one line), `HUGE` (5x7 drawn 6x across and 5x down: 30x35 in a 36x40 cell; its digits and capitals are 30x30, so two hex digits fill the screen) |
 | Inputs | `INPUTS` (b0-b7 as a byte), `PIN(PA1)` and so on (0 or 1), `ANALOG(PD2)` and `ANALOG(PD3)` (0-1023; this turns the pin's pull-up off, so that pin is then an analog input, not a button) |
 | Time | `MILLIS` (wraps every 65.5 s), `WAIT ms` |
-| Storage | `EEREAD(n)`, `EEWRITE n, v` for the setting bytes: 12 on a 128-byte EEPROM (n = 0-11), 512 on a 640-byte one (only writes when the value changes; beyond the last, EEWRITE does nothing and EEREAD gives 0) |
+| Storage | `EEREAD(n)`, `EEWRITE n, v` for the setting bytes: on a 128-byte EEPROM 43 on the OLED board (n = 0-42) and 12 on the LED board (n = 0-11), 512 on a 640-byte one (only writes when the value changes; beyond the last, EEWRITE does nothing and EEREAD gives 0) |
 | Pins | `PULLUPS mask`: bit n pulls bn up (1) or leaves it floating (0); all are pulled up at start (`PULLUPS &HFF`). The chip has no pull-downs |
 | Other | `RND(n)`, `ABS(v)`, `MIN(a,b)`, `MAX(a,b)`, `LOST` |
 
-`LARGE` and `BIG` are drawn by scaling the 5x7 font at run time, which saves the 1 KB a
+`NORMAL`, `LARGE` and `HUGE` are drawn by scaling the 5x7 font at run time, which saves the 1 KB a
 separate 16x32 table would take.
+Every character in each font: [Infographics/Font_Reference.png](Infographics/Font_Reference.png).
 
 ### Examples
 
@@ -220,10 +244,10 @@ END ON
 SUB Draw
   CLS
   IF PIN(PA1) AND PIN(PA2) THEN       ' both shown
-    HEX 21, 2, shown, 2, LARGE
+    HEX 21, 2, shown, 2, NORMAL
     BITS 4, 21, 56, 9, shown
   ELSEIF PIN(PA1) THEN                ' BAR pulled low: big digits only
-    HEX 16, 2, shown, 2, BIG
+    HEX 16, 2, shown, 2, LARGE
   ELSEIF PIN(PA2) THEN                ' HEX pulled low: bit cells only
     BITS 0, 8, 64, 16, shown
   END IF
@@ -240,8 +264,8 @@ DIM top, bottom
 
 ON START
   CLS
-  TEXT 0, 0, "PD3 --", NORMAL
-  TEXT 0, 16, "PD2 --", NORMAL
+  TEXT 0, 0, "PD3 --", SMALL
+  TEXT 0, 16, "PD2 --", SMALL
   SHOW
 END ON
 
@@ -257,11 +281,11 @@ END ON
 
 SUB Draw
   CLS
-  TEXT 0, 0, "PD3", NORMAL
-  HEX 24, 0, top, 2, NORMAL
+  TEXT 0, 0, "PD3", SMALL
+  HEX 24, 0, top, 2, SMALL
   BITS 0, 9, 64, 6, top
-  TEXT 0, 16, "PD2", NORMAL
-  HEX 24, 16, bottom, 2, NORMAL
+  TEXT 0, 16, "PD2", SMALL
+  HEX 24, 16, bottom, 2, SMALL
   BITS 0, 25, 64, 6, bottom
   SHOW
 END SUB
@@ -271,10 +295,12 @@ END SUB
 
 `programs/OledThing/OledThing.bas` recreates the OLED Thing's firmware in Wren BASIC: the HEX,
 BAR and combined views, INV, Dice Roll, and v1.1's PD3 Latch and PD2 Hold, laid out and
-timed as Digicool's firmware does them; only the hex digits are in Wren's font. It is 502
-bytes (8 blocks). Its tests compare its pixels with what Digicool's firmware showed in
-the emulator: its bit cells drawn by the same rule, and its die faces as hashes (the faces
-are Digicool's artwork, so only their hashes are in the tests).
+timed as Digicool's firmware does them, with two exceptions: the hex digits are in Wren's
+font, and the combined view is Wren's own, LARGE digits at the top over the bit cells cut
+to 6 rows (y 26-31). It is 509 bytes (8 blocks). Its tests compare its pixels with what
+Digicool's firmware showed in the emulator: its bit cells drawn by the same rule, and its
+die faces as hashes (the faces are Digicool's artwork, so only their hashes are in the
+tests).
 
 ## Digicool's firmware on this machine
 
@@ -300,8 +326,10 @@ image fetched or found in the folder is added, its board taken from Digicool's f
   build left the OLED kernel's bytes unchanged, so it costs the OLED Things no flash writes.
 
 - **Kernel** in STM8 assembly under `firmware/kernel/`, assembled by Wren.Asm when Wren
-  starts. It is about 4.6 KB and must end below its info block at $9270 (the assembler
-refuses an overlap; a test checks the store at $9280).
+  starts. Its code must end below its info block at $9270, and on the OLED board the font
+  tables follow the info block from $9280 and must end below the store at $9680 (the
+  assembler refuses an overlap, Wren refuses a kernel that reaches its store, and tests
+  check both).
   Kept small by: the VM calling each instruction's routine (which ends in a 1-byte
   `RET`), one dispatch table for opcodes $30-$75, the assembler's `RELAX` directive
   (`JP`/`CALL` become 2-byte `JRA`/`CALLR` where the target is near), and the vector
@@ -324,6 +352,7 @@ refuses an overlap; a test checks the store at $9280).
 
 ## Open questions
 
-- **Kernel space.** 19 bytes are free below the info block at $9270. A larger kernel
-  feature needs more trimming or the store moved up another block (64 bytes of program
-  space each).
+- **Kernel space.** On the OLED board 673 bytes of code room are free below the info block
+  and 357 bytes in the font tables' blocks. `docs/FontSpace.md` plans to spend them on
+  smoothing scaled text (about 235 bytes of code) and hand-drawn hex digits for LARGE and
+  HUGE (a 320-byte table and about 127 bytes of code), in that order.

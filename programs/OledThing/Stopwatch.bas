@@ -66,18 +66,18 @@ END SUB
 SUB Draw
   DIM b
   CLS
-  Two 6, 0, seconds, 12, LARGE
+  Two 6, 0, seconds, 12, NORMAL
   FILL 31, 12, 3, 3                          ' the decimal point
-  Two 36, 0, hundredths, 12, LARGE
+  Two 36, 0, hundredths, 12, NORMAL
   BAR 0, 19, 64, 4, hundredths, 99
-  TEXT 0, 26, "BEST", SMALL
+  TEXT 0, 26, "BEST", TINY
   b = Best
   IF b > 0 THEN
-    Two 20, 26, b / 100, 4, SMALL
+    Two 20, 26, b / 100, 4, TINY
     PIXEL 28, 30
-    Two 30, 26, b MOD 100, 4, SMALL
+    Two 30, 26, b MOD 100, 4, TINY
   ELSE
-    TEXT 20, 26, "--", SMALL
+    TEXT 20, 26, "--", TINY
   END IF
   SHOW
 END SUB

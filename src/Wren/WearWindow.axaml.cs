@@ -7,13 +7,13 @@ using Wren.Script;
 
 namespace Wren;
 
-/// <summary>A grid of the program store's 54 blocks and the writes the Thing has recorded for each.</summary>
+/// <summary>A grid of the program store's blocks and the writes the board has recorded for each.</summary>
 public partial class WearWindow : Window
 {
     /// <summary>The rated program/erase cycles of a Thing's (STM8S003) flash.</summary>
     public const int RatedWrites = 100;
 
-    public WearWindow() : this(new StoreWear(new int[ProgramStore.Blocks], Array.Empty<int>(), 0, 0)) { }
+    public WearWindow() : this(new StoreWear(new int[StoreLayout.Version3.Blocks], Array.Empty<int>(), 0, 0, StoreLayout.Version3.StoreAddress)) { }
 
     private readonly WindowLayout layout;
 
@@ -45,13 +45,14 @@ public partial class WearWindow : Window
                        (wear.ProgramLength > 0
                            ? $"Program: {wear.ProgramLength} bytes in block{(program.Count == 1 ? "" : "s")} {string.Join(", ", wear.ProgramBlocks)}.  "
                            : "No program.  ") +
-                       $"Most writes to one block: {most} of about {RatedWrites}.  Writes in all: {total}.";
+                       $"Most writes to one block: {most} of about {RatedWrites}.  Writes in all: {total}." +
+                       (wear.Installs >= 0 ? $"  Kernel installs counted: {wear.Installs}." : "");
 
-        for (int block = 0; block < ProgramStore.Blocks; block++)
+        for (int block = 0; block < wear.WriteCounts.Count; block++)
         {
             int writes = block < wear.WriteCounts.Count ? wear.WriteCounts[block] : 0;
             bool holdsProgram = program.Contains(block);
-            int address = ProgramStore.StoreAddress + block * ProgramStore.BlockSize;
+            int address = wear.StoreAddress + block * ProgramStore.BlockSize;
             var cell = new Border
             {
                 Background = new SolidColorBrush(Shade(writes)),

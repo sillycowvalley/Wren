@@ -37,8 +37,8 @@ public class OledThingProgramTests
         return p.ToString();
     }
 
-    /// <summary>The bit cells along the bottom (rows 24-31), under the hex digits.</summary>
-    private static string FactoryBits(int v) => Rows(Cells(v, 24, 31), 24, 31);
+    /// <summary>The bit cells along the bottom (rows 26-31, with 24-25 dark), under the hex digits.</summary>
+    private static string BottomBits(int v) => Rows(Cells(v, 26, 31), 24, 31);
 
     /// <summary>Digicool's die faces 1-6 as its firmware shows them: the first 16 hex digits of the SHA-256 of the panel's text.</summary>
     private static readonly string[] FaceHashes =
@@ -73,19 +73,19 @@ public class OledThingProgramTests
     public void HexAndBarByDefault()
     {
         var run = Start(0xA5);
-        Assert.Equal(FactoryBits(0xA5), Rows(run.Panel, 24, 31));   // the bit cells
-        Assert.Equal(Rows(Digits(21, 2, 0xA5, 2), 0, 23), Rows(run.Panel, 0, 23));  // Wren's digits
+        Assert.Equal(BottomBits(0xA5), Rows(run.Panel, 24, 31));   // the bit cells
+        Assert.Equal(Rows(Digits(10, 0, 0xA5, 3, 37), 0, 23), Rows(run.Panel, 0, 23));  // LARGE at the top
         Assert.False(run.Thing.Oled.Inverse);
         run.Thing.SetInputs(0x3C);
         run.For(0.05);
-        Assert.Equal(FactoryBits(0x3C), Rows(run.Panel, 24, 31));
+        Assert.Equal(BottomBits(0x3C), Rows(run.Panel, 24, 31));
     }
 
     [Fact]
     public void BarLowShowsBigDigitsWhereDigicoolsAre()
     {
         var run = Start(0xF0, t => t.BarLow = true);
-        Assert.Equal(Digits(10, 0, 0xF0, 3, 37), run.Panel);
+        Assert.Equal(Digits(10, 4, 0xF0, 3, 37), run.Panel);
     }
 
     [Fact]
@@ -101,7 +101,7 @@ public class OledThingProgramTests
         var run = Start(0x12);
         run.Thing.BarLow = true;
         run.For(0.05);
-        Assert.Equal(Digits(10, 0, 0x12, 3, 37), run.Panel);
+        Assert.Equal(Digits(10, 4, 0x12, 3, 37), run.Panel);
         run.Thing.BarLow = false;
         run.Thing.HexLow = true;
         run.For(0.05);
@@ -128,10 +128,10 @@ public class OledThingProgramTests
         run.Thing.SetInputs(0x99);
         run.Thing.Pd3Low = false;
         run.For(0.05);
-        Assert.Equal(FactoryBits(0x42), Rows(run.Panel, 24, 31));
+        Assert.Equal(BottomBits(0x42), Rows(run.Panel, 24, 31));
         run.Thing.Reset();
         run.For(0.1);
-        Assert.Equal(FactoryBits(0x99), Rows(run.Panel, 24, 31));
+        Assert.Equal(BottomBits(0x99), Rows(run.Panel, 24, 31));
     }
 
     [Fact]
@@ -142,10 +142,10 @@ public class OledThingProgramTests
         run.For(0.05);
         run.Thing.SetInputs(0x77);
         run.For(0.05);
-        Assert.Equal(FactoryBits(0x11), Rows(run.Panel, 24, 31));
+        Assert.Equal(BottomBits(0x11), Rows(run.Panel, 24, 31));
         run.Thing.Pd2Low = false;
         run.For(0.05);
-        Assert.Equal(FactoryBits(0x77), Rows(run.Panel, 24, 31));
+        Assert.Equal(BottomBits(0x77), Rows(run.Panel, 24, 31));
     }
 
     [Fact]
@@ -166,7 +166,7 @@ public class OledThingProgramTests
         run.Thing.HexLow = false;               // back to hex and bits
         run.Thing.BarLow = false;
         run.For(0.1);
-        Assert.Equal(FactoryBits(0xFF), Rows(run.Panel, 24, 31));
+        Assert.Equal(BottomBits(0xFF), Rows(run.Panel, 24, 31));
     }
 
     [Fact]

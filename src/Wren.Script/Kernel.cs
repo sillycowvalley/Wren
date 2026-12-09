@@ -43,11 +43,14 @@ public sealed class Kernel
         assembler.Defines["BOARD"] = (long)board;
         var result = assembler.Assemble(File.ReadAllText(Path.Combine(kernelFolder, "Kernel.asm")), "Kernel.asm");
         if (!result.Success) throw new InvalidOperationException("The kernel did not assemble:\n" + string.Join("\n", result.Errors));
-        // Wren 24's serial code sits in the store's first blocks, which its FAT marks reserved.
-        int top = ProgramStore.StoreAddress + ReservedBlocks(board) * ProgramStore.BlockSize;
+        // On the OLED board and Wren 24 the fonts sit below the store; Wren 24's serial code
+        // sits in the store's first blocks, which its FAT marks reserved.
+        int top = StoreLayout.For(board).BlockAddress(ReservedBlocks(board));
         int end = result.Image.Bytes.Max(kv => kv.Key);
         if (end >= top)
             throw new InvalidOperationException($"The kernel ends at ${end:X4}, inside the program store at ${top:X4}");
+        if (result.Symbols["kernel_end"] > KernelInfo.Address)
+            throw new InvalidOperationException($"The kernel's code ends at ${result.Symbols["kernel_end"]:X4}, past its info block at ${KernelInfo.Address:X4}");
         return new Kernel(result, board);
     }
 

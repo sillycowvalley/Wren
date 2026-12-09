@@ -62,11 +62,11 @@ public sealed class Panel
         var fonts = Fonts();
         var table = font == 0 ? fonts["FontSmall"] : fonts["FontNormal"];
         int cols = font == 0 ? 3 : 5, rows = font == 0 ? 6 : 8, pitch = font == 0 ? 4 : 6;
-        int sx = font switch { 2 => 2, 3 => 3, _ => 1 }, sy = font switch { 2 => 2, 3 => 4, _ => 1 };
+        int sx = font switch { 2 => 2, 3 => 3, 4 => 6, _ => 1 }, sy = font switch { 2 => 2, 3 => 4, 4 => 5, _ => 1 };
         foreach (char ch in text)
         {
             char shown = ch is >= ' ' and <= '~' ? ch : '?';
-            if (font == 0 && shown >= 96) shown = (char)(shown - 32);   // SMALL has no lowercase
+            if (font == 0 && shown >= 96) shown = (char)(shown - 32);   // TINY has no lowercase
             int index = shown - 32;
             for (int c = 0; c < pitch; c++)
             {

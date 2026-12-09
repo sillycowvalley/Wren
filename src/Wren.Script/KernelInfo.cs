@@ -12,18 +12,18 @@ public enum Board : byte
 }
 
 /// <summary>
-/// The kernel's info block: 16 bytes at a fixed address just below the program store, which
+/// The kernel's info block: 16 bytes at a fixed address ($9270, just above the kernel), which
 /// Wren reads on Connect (docs/Bytecode.md). Wren fills in the EEPROM bytes for each Thing as
 /// it installs the kernel.
 /// </summary>
 public sealed record KernelInfo(int Format, int KernelVersion, Board Board, int FatVersion,
     int StoreAddress, int StoreBlocks, int EepromSize, int SettingsAddress, int SettingsSize)
 {
-    public const int Address = ProgramStore.StoreAddress - Size;
+    public const int Address = 0x9270;
     public const int Size = 16;
 
-    /// <summary>The settings in a 128-byte EEPROM: what is left of it after the FAT.</summary>
-    public const int SmallSettingsAddress = ProgramStore.FatAddress + ProgramStore.SettingsOffset;
+    /// <summary>The store layout this block describes, or null when Wren knows none like it.</summary>
+    public StoreLayout? Layout => StoreLayout.Of(this);
 
     /// <summary>The settings in a 640-byte EEPROM: all of $4080-$427F.</summary>
     public const int LargeSettingsAddress = 0x4080, LargeSettingsSize = 512;
@@ -49,9 +49,10 @@ public sealed record KernelInfo(int Format, int KernelVersion, Board Board, int 
     {
         var copy = new MemoryImage();
         foreach (var (a, v) in kernel.Bytes) copy[a] = v;
+        var layout = Of(kernel)?.Layout ?? throw new ArgumentException("The kernel image has no info block Wren knows", nameof(kernel));
         bool large = eepromSize >= 640;
-        int settings = large ? LargeSettingsAddress : SmallSettingsAddress;
-        int size = large ? LargeSettingsSize : ProgramStore.SettingsSize;
+        int settings = large ? LargeSettingsAddress : ProgramStore.FatAddress + layout.SettingsOffset;
+        int size = large ? LargeSettingsSize : layout.SettingsSize;
         copy[Address + 11] = (byte)((large ? 640 : 128) / 64);
         copy[Address + 12] = (byte)(settings >> 8);
         copy[Address + 13] = (byte)settings;

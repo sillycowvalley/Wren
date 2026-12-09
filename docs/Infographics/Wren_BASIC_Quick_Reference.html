@@ -5,11 +5,11 @@
   To render the PNG in Edge or Chrome:
     1. Open this file in the browser.
     2. Press F12 for DevTools, then Ctrl+Shift+M for the device toolbar.
-    3. Choose Responsive and set the size to 1920 x 1460.
+    3. Choose Responsive and set the size to 1920 x 1500.
     4. In the toolbar's menu (the three dots) add "device pixel ratio" if it is hidden,
        and set it to 2.
     5. In the same menu choose "Capture screenshot".
-    6. The result is 3840 x 2920. Save it over Wren_BASIC_Quick_Reference.png.
+    6. The result is 3840 x 3000. Save it over Wren_BASIC_Quick_Reference.png.
 
   Fonts: "Liberation Sans" and "DejaVu Sans Mono". If they are not installed the browser
   falls back to Arial and Consolas, which are close but may move a line or two.
@@ -34,7 +34,7 @@
     --kw: #a23b00;
   }
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  html, body { width: 1920px; height: 1460px; overflow: hidden; }
+  html, body { width: 1920px; height: 1500px; overflow: hidden; }
   body {
     background: var(--page);
     color: var(--ink);
@@ -179,9 +179,9 @@
   </div>
   <div class="chips">
     <span class="chip"><b>16-bit</b> signed integers</span>
-    <span class="chip"><b>64 x 32</b> OLED, 4 fonts</span>
+    <span class="chip"><b>64 x 32</b> OLED, 5 fonts</span>
     <span class="chip"><b>8</b> LEDs</span>
-    <span class="chip"><b>3,456 B</b> program store</span>
+    <span class="chip"><b>2,432 B</b> program store</span>
     <span class="chip">keywords in any case</span>
   </div>
 </header>
@@ -245,8 +245,8 @@
 
 <span class="k">ON LATCH</span> PD3          <span class="k">SUB</span> Draw
   top = <span class="k">VALUE</span>           CLS
-  Draw                  HEX 0, 0, top, 2, LARGE
-<span class="k">END ON</span>                  HEX 0, 16, bottom, 2, LARGE
+  Draw                  HEX 0, 0, top, 2, NORMAL
+<span class="k">END ON</span>                  HEX 0, 16, bottom, 2, NORMAL
                         BITS 30, 2, 32, 12, top
 <span class="k">ON LATCH</span> PD2            BITS 30, 18, 32, 12, bottom
   bottom = <span class="k">VALUE</span>        SHOW
@@ -315,7 +315,7 @@
         <tr><td class="k"><code>BITS x, y, w, h, v</code></td><td>Eight cells for v's low byte, b7 on the left: filled for 1, outlined for 0</td></tr>
         <tr><td class="k"><code>BAR x, y, w, h, v, max</code></td><td>A bar filled in proportion to v / max</td></tr>
       </table>
-      <p class="note" style="margin-top:4px">The font defaults to <code>NORMAL</code>; (x, y) is the top-left corner of the text.</p>
+      <p class="note" style="margin-top:4px">The font defaults to <code>SMALL</code>; (x, y) is the top-left corner of the text.</p>
     </div>
 
     <div class="panel">
@@ -326,9 +326,9 @@
     <div class="panel" style="flex:1">
       <h2>Limits</h2>
       <table>
-        <tr><td class="k">Program</td><td>54 blocks of 64 B = 3,456 B (the store in flash)</td></tr>
+        <tr><td class="k">Program</td><td>38 blocks of 64 B = 2,432 B (the store in flash; the LED board: 54, 3,456 B)</td></tr>
         <tr><td class="k">Variables</td><td>256 B, shared with the block map (1 B per program block)</td></tr>
-        <tr><td class="k">Settings</td><td>12 EEPROM bytes, or 512 on a Thing with 640 B; <code>EEREAD</code> / <code>EEWRITE</code></td></tr>
+        <tr><td class="k">Settings</td><td>43 EEPROM bytes (the LED board: 12), or 512 with 640 B; <code>EEREAD</code> / <code>EEWRITE</code></td></tr>
         <tr><td class="k">Timers</td><td>At most 4 <code>ON EVERY</code> handlers</td></tr>
       </table>
     </div>
@@ -349,13 +349,13 @@
         <tr><td class="k"><code>WAIT ms</code></td><td>Pause; events wait meanwhile</td></tr>
         <tr><td class="k"><code>LEDS v</code> <span class="only led">LED</span></td><td>Bit n of v lights bn's LED</td></tr>
         <tr><td class="k"><code>PULLUPS mask</code></td><td>Bit n pulls bn up (1) or lets it float (0); all up at start. The LED Thing's b6 and b7 have none</td></tr>
-        <tr><td class="k"><code>EEREAD(n)</code></td><td>Setting byte n, 0-11 (0-511 with 640 B of EEPROM)</td></tr>
+        <tr><td class="k"><code>EEREAD(n)</code></td><td>Setting byte n, 0-42 (LED board 0-11; 0-511 with 640 B of EEPROM)</td></tr>
         <tr><td class="k"><code>EEWRITE n, v</code></td><td>Store setting byte n; writes only when it changes</td></tr>
         <tr><td class="k"><code>RND(n)</code></td><td>Random number, 0 to n-1</td></tr>
         <tr><td class="k"><code>ABS(v)</code>, <code>MIN(a, b)</code>, <code>MAX(a, b)</code></td><td>The usual</td></tr>
         <tr><td class="k"><code>LOST</code></td><td>Events lost because the queue was full</td></tr>
       </table>
-      <p class="note" style="margin-top:4px">Constants: <code>TRUE</code> -1, <code>FALSE</code> 0, <code>ON</code> 1, <code>OFF</code> 0; pins <span class="only oled">OLED</span> <code>PA1 PA2 PA3 PD2 PD3</code>, <span class="only led">LED</span> <code>M0 M1 M2</code>; fonts <span class="only oled">OLED</span> <code>SMALL NORMAL LARGE BIG</code>.</p>
+      <p class="note" style="margin-top:4px">Constants: <code>TRUE</code> -1, <code>FALSE</code> 0, <code>ON</code> 1, <code>OFF</code> 0; pins <span class="only oled">OLED</span> <code>PA1 PA2 PA3 PD2 PD3</code>, <span class="only led">LED</span> <code>M0 M1 M2</code>; fonts <span class="only oled">OLED</span> <code>TINY SMALL NORMAL LARGE HUGE</code>.</p>
     </div>
 
     <div class="panel">
@@ -370,10 +370,11 @@
       </div>
       <table style="margin-top:5px">
         <tr><th>Font</th><th>Glyph</th><th>Cell</th><th>Fits</th></tr>
-        <tr><td class="k"><code>SMALL</code> 0</td><td>3 x 5</td><td>4 x 6</td><td>16 columns x 5 rows; capitals only</td></tr>
-        <tr><td class="k"><code>NORMAL</code> 1</td><td>5 x 7</td><td>6 x 8</td><td>10 columns x 4 rows</td></tr>
-        <tr><td class="k"><code>LARGE</code> 2</td><td>10 x 14</td><td>12 x 16</td><td>5 columns x 2 rows</td></tr>
-        <tr><td class="k"><code>BIG</code> 3</td><td>15 x 28</td><td>18 x 32</td><td>3 characters, one row</td></tr>
+        <tr><td class="k"><code>TINY</code> 0</td><td>3 x 5</td><td>4 x 6</td><td>16 columns x 5 rows; capitals only</td></tr>
+        <tr><td class="k"><code>SMALL</code> 1</td><td>5 x 7</td><td>6 x 8</td><td>10 columns x 4 rows</td></tr>
+        <tr><td class="k"><code>NORMAL</code> 2</td><td>10 x 14</td><td>12 x 16</td><td>5 columns x 2 rows</td></tr>
+        <tr><td class="k"><code>LARGE</code> 3</td><td>15 x 28</td><td>18 x 32</td><td>3 characters, one row</td></tr>
+        <tr><td class="k"><code>HUGE</code> 4</td><td>30 x 35</td><td>36 x 40</td><td>2 hex digits fill the screen</td></tr>
       </table>
     </div>
 

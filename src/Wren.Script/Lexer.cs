@@ -30,7 +30,7 @@ public sealed class ScriptException : Exception
 
 /// <summary>
 /// Splits Wren BASIC into tokens. Comments start with ' or REM. Numbers: 123, &amp;H1F or $1F
-/// (hex), &amp;B101 (binary). Strings are in double quotes. ':' separates statements on a line.
+/// (hex), &amp;B101 (binary). Strings are in double quotes; "" in one is a ". ':' separates statements on a line.
 /// </summary>
 public static class Lexer
 {
@@ -67,10 +67,24 @@ public static class Lexer
 
                 if (c == '"')
                 {
-                    int end = text.IndexOf('"', pos + 1);
-                    if (end < 0) throw new ScriptException(lineNumber, "A string has no closing quote");
-                    tokens.Add(new Token(TokenKind.String, text[(pos + 1)..end], lineNumber));
-                    pos = end + 1;
+                    // "" inside a string is one ", as in Visual Basic.
+                    var value = new System.Text.StringBuilder();
+                    int at = pos + 1;
+                    while (true)
+                    {
+                        int end = text.IndexOf('"', at);
+                        if (end < 0) throw new ScriptException(lineNumber, "A string has no closing quote");
+                        value.Append(text, at, end - at);
+                        if (end + 1 < text.Length && text[end + 1] == '"')
+                        {
+                            value.Append('"');
+                            at = end + 2;
+                            continue;
+                        }
+                        pos = end + 1;
+                        break;
+                    }
+                    tokens.Add(new Token(TokenKind.String, value.ToString(), lineNumber));
                     continue;
                 }
 

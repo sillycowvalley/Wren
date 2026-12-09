@@ -20,7 +20,7 @@ public sealed class FakeWren24 : IKernelPort
     {
         Board = new Wren24();
         Board.Mcu.Load(KernelInfo.ForEeprom(Kernel.Image, 640).Bytes);
-        if (program != null) Board.Mcu.Load(ProgramStore.Plan(null, program.Image, reserved: KernelLink.ReservedBlocks).Bytes());
+        if (program != null) Board.Mcu.Load(StoreLayout.Version3.Plan(null, program.Image, reserved: KernelLink.ReservedBlocks).Bytes());
         Board.PowerOn();
         Board.Mcu.Run(0.15);            // the kernel's R, its window, then the program starts
         Board.ToComputer.Clear();

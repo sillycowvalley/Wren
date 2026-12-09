@@ -13,10 +13,10 @@ public class StoreTests
         for (int i = 0; i < 1000; i++)
         {
             var program = new byte[rnd.Next(1, 700)];
-            var upload = ProgramStore.Plan(fat, program);
+            var upload = StoreLayout.Version3.Plan(fat, program);
             fat = upload.Fat;
         }
-        var counts = ProgramStore.WriteCounts(fat);
+        var counts = StoreLayout.Version3.WriteCounts(fat);
         Assert.True(counts.Max() - counts.Min() <= 1, string.Join(",", counts));
         Assert.Equal(1000, (fat![6] << 8) | fat[7]);
     }
@@ -25,7 +25,7 @@ public class StoreTests
     public void ChainHoldsTheProgramInOrder()
     {
         var program = Enumerable.Range(0, 200).Select(i => (byte)i).ToArray();
-        var upload = ProgramStore.Plan(null, program);
+        var upload = StoreLayout.Version3.Plan(null, program);
         var fat = upload.Fat;
         var rebuilt = new List<byte>();
         int block = fat[1];
@@ -51,9 +51,9 @@ public class StoreTests
     {
         var s = new ThingSession(Run.Kernel, DeviceInfo.Stm8s003f3);
         Assert.True(s.Upload(Program(0, 100)).Success);
-        int[] before = ProgramStore.WriteCounts(s.ReadFat());
+        int[] before = StoreLayout.Version3.WriteCounts(s.ReadFat());
         var edited = s.Upload(Program(0, 200));
-        int[] after = ProgramStore.WriteCounts(s.ReadFat());
+        int[] after = StoreLayout.Version3.WriteCounts(s.ReadFat());
         Assert.True(edited.Blocks >= 3);
         Assert.Equal(1, after.Sum() - before.Sum());                 // only the last block written
         s.RunFree(0.05);
@@ -66,9 +66,9 @@ public class StoreTests
         var s = new ThingSession(Run.Kernel, DeviceInfo.Stm8s003f3);
         s.Upload(Program(0, 1));                                      // A
         s.Upload(Program(1000, 2));                                   // B: every block different
-        int[] before = ProgramStore.WriteCounts(s.ReadFat());
+        int[] before = StoreLayout.Version3.WriteCounts(s.ReadFat());
         s.Upload(Program(0, 1));                                      // A again: its blocks are still there
-        Assert.Equal(before, ProgramStore.WriteCounts(s.ReadFat()));
+        Assert.Equal(before, StoreLayout.Version3.WriteCounts(s.ReadFat()));
         s.RunFree(0.05);
         Assert.Equal("1", s.Globals().Single(v => v.Name == "b").Value);
         Assert.Equal(Enumerable.Range(0, 40).Sum().ToString(), s.Globals().Single(v => v.Name == "a").Value.Split(' ')[0]);
@@ -80,11 +80,11 @@ public class StoreTests
         var program = new byte[128];                                  // two blocks of zeros
         program[0] = 1;
         program[64] = 1;
-        var fat = ProgramStore.Plan(null, program).Fat;
-        var store = new byte[ProgramStore.Blocks * ProgramStore.BlockSize];
+        var fat = StoreLayout.Version3.Plan(null, program).Fat;
+        var store = new byte[StoreLayout.Version3.Blocks * ProgramStore.BlockSize];
         store[0] = 1;                                                 // block 0 already holds one of them
-        var upload = ProgramStore.Plan(fat, program, store);
-        var chain = ProgramStore.ProgramBlocks(upload.Fat);
+        var upload = StoreLayout.Version3.Plan(fat, program, store);
+        var chain = StoreLayout.Version3.ProgramBlocks(upload.Fat);
         Assert.Equal(2, chain.Count);
         Assert.NotEqual(chain[0], chain[1]);
         Assert.Equal(1, upload.Reused);
@@ -102,12 +102,12 @@ public class StoreTests
     {
         // Wear the low blocks so a 3-block program lands on scattered ones.
         var fat = new byte[ProgramStore.FatSize];
-        fat[0] = ProgramStore.FatVersion;
-        for (int b = 0; b < ProgramStore.Blocks; b++) fat[ProgramStore.CountsOffset + b] = (byte)(b % 3 == 0 ? 0 : 5);
+        fat[0] = StoreLayout.Version3.FatVersion;
+        for (int b = 0; b < StoreLayout.Version3.Blocks; b++) fat[StoreLayout.Version3.CountsOffset + b] = (byte)(b % 3 == 0 ? 0 : 5);
         var body = string.Concat(Enumerable.Range(0, 40).Select(i => $" a = a + {i}\n"));
         var program = Run.Compile($"DIM a\nON START\n{body}END ON\n");
         Assert.True(program.Blocks >= 3);
-        var upload = ProgramStore.Plan(fat, program.Image);
+        var upload = StoreLayout.Version3.Plan(fat, program.Image);
         Assert.All(upload.BlockWrites, w => Assert.Equal(0, w.Block % 3));
 
         var thing = new OledThing();
@@ -123,7 +123,7 @@ public class StoreTests
     public void BadCrcShowsNoProgram()
     {
         var program = Run.Compile("DIM a\nON START\n a = 1\nEND ON\n");
-        var upload = ProgramStore.Plan(null, program.Image);
+        var upload = StoreLayout.Version3.Plan(null, program.Image);
         upload.Fat[5] ^= 1;
         var thing = new OledThing();
         thing.Mcu.Load(Run.Kernel.Image.Bytes);
@@ -160,14 +160,49 @@ public class StoreTests
         for (int i = 0; i < 26; i++) v1[102 + i] = (byte)(0xA0 + i);
 
         var v2 = ProgramStore.MigrateVersion1(v1)!;
-        Assert.Equal(ProgramStore.FatVersion, v2[0]);
-        Assert.Equal(new[] { 10, 12 }, ProgramStore.ProgramBlocks(v2));        // n + 7: the same addresses
-        Assert.Equal(0x9440 + 3 * 64, ProgramStore.StoreAddress + 10 * 64);
+        Assert.Equal(StoreLayout.Version2.FatVersion, v2[0]);
+        Assert.Equal(new[] { 10, 12 }, StoreLayout.Version2.ProgramBlocks(v2));        // n + 7: the same addresses
+        Assert.Equal(0x9440 + 3 * 64, StoreLayout.Version2.StoreAddress + 10 * 64);
         Assert.Equal(new byte[] { 0, 100, 0x12, 0x34, 0, 9 }, v2[2..8]);
-        var counts = ProgramStore.WriteCounts(v2);
+        var counts = StoreLayout.Version2.WriteCounts(v2);
         Assert.Equal(new int[7], counts[..7]);                                   // the old kernel's blocks
         Assert.Equal(Enumerable.Range(1, 47), counts[7..]);
-        Assert.Equal(Enumerable.Range(0xA0, ProgramStore.SettingsSize).Select(b => (byte)b), v2[ProgramStore.SettingsOffset..]);
+        Assert.Equal(Enumerable.Range(0xA0, StoreLayout.Version2.SettingsSize).Select(b => (byte)b), v2[StoreLayout.Version2.SettingsOffset..]);
         Assert.Null(ProgramStore.MigrateVersion1(v2));
+    }
+
+    [Fact]
+    public void AVersion2TableGivesItsFirst16BlocksToTheFonts()
+    {
+        StoreLayout v2 = StoreLayout.Version2, v3 = StoreLayout.Version3;
+        var old = new byte[ProgramStore.FatSize];
+        old[0] = 2; old[1] = 20; old[2] = 0; old[3] = 100; old[6] = 1; old[7] = 2;
+        for (int b = 0; b < v2.Blocks; b++) { old[ProgramStore.ChainOffset + b] = ProgramStore.FreeBlock; old[v2.CountsOffset + b] = (byte)(b + 1); }
+        old[ProgramStore.ChainOffset + 20] = ProgramStore.LastBlock;
+        for (int i = 0; i < v2.SettingsSize; i++) old[v2.SettingsOffset + i] = (byte)(0xC0 + i);
+
+        var moved = ProgramStore.MigrateVersion2(old)!;
+        Assert.True(v3.IsFormatted(moved));
+        Assert.Empty(v3.ProgramBlocks(moved));                                    // the install re-plans the program
+        Assert.Equal(new byte[] { 1, 2 }, moved[6..8]);                           // the uploads
+        Assert.Equal(Enumerable.Range(17, v3.Blocks), v3.WriteCounts(moved));     // old block n + 16, same address
+        Assert.Equal(v2.BlockAddress(16), v3.BlockAddress(0));
+        Assert.Equal(0, moved[v3.InstallsOffset]);
+        Assert.Equal(Enumerable.Range(0xC0, 12).Select(b => (byte)b), moved[v3.SettingsOffset..(v3.SettingsOffset + 12)]);
+        Assert.All(moved[(v3.SettingsOffset + 12)..], b => Assert.Equal(0, b));
+        Assert.Null(ProgramStore.MigrateVersion2(moved));
+    }
+
+    [Fact]
+    public void ALayoutReadsBackTheProgramItPlanned()
+    {
+        var layout = StoreLayout.Version3;
+        var program = Enumerable.Range(0, 300).Select(i => (byte)(i * 3)).ToArray();
+        var upload = layout.Plan(null, program);
+        var store = new byte[layout.Blocks * ProgramStore.BlockSize];
+        foreach (var (block, data) in upload.BlockWrites) data.CopyTo(store, block * ProgramStore.BlockSize);
+        Assert.Equal(program, layout.ReadProgram(upload.Fat, store));
+        store[upload.BlockWrites[2].Block * ProgramStore.BlockSize] ^= 1;
+        Assert.Null(layout.ReadProgram(upload.Fat, store));                        // the CRC catches it
     }
 }

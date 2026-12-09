@@ -1,6 +1,6 @@
 ; Wren 24's serial port: Wren talks to the kernel over UART1 and the CH343P, to upload,
 ; run and debug programs without a programmer (docs/Wren24.md, Kernel serial loader).
-; It sits in the program store's first 12 blocks, $9280-$957F, which the FAT marks $FD.
+; It sits in the program store's first 12 blocks, $9680-$997F (above the font tables), which the FAT marks $FD.
 ;
 ; A frame is a command byte, a length (0-16), that many payload bytes, and a checksum: the
 ; sum of everything before it, modulo 256. The receive interrupt collects a frame and acts

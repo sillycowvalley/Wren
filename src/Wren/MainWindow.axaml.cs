@@ -1255,13 +1255,13 @@ public partial class MainWindow : Window
     {
         if (session == null) return "";
         if (OnThingTarget)
-            return (built == null ? "" : $"Program: {built.Image.Length} bytes in {built.Blocks} of {ProgramStore.Blocks} blocks.\n") +
+            return (built == null ? "" : $"Program: {built.Image.Length} bytes in {built.Blocks} of {StoreLayout.For(BuildBoard).Blocks - Kernel.ReservedBlocks(BuildBoard)} blocks.\n") +
                 "The Thing's own wear: Tools → Firmware…, Wear report.";
         var fat = session.ReadFat();
-        var counts = ProgramStore.WriteCounts(fat);
-        int uploads = ProgramStore.IsFormatted(fat) ? (fat[6] << 8) | fat[7] : 0;
+        var counts = session.Store.WriteCounts(fat);
+        int uploads = session.Store.IsFormatted(fat) ? (fat[6] << 8) | fat[7] : 0;
         string program = session.Program == null ? "" :
-            $"Program: {session.Program.Image.Length} bytes in {session.Program.Blocks} of {ProgramStore.Blocks} blocks; " +
+            $"Program: {session.Program.Image.Length} bytes in {session.Program.Blocks} of {session.Store.Blocks - Kernel.ReservedBlocks(session.Board)} blocks; " +
             $"variables {session.Program.DataBytes} of {Compiler.VariableArea - session.Program.Blocks} bytes.\n";
         return program +
             $"Uploads to this emulated Thing: {uploads}. Most writes to one block: {counts.Max()} " +

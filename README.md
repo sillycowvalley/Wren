@@ -44,7 +44,8 @@ a suffix makes a pre-release. Pushing a version tag by hand makes one too.
   `LedThing/LedThing.bas` are the two Things' own behaviour; each folder also has two
   scanner demos, `KnightRider.bas` and `Cylon.bas`; the OLED Thing's has `Snake.bas` and
   `Pong.bas`, which play themselves, `SevenSegment.bas`, the inputs in seven-segment
-  digits at any of four angles, and `RotatedHex.bas`, the same in a smoothed font of its own. **Board → LED Thing** builds for the
+  digits at any of four angles, `RotatedHex.bas`, the same in a smoothed font of its own, and `FontViewer.bas`, which steps
+  through the kernel's font a character at a time (PD3 on, PD2 back). **Board → LED Thing** builds for the
   LED Thing (`LEDS`, the mode pins `M0`-`M2`).
 - **art/**: the wren, as hand-written SVG sources: `wren.svg` (the full drawing),
   `wren-icon.svg` (simplified for small icons), `wren-16.svg` (hand-placed 16 x 16 pixels)
@@ -92,8 +93,8 @@ END ON
 
 SUB Draw
   CLS
-  HEX 0, 0, top, 2, LARGE
-  HEX 0, 16, bottom, 2, LARGE
+  HEX 0, 0, top, 2, NORMAL
+  HEX 0, 16, bottom, 2, NORMAL
   BITS 30, 2, 32, 12, top
   BITS 30, 18, 32, 12, bottom
   SHOW

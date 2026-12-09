@@ -45,7 +45,7 @@ public class CompilerTests
     [Fact]
     public void HexStatementIsSevenBytes()
     {
-        var p = Run.Compile("DIM shown\nON START\n HEX 21, 2, shown, 2, LARGE\nEND ON\n");
+        var p = Run.Compile("DIM shown\nON START\n HEX 21, 2, shown, 2, NORMAL\nEND ON\n");
         Assert.Equal(7 + 1, p.Routines[0].End - p.Routines[0].Start); // 7 bytes and RET
     }
 
@@ -105,6 +105,13 @@ public class CompilerTests
     {
         var p = Run.Compile("DIM a\nON START\n IF a = 1 THEN\n  a = 2\n ELSEIF a = 0 THEN\n  a = 3\n END IF\nEND ON\n");
         Assert.Equal(new[] { 3, 4, 5, 6, 8 }, p.Lines.Select(l => l.Line));
+    }
+
+    [Fact]
+    public void TwoQuotesInAStringAreOneQuote()
+    {
+        Assert.Equal("PUSH 0; PUSH 0; PUSH 1; TEXT \"a\"b\"; RET", Code("ON START\n TEXT 0, 0, \"a\"\"b\"\nEND ON\n"));
+        Assert.Equal("PUSH 0; PUSH 0; PUSH 1; TEXT \"\"\"; RET", Code("ON START\n TEXT 0, 0, \"\"\"\"\nEND ON\n"));
     }
 
     [Theory]

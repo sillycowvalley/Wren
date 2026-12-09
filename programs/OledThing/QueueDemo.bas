@@ -29,13 +29,13 @@ SUB Draw
   lostRate = LOST - gone
   gone = LOST
   CLS
-  IF heavy THEN TEXT 0, 0, "HEAVY", NORMAL ELSE TEXT 0, 0, "LIGHT", NORMAL
-  TEXT 0, 12, "RAN", SMALL
-  DEC 20, 12, rate, SMALL
-  TEXT 44, 12, "/S", SMALL
-  TEXT 0, 22, "LOST", SMALL
-  DEC 20, 22, lostRate, SMALL
-  TEXT 44, 22, "/S", SMALL
+  IF heavy THEN TEXT 0, 0, "HEAVY", SMALL ELSE TEXT 0, 0, "LIGHT", SMALL
+  TEXT 0, 12, "RAN", TINY
+  DEC 20, 12, rate, TINY
+  TEXT 44, 12, "/S", TINY
+  TEXT 0, 22, "LOST", TINY
+  DEC 20, 22, lostRate, TINY
+  TEXT 44, 22, "/S", TINY
   SHOW
   seconds = seconds + 1
   heavy = (seconds / 5) MOD 2

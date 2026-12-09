@@ -36,8 +36,8 @@ ON CHANGE
       shown = VALUE
       CLS
       IF NOT written THEN
-        TEXT 6, 2, "?", BIG
-        HEX 24, 2, shown, 2, BIG
+        TEXT 6, 4, "?", LARGE
+        HEX 24, 4, shown, 2, LARGE
       ELSEIF InCode THEN
         Test shown AND 15
         State shown SHR 4
@@ -106,7 +106,7 @@ SUB Detail
   kind = digit(3)
   IF kind = 0 THEN
     TEXT 0, 12, "CASE"
-    HEX 28, 0, Case, 2, BIG
+    HEX 28, 4, Case, 2, LARGE
     EXIT SUB
   END IF
   want = Word(8)
@@ -162,33 +162,33 @@ END FUNCTION
 
 ' Two big hex digits, as the stock Thing shows them with BAR low.
 SUB Digits
-  HEX 10, 0, shown SHR 4, 1, BIG
-  HEX 37, 0, shown AND 15, 1, BIG
+  HEX 10, 4, shown SHR 4, 1, LARGE
+  HEX 37, 4, shown AND 15, 1, LARGE
 END SUB
 
-' The test's name, centred on the top half: LARGE up to 5 letters, NORMAL for 6.
+' The test's name, centred on the top half: NORMAL up to 5 letters, SMALL for 6.
 SUB Test(t)
-  IF t = 1 THEN TEXT 9, 0, "REGS", LARGE
-  IF t = 2 THEN TEXT 15, 0, "RAM", LARGE
-  IF t = 3 THEN TEXT 3, 0, "STACK", LARGE
-  IF t = 4 THEN TEXT 15, 0, "ALU", LARGE
-  IF t = 5 THEN TEXT 3, 0, "SHIFT", LARGE
+  IF t = 1 THEN TEXT 9, 0, "REGS", NORMAL
+  IF t = 2 THEN TEXT 15, 0, "RAM", NORMAL
+  IF t = 3 THEN TEXT 3, 0, "STACK", NORMAL
+  IF t = 4 THEN TEXT 15, 0, "ALU", NORMAL
+  IF t = 5 THEN TEXT 3, 0, "SHIFT", NORMAL
   IF t = 6 THEN TEXT 14, 3, "MULDIV"
   IF t = 7 THEN TEXT 14, 3, "STRING"
-  IF t = 8 THEN TEXT 15, 0, "BCD", LARGE
-  IF t = 9 THEN TEXT 9, 0, "ADDR", LARGE
-  IF t = 10 THEN TEXT 9, 0, "TRAP", LARGE
-  IF t = 11 THEN TEXT 21, 0, "ID", LARGE
+  IF t = 8 THEN TEXT 15, 0, "BCD", NORMAL
+  IF t = 9 THEN TEXT 9, 0, "ADDR", NORMAL
+  IF t = 10 THEN TEXT 9, 0, "TRAP", NORMAL
+  IF t = 11 THEN TEXT 21, 0, "ID", NORMAL
   IF t = 12 THEN TEXT 14, 3, "STATIC"
-  IF t = 13 THEN TEXT 9, 0, "SOAK", LARGE
-  IF t = 14 THEN TEXT 9, 0, "CORE", LARGE
+  IF t = 13 THEN TEXT 9, 0, "SOAK", NORMAL
+  IF t = 14 THEN TEXT 9, 0, "CORE", NORMAL
 END SUB
 
 ' The state, centred on the bottom half. RESULT: DS1 holds a result code.
 SUB State(s)
-  IF s = 0 THEN TEXT 3, 17, "READY", LARGE
-  IF s = 10 THEN TEXT 15, 17, "RUN", LARGE
+  IF s = 0 THEN TEXT 3, 17, "READY", NORMAL
+  IF s = 10 THEN TEXT 15, 17, "RUN", NORMAL
   IF s = 11 THEN TEXT 14, 20, "RESULT"
-  IF s = 12 THEN TEXT 9, 17, "PASS", LARGE
-  IF s = 15 THEN TEXT 9, 17, "FAIL", LARGE
+  IF s = 12 THEN TEXT 9, 17, "PASS", NORMAL
+  IF s = 15 THEN TEXT 9, 17, "FAIL", NORMAL
 END SUB

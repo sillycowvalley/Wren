@@ -47,8 +47,6 @@ public sealed class CompiledProgram
 /// <summary>Compiles Wren BASIC to bytecode. See docs/Design.md and docs/Bytecode.md.</summary>
 public sealed class Compiler
 {
-    /// <summary>Flash blocks in the program store, $9280-$9FFF. The kernel's STORE must agree.</summary>
-    public const int StoreBlocks = (0xA000 - 0x9280) / 64;
     public const int VariableArea = 256;
 
     private sealed class RoutineSymbol
@@ -204,8 +202,9 @@ public sealed class Compiler
             DataBytes = dataBytes,
         };
 
-        if (result.Blocks > StoreBlocks)
-            result.Errors.Add(new ScriptError(0, $"The program is {layout.Code.Length} bytes; the store holds {StoreBlocks * 64}"));
+        int storeBlocks = StoreLayout.For(board).Blocks - Kernel.ReservedBlocks(board);   // Wren 24: 26
+        if (result.Blocks > storeBlocks)
+            result.Errors.Add(new ScriptError(0, $"The program is {layout.Code.Length} bytes; the store holds {storeBlocks * 64}"));
         else if (dataBytes + result.Blocks > VariableArea)
             result.Errors.Add(new ScriptError(0,
                 $"The variables need {dataBytes} bytes, but only {VariableArea - result.Blocks} are free beside this program's {result.Blocks} blocks"));
