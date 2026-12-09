@@ -2,23 +2,23 @@
 ; Characters 32-126.
 ;
 ; FontNormal: 5 columns x 7 rows, based on the X11 misc-fixed 5x7 font (public domain).
-;   Wren has redrawn the digits, most capitals (5 wide), m w l e f v y and a single-storey
-;   g, and several symbols. Digits and capitals are 6 rows tall; the 7th row is for
-;   descenders. Drawn on a 6-pixel pitch.
-; FontSmall: 3 columns x 6 rows, from the X11 misc-fixed 4x6 font (public domain),
-;   last column dropped, with C and K redrawn. Drawn on a 4-pixel pitch. Characters 32-95 only: the kernel
-;   draws 96-126 (lowercase and ` { | } ~) as the character 32 below.
+;   Wren has redrawn the digits, the capitals (all 5 wide but I), c e f j l m v w y, a
+;   single-storey g, and several symbols. Digits and capitals are 6 rows tall; the 7th
+;   row is for descenders. Drawn on a 6-pixel pitch.
+; FontSmall: 3 columns x 6 rows, from the X11 misc-fixed 4x6 font (public domain), last
+;   column dropped, with C, K and & redrawn. Drawn on a 4-pixel pitch. Characters 32-95
+;   only: the kernel draws 96-126 (lowercase and ` { | } ~) as the character 32 below.
 
 FontNormal:
         dc.b $00,$00,$00,$00,$00   ; ' '
         dc.b $00,$00,$2F,$00,$00   ; '!'
         dc.b $00,$07,$00,$07,$00   ; '"'
         dc.b $14,$3E,$14,$3E,$14   ; '#'
-        dc.b $04,$2A,$3E,$2A,$10   ; '$'
+        dc.b $24,$2A,$7F,$2A,$12   ; '$'
         dc.b $23,$13,$08,$34,$32   ; '%'
         dc.b $1A,$25,$2A,$10,$28   ; '&'
         dc.b $00,$00,$07,$00,$00   ; quote
-        dc.b $00,$1E,$21,$00,$00   ; '('
+        dc.b $00,$00,$1E,$21,$00   ; '('
         dc.b $00,$21,$1E,$00,$00   ; ')'
         dc.b $00,$2A,$1C,$2A,$00   ; '*'
         dc.b $08,$08,$3E,$08,$08   ; '+'
@@ -52,10 +52,10 @@ FontNormal:
         dc.b $1E,$21,$21,$29,$1A   ; 'G'
         dc.b $3F,$04,$04,$04,$3F   ; 'H'
         dc.b $00,$21,$3F,$21,$00   ; 'I'
-        dc.b $10,$20,$20,$1F,$00   ; 'J'
-        dc.b $3F,$0C,$12,$21,$00   ; 'K'
-        dc.b $3F,$20,$20,$20,$00   ; 'L'
-        dc.b $3F,$02,$04,$02,$3F   ; 'M'
+        dc.b $10,$20,$20,$20,$1F   ; 'J'
+        dc.b $3F,$08,$0C,$12,$21   ; 'K'
+        dc.b $3F,$20,$20,$20,$20   ; 'L'
+        dc.b $3F,$02,$0C,$02,$3F   ; 'M'
         dc.b $3F,$02,$04,$08,$3F   ; 'N'
         dc.b $1E,$21,$21,$21,$1E   ; 'O'
         dc.b $3F,$09,$09,$09,$06   ; 'P'
@@ -66,9 +66,9 @@ FontNormal:
         dc.b $1F,$20,$20,$20,$1F   ; 'U'
         dc.b $07,$18,$20,$18,$07   ; 'V'
         dc.b $1F,$20,$18,$20,$1F   ; 'W'
-        dc.b $33,$0C,$0C,$33,$00   ; 'X'
+        dc.b $21,$12,$0C,$12,$21   ; 'X'
         dc.b $03,$04,$38,$04,$03   ; 'Y'
-        dc.b $31,$29,$25,$23,$00   ; 'Z'
+        dc.b $21,$31,$29,$25,$23   ; 'Z'
         dc.b $00,$3F,$21,$21,$00   ; '['
         dc.b $02,$04,$08,$10,$20   ; '\'
         dc.b $00,$21,$21,$3F,$00   ; ']'
@@ -77,14 +77,14 @@ FontNormal:
         dc.b $00,$01,$02,$00,$00   ; '`'
         dc.b $18,$24,$14,$3C,$00   ; 'a'
         dc.b $3F,$24,$24,$18,$00   ; 'b'
-        dc.b $18,$24,$24,$00,$00   ; 'c'
+        dc.b $18,$24,$24,$24,$00   ; 'c'
         dc.b $18,$24,$24,$3F,$00   ; 'd'
         dc.b $18,$2C,$2C,$28,$00   ; 'e'
         dc.b $04,$3E,$05,$01,$00   ; 'f'
         dc.b $08,$54,$54,$3C,$00   ; 'g'
         dc.b $3F,$04,$04,$38,$00   ; 'h'
         dc.b $00,$24,$3D,$20,$00   ; 'i'
-        dc.b $00,$20,$40,$3D,$00   ; 'j'
+        dc.b $00,$40,$44,$3D,$00   ; 'j'
         dc.b $3F,$08,$14,$20,$00   ; 'k'
         dc.b $01,$1F,$20,$20,$00   ; 'l'
         dc.b $3C,$04,$38,$04,$38   ; 'm'
@@ -113,7 +113,7 @@ FontSmall:
         dc.b $1F,$0A,$1F   ; '#'
         dc.b $16,$37,$1A   ; '$'
         dc.b $09,$04,$12   ; '%'
-        dc.b $0A,$15,$0A   ; '&'
+        dc.b $0A,$15,$1A   ; '&'
         dc.b $00,$03,$00   ; quote
         dc.b $00,$1E,$21   ; '('
         dc.b $21,$1E,$00   ; ')'
