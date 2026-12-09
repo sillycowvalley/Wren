@@ -2,11 +2,11 @@
 ; Characters 32-126.
 ;
 ; FontNormal: 5 columns x 7 rows, based on the X11 misc-fixed 5x7 font (public domain).
-;   Wren has redrawn the digits, the capitals (all 5 wide but I), c e f j l m v w y, a
-;   single-storey g, and several symbols. Digits and capitals are 6 rows tall; the 7th
-;   row is for descenders. Drawn on a 6-pixel pitch.
+;   Wren has redrawn the digits, the capitals (all 5 wide but I), the lowercase and several
+;   symbols. Digits and capitals are 6 rows tall; lowercase is 5 rows tall (rows 1-5), with
+;   one row for ascenders and one (the 7th) for descenders. Drawn on a 6-pixel pitch.
 ; FontSmall: 3 columns x 6 rows, from the X11 misc-fixed 4x6 font (public domain), last
-;   column dropped, with C, K and & redrawn. Drawn on a 4-pixel pitch. Characters 32-95
+;   column dropped, with C, K, N, & and @ redrawn. Drawn on a 4-pixel pitch. Characters 32-95
 ;   only: the kernel draws 96-126 (lowercase and ` { | } ~) as the character 32 below.
 
 FontNormal:
@@ -42,7 +42,7 @@ FontNormal:
         dc.b $14,$14,$14,$14,$14   ; '='
         dc.b $00,$22,$14,$08,$00   ; '>'
         dc.b $02,$01,$29,$05,$02   ; '?'
-        dc.b $1E,$21,$2D,$0E,$00   ; '@'
+        dc.b $1E,$21,$2D,$2B,$0E   ; '@'
         dc.b $3E,$09,$09,$09,$3E   ; 'A'
         dc.b $3F,$25,$25,$25,$1A   ; 'B'
         dc.b $1E,$21,$21,$21,$12   ; 'C'
@@ -75,32 +75,32 @@ FontNormal:
         dc.b $00,$02,$01,$02,$00   ; '^'
         dc.b $20,$20,$20,$20,$20   ; '_'
         dc.b $00,$01,$02,$00,$00   ; '`'
-        dc.b $18,$24,$14,$3C,$00   ; 'a'
-        dc.b $3F,$24,$24,$18,$00   ; 'b'
-        dc.b $18,$24,$24,$24,$00   ; 'c'
-        dc.b $18,$24,$24,$3F,$00   ; 'd'
-        dc.b $18,$2C,$2C,$28,$00   ; 'e'
-        dc.b $04,$3E,$05,$01,$00   ; 'f'
-        dc.b $08,$54,$54,$3C,$00   ; 'g'
-        dc.b $3F,$04,$04,$38,$00   ; 'h'
+        dc.b $1C,$22,$22,$14,$3E   ; 'a'
+        dc.b $3F,$14,$22,$22,$1C   ; 'b'
+        dc.b $1C,$22,$22,$22,$14   ; 'c'
+        dc.b $1C,$22,$22,$14,$3F   ; 'd'
+        dc.b $1C,$2A,$2A,$2A,$24   ; 'e'
+        dc.b $00,$04,$3E,$05,$01   ; 'f'
+        dc.b $0C,$52,$52,$54,$3E   ; 'g'
+        dc.b $3F,$04,$02,$02,$3C   ; 'h'
         dc.b $00,$24,$3D,$20,$00   ; 'i'
         dc.b $00,$40,$44,$3D,$00   ; 'j'
-        dc.b $3F,$08,$14,$20,$00   ; 'k'
+        dc.b $3F,$08,$08,$14,$22   ; 'k'
         dc.b $01,$1F,$20,$20,$00   ; 'l'
-        dc.b $3C,$04,$38,$04,$38   ; 'm'
-        dc.b $3C,$04,$04,$38,$00   ; 'n'
-        dc.b $18,$24,$24,$18,$00   ; 'o'
-        dc.b $7C,$24,$24,$18,$00   ; 'p'
-        dc.b $18,$24,$24,$7C,$00   ; 'q'
-        dc.b $3C,$04,$04,$08,$00   ; 'r'
-        dc.b $28,$2C,$34,$14,$00   ; 's'
-        dc.b $04,$1F,$24,$20,$00   ; 't'
-        dc.b $1C,$20,$20,$3C,$00   ; 'u'
-        dc.b $0C,$10,$20,$10,$0C   ; 'v'
-        dc.b $1C,$20,$18,$20,$1C   ; 'w'
-        dc.b $24,$18,$18,$24,$00   ; 'x'
-        dc.b $0C,$50,$50,$3C,$00   ; 'y'
-        dc.b $24,$34,$2C,$24,$00   ; 'z'
+        dc.b $3E,$02,$3C,$02,$3C   ; 'm'
+        dc.b $3E,$04,$02,$02,$3C   ; 'n'
+        dc.b $1C,$22,$22,$22,$1C   ; 'o'
+        dc.b $7E,$14,$12,$12,$0C   ; 'p'
+        dc.b $0C,$12,$12,$14,$7E   ; 'q'
+        dc.b $3E,$04,$02,$02,$02   ; 'r'
+        dc.b $04,$2A,$2A,$2A,$10   ; 's'
+        dc.b $02,$02,$1F,$22,$22   ; 't'
+        dc.b $1E,$20,$20,$10,$3E   ; 'u'
+        dc.b $06,$18,$20,$18,$06   ; 'v'
+        dc.b $1E,$20,$10,$20,$1E   ; 'w'
+        dc.b $22,$14,$08,$14,$22   ; 'x'
+        dc.b $0E,$50,$50,$48,$3E   ; 'y'
+        dc.b $22,$32,$2A,$26,$22   ; 'z'
         dc.b $00,$04,$1E,$21,$00   ; '{'
         dc.b $00,$00,$3F,$00,$00   ; '|'
         dc.b $00,$21,$1E,$04,$00   ; '}'
@@ -139,7 +139,7 @@ FontSmall:
         dc.b $0A,$0A,$0A   ; '='
         dc.b $11,$0A,$04   ; '>'
         dc.b $01,$15,$02   ; '?'
-        dc.b $0E,$11,$17   ; '@'
+        dc.b $0E,$15,$16   ; '@'
         dc.b $1E,$05,$1E   ; 'A'
         dc.b $1F,$15,$0A   ; 'B'
         dc.b $0E,$11,$11   ; 'C'
@@ -153,7 +153,7 @@ FontSmall:
         dc.b $1F,$0A,$11   ; 'K'
         dc.b $1F,$10,$10   ; 'L'
         dc.b $1F,$06,$1F   ; 'M'
-        dc.b $1E,$04,$0F   ; 'N'
+        dc.b $1F,$01,$1E   ; 'N'
         dc.b $0E,$11,$0E   ; 'O'
         dc.b $1F,$05,$02   ; 'P'
         dc.b $0E,$11,$2E   ; 'Q'
