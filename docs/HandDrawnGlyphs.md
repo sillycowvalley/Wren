@@ -69,8 +69,8 @@ No. Measured on the kernel's own tables:
 
 | Font | Today | Packed bits, one stream | Column repeat, packed | Run lengths |
 |---|---|---|---|---|
-| SMALL, 95 glyphs, 5 x 7 | 475 | 416 | 438 | 696 |
-| TINY, 64 glyphs, 3 x 6 | 192 | 144 | 186 | 326 |
+| SMALL, 95 glyphs, 5 x 7 | 475 | 416 | 433 | 739 |
+| TINY, 64 glyphs, 3 x 6 | 192 | 144 | 186 | 327 |
 
 - Run lengths make them bigger. At 5 x 7 and 3 x 6 the runs are 1-3 pixels, and a nibble
   per run costs more than the bit itself.
