@@ -56,16 +56,30 @@ public sealed class Panel
         return fonts;
     }
 
-    /// <summary>Draws text as the kernel does: each cell cleared, glyph columns, scaled.</summary>
-    public void Text(int x, int y, string text, int font)
+    /// <summary>
+    /// Draws text as the kernel does: each cell cleared, then at NORMAL and LARGE the
+    /// hand-drawn glyph where the program carries it (carried: every character it draws,
+    /// unless told otherwise), else the glyph's columns, scaled.
+    /// </summary>
+    public void Text(int x, int y, string text, int font, bool carried = true)
     {
         var fonts = Fonts();
+        font = Math.Min(font & 7, 3);
         var table = font == 0 ? fonts["FontSmall"] : fonts["FontNormal"];
         int cols = font == 0 ? 3 : 5, rows = font == 0 ? 6 : 8, pitch = font == 0 ? 4 : 6;
-        int sx = font switch { 2 => 2, 3 => 3, 4 => 6, _ => 1 }, sy = font switch { 2 => 2, 3 => 4, 4 => 5, _ => 1 };
+        int sx = font switch { 2 => 2, 3 => 3, _ => 1 }, sy = font switch { 2 => 2, 3 => 4, _ => 1 };
         foreach (char ch in text)
         {
             char shown = ch is >= ' ' and <= '~' ? ch : '?';
+            if (carried && font >= Glyphs.Normal && Glyphs.Has(font, shown))
+            {
+                var cell = Glyphs.CellOf(font, shown);
+                for (int r = 0; r < cell.GetLength(0); r++)
+                    for (int c = 0; c < cell.GetLength(1); c++)
+                        Set(x + c, y + r, cell[r, c] ? 1 : 0);
+                x += cell.GetLength(1);
+                continue;
+            }
             if (font == 0 && shown >= 96) shown = (char)(shown - 32);   // TINY has no lowercase
             int index = shown - 32;
             for (int c = 0; c < pitch; c++)

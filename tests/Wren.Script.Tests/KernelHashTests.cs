@@ -12,7 +12,7 @@ namespace Wren.Script.Tests;
 /// </summary>
 public class KernelHashTests
 {
-    private const string OledThingHash = "FE7E873F7C6F4F3C3A2B3E2783110D74152E5968D2C4327A11C0EFA43B2D5D69";
+    private const string OledThingHash = "91B38DE822B6E2B9DB26810BEE669AD8B8EEA3E3D6BCFB5C2235073D1D0AF4E8";
     private const string LedThingHash = "447EBA0AEC6B20E120E65DFA39C25A8909FC57FB49CE9BB292641FC24B99FE1A";
 
     /// <summary>SHA-256 over every byte of the image, each as its address (4 bytes, little-endian) then its value.</summary>

@@ -15,7 +15,9 @@ flash block.
 | 0 | 1 | Format version: 1 |
 | 1 | 1 | Bytes of variable RAM the program uses (globals and arrays). Variables and the block map share 256 bytes, so this is at most 256 minus the program's blocks |
 | 2 | 1 | Number of handlers, N |
-| 3 | 3 each | N handlers: event number, then code address. `LATCH` handlers have 1 more byte, the LATCH settings; `EVERY` handlers have 2 more: the interval in ms |
+| 3 | 2 | OLED board and Wren 24 only: the glyph section's address, 0 for none |
+| 5 (3 on the LED board) | 3 each | N handlers: event number, then code address. `LATCH` handlers have 1 more byte, the LATCH settings; `EVERY` handlers have 2 more: the interval in ms |
+| ... | | The glyph section, if any |
 | ... | | Code |
 
 LATCH settings: bit 0 falling edge, bit 1 rising edge, bit 2 a qualifier is used,
@@ -26,6 +28,30 @@ reading the pins back, so a strobe of any length is caught.
 
 Event numbers: 0 START, 1 CHANGE, 2 PINS, 3-7 LATCH, 8-12 PRESS, 13-17 RELEASE
 (pins PA1, PA2, PA3, PD2, PD3 in that order), 18-21 EVERY (first to fourth).
+
+### Glyphs
+
+A program carries the hand-drawn NORMAL and LARGE glyphs (0-9 and A-Z, from
+`art/Glyphs`) for the characters it can draw at those sizes: `TEXT`'s own characters,
+0-9 and A-F for `HEX`, 0-9 for `DEC`, 0 and 1 for `BIN`. The font must be a constant, or a
+SUB parameter that every call passes a constant to. Any other character, or text in a
+font the compiler cannot tell, is drawn from SMALL scaled, 2x for NORMAL and 3x across
+by 4x down for LARGE. The section sits after the handler table, so an edit to the code
+leaves its blocks where they are.
+
+| Bytes | Contents |
+|---|---|
+| 1 | Font: 2 NORMAL, 3 LARGE; 0 ends the section |
+| 1 | Glyphs that follow, for this font |
+| 1 each | The glyph's character |
+| 1 each | Length of its data |
+| ... | Its data |
+
+A glyph's data is its ink, 10 x 12 for NORMAL or 15 x 24 for LARGE, at the top left of
+its cell (12 x 16 or 18 x 32): column by column from the left, each from the top, as the
+lengths of dark and lit runs in turn, starting with dark. Each length is a nibble, high
+nibble first; 15 adds 15 and the next nibble goes on. The kernel clears the whole cell,
+then draws each lit run with one fill.
 
 ## The FAT (EEPROM)
 
@@ -156,7 +182,7 @@ the board has not got before any of these happens.
 
 Colours: 0 clear, 1 set, 2 invert. Pins: PA1 0, PA2 1, PA3 2, PD2 3, PD3 4; on the LED
 Thing, M2 (PA1) 0, M1 (PA2) 1, M0 (PA3) 2.
-Fonts: TINY 0, SMALL 1, NORMAL 2, LARGE 3, HUGE 4.
+Fonts: TINY 0, SMALL 1, NORMAL 2, LARGE 3 (4-7 are LARGE too).
 
 ## Calls
 

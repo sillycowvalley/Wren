@@ -63,7 +63,9 @@ public static class Disassembler
         byte[] code = program.Image;
         var sb = new StringBuilder();
         sb.AppendLine($"Version {code[0]}, {code[1]} bytes of variables, {code[2]} handlers");
-        int pos = 3;
+        if (program.HandlerStart == 5)
+            sb.AppendLine(program.GlyphBytes > 0 ? $"Glyphs at {program.GlyphStart:X4}, {program.GlyphBytes} bytes" : "No glyphs");
+        int pos = program.HandlerStart;
         for (int i = 0; i < code[2]; i++)
         {
             int ev = code[pos];
@@ -73,6 +75,12 @@ public static class Disassembler
             if (ev is >= Op.EventLatch and < Op.EventPress) extra = $" settings {code[pos++]:X2}";
             else if (ev >= Op.EventEvery) { extra = $" every {(code[pos] << 8) | code[pos + 1]} ms"; pos += 2; }
             sb.AppendLine($"  event {ev} at {address:X4}{extra}");
+        }
+        if (program.GlyphBytes > 0)
+        {
+            foreach (var g in program.CarriedGlyphs.GroupBy(g => g.Font))
+                sb.AppendLine($"  {(g.Key == Glyphs.Normal ? "NORMAL" : "LARGE")} {string.Concat(g.Select(x => x.Character))}");
+            pos = program.CodeStart;
         }
         int lastLine = -1;
         while (pos < code.Length)

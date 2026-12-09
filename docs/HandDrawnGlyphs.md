@@ -1,8 +1,9 @@
-# Hand-drawn large glyphs: a study
+# Hand-drawn large glyphs
 
-**Status.** Investigation only; nothing is built. TINY and SMALL stay in the kernel as
-they are. NORMAL and LARGE get hand-drawn glyphs that travel with each program, only the
-glyphs it uses. HUGE goes.
+**Status.** Built. TINY and SMALL stay in the kernel. NORMAL and LARGE have hand-drawn
+0-9 and A-Z (`art/Glyphs`), which travel with each program, only the glyphs it draws; the
+format is in `docs/Bytecode.md`. HUGE is gone. Every figure below is measured on the
+built compiler and kernel, except where it says otherwise.
 
 ## The census: NORMAL and LARGE
 
@@ -85,47 +86,47 @@ No. Measured on the kernel's own tables:
 
 ## What a program carries
 
-Hand-drawn glyphs, run-length coded, plus 2 B a glyph (code, length) and 2 B a size (font,
-count). `z` and `?` are not in the set, so Frequency and Touchstone carry one glyph fewer.
+Hand-drawn glyphs, run-length coded, plus 2 B a glyph (character, length) and 2 B a size
+(font, count), and a 0 to end the section. Every program on the OLED board also has the
+section's address in its header (2 B). `z` and `?` are not in the set, so Frequency and
+Touchstone carry one glyph fewer than the census counts.
 
-| Program | Bytes | NORMAL | LARGE | Extra | Program then | Blocks before, after |
+| Program | Bytes | NORMAL | LARGE | Extra | Program now | Blocks before, after |
 |---|---|---|---|---|---|---|
-| LibraryTour | 395 | 6 | 2 | 149 | 544 | 7, 9 |
-| LatchTest | 215 | 10 | - | 189 | 404 | 4, 7 |
-| Stopwatch | 348 | 10 | - | 189 | 537 | 6, 9 |
-| Frequency | 376 | 11 | - | 200 | 576 | 6, 9 |
-| Voltmeter | 282 | 11 | - | 202 | 484 | 5, 8 |
-| Latch | 34 | 16 | - | 291 | 325 | 1, 6 |
-| FaultDemo | 51 | - | 10 | 310 | 361 | 1, 6 |
-| OledThing | 509 | - | 16 | 481 | 990 | 8, 16 |
-| Touchstone | 1,053 | 20 | 16 | 783 | 1,836 | 17, 29 |
-| FontViewer | 507 | 36 | - | 573 | 1,080 | 8, 17 |
+| LibraryTour | 395 | 6 | 2 | 152 | 547 | 7, 9 |
+| LatchTest | 215 | 10 | - | 192 | 407 | 4, 7 |
+| Stopwatch | 348 | 10 | - | 192 | 540 | 6, 9 |
+| Frequency | 376 | 11 | - | 203 | 579 | 6, 10 |
+| Voltmeter | 282 | 11 | - | 205 | 487 | 5, 8 |
+| Latch | 34 | 16 | - | 294 | 328 | 1, 6 |
+| FaultDemo | 51 | - | 10 | 313 | 364 | 1, 6 |
+| OledThing | 509 | - | 16 | 484 | 993 | 8, 16 |
+| Touchstone | 1,053 | 20 | 16 | 786 | 1,839 | 17, 29 |
+| FontViewer | 507 | 36 | - | 576 | 1,083 | 8, 17 |
 
-- The store is 38 blocks (2,432 B). Typical (median of the nine): +202 B, 4 blocks. Worst:
-  Touchstone, +783 B, 29 of 38 blocks, 596 B to spare.
-- The glyph section goes at the start of the image, before the handlers. Its blocks then
-  keep their place across edits, and the store's block matching does not rewrite them.
+- The store is 38 blocks (2,432 B). Typical (median of the nine): +203 B, 4 blocks. Worst:
+  Touchstone, +786 B, 29 of 38 blocks, 593 B to spare.
+- The glyph section follows the handler table, before the code. Its blocks then keep their
+  place across edits, and the store's block matching does not rewrite them.
   No new version byte: a new Wren replaces kernel and programs together.
-- The scaled fonts never had tables, so no font flash is freed; HUGE going saves 13 B of
-  code.
+- The scaled fonts never had tables, so no font flash is freed.
 
 ## What the kernel needs
 
-Measured: a first draft of the drawing code was assembled with Wren.Asm into today's OLED
-kernel (scratch only, not run). Program offset 3-4 holds the glyph section's address, and the
-handlers move from offset 3 to 5, at no cost in code. `text_char` hands NORMAL and LARGE to
-the new routine. That routine finds the character and draws its runs with `fill16`,
-reading through `read_program`.
+Program offset 3-4 holds the glyph section's address, and the handlers start at offset 5
+(3 on the LED board, whose kernel is unchanged). `text_char` hands NORMAL and LARGE to
+`glyph_draw`, which finds the character in the section, clears the cell and draws each lit
+run with one `fill16`, reading through `read_program`. With no program loaded (the
+kernel's own screens) it finds nothing, and the text is scaled SMALL.
 
-| Kernel (OLED board) | Today | With run-length glyphs | Change |
+| Kernel (OLED board) | Before | With carried glyphs | Change |
 |---|---|---|---|
-| Code, $8080-$926F (4,592 B) | 3,927 B, 665 free | 4,186 B, 406 free | +259 B: drawing +272, HUGE gone -13 |
+| Code, $8080-$926F (4,592 B) | 3,927 B, 665 free | 4,233 B, 359 free | +306 B (HUGE's 13 B gone) |
 | Font region, $9280-$967F (1,024 B) | 667 B (TINY 192, SMALL 475), 357 free | same | 0 |
 | Program store | 38 blocks | same | 0 |
 
-The kernel is the same for every program, so this change applies whichever program is
-loaded. The draft is unoptimised, and a tighter one may save some tens of bytes.
-Page-0 RAM: it uses 13 of the line-drawing bytes ($69-$75), which text never needs.
+Page-0 RAM: it uses 13 of the line-drawing bytes ($69-$75), which text never needs. Wren
+24's kernel grows the same way (343 B free).
 
 ## A character not carried
 
@@ -136,7 +137,8 @@ the hand-drawn set, and any font the compiler could not resolve.
 ## The glyph set
 
 Decided: 0-9 and A-Z at both sizes, 72 glyphs, drawn by hand in `art/Glyphs`, revised
-after an aesthetic review of all four fonts. Strokes are 2 pixels at NORMAL and 3 at LARGE; corners are cut on a step; 0
+after an aesthetic review of all four fonts. Every NORMAL and LARGE character, as the
+kernel draws it, is on the Font Reference ([Infographics/Font_Reference.png](Infographics/Font_Reference.png)). Strokes are 2 pixels at NORMAL and 3 at LARGE; corners are cut on a step; 0
 has a slash, as SMALL's does. Three characters the census found are not in the set and
 fall back to scaled SMALL: `z` in Frequency's "Hz", `?` in Touchstone's LARGE screen, and
 the kernel's "Wren".
@@ -147,4 +149,4 @@ Decided: plain run lengths. Measured on the hand-drawn glyphs, column repeat on 
 save about 5 B a LARGE glyph (187 B over all 36; about 95 B in OledThing, 120 B in
 Touchstone) and 2 B a NORMAL glyph, for about 30-40 B more kernel code (estimate). That is
 more than the 3 B measured on the stand-ins when this was decided. The store has room:
-Touchstone, the worst case, leaves 596 B free.
+Touchstone, the worst case, leaves 593 B free.

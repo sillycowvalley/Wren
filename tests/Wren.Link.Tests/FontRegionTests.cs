@@ -121,6 +121,7 @@ public class FontRegionTests
         Assert.Equal(Enumerable.Range(0, count - 2), wear.ProgramBlocks.Skip(2)); // the blocks above the fonts, in place
         Assert.Equal(7, wear.Uploads);
         Assert.True(link.Programmer.HoldsProgram(program));
+        Assert.Equal(program, wear.Program);                                     // read back, in program order, for the block stripes
         Assert.Equal(4321, RunAndReadFirstVariable(thing, link));
     }
 
