@@ -1,8 +1,8 @@
 # Wren firmware design: kernel, language and program storage
 
-**Status: approved and built: the kernel, the compiler and the debugger run on the emulated Thing.**
+**Status: built. The kernel, the compiler and the debugger run on the emulated boards and on real OLED and LED boards.**
 
-Decided so far: programs are **bytecode** run by a virtual machine (VM); the language is
+Programs are **bytecode** run by a virtual machine (VM); the language is
 **BASIC-flavoured**; programs react to the outside world through **event handlers**; a
 Thing holds **one program**; the EEPROM is used as below.
 
@@ -48,8 +48,7 @@ Facts from RM0016 for the STM8S003 (low density):
 
 The OLED board's fonts have blocks of their own so that the text can improve without taking
 the kernel's code room, and so that a change to the code never moves them (or a change to
-them the code). The store gave up 16 blocks for them; `docs/FontSpace.md` is the study
-behind this, with the wear it costs.
+them the code). The store gave up 16 blocks for them.
 
 ## Wear levelling: the FAT in EEPROM
 
@@ -78,10 +77,11 @@ Writing a program (Wren does this over SWIM and reads everything back):
    left, least-written first. The old program is replaced, so all its blocks are free for
    the new one: a program can use the whole store (2,432 bytes on the OLED board, 3,456
    on the LED board).
-2. Write the program's new blocks; each is one block write, one wear cycle. On
-   `OledThing.bas` (8 blocks), changing a number or adding a statement near the end
-   writes 1 block, and going back to a program uploaded earlier writes none; an edit near
-   the start moves all the code after it, so every block is written.
+2. Write the program's new blocks; each is one block write, one wear cycle. Changing a
+   number or adding a statement near the end writes 1 block, and going back to a program
+   uploaded earlier writes none; an edit near the start of the code moves all the code
+   after it, so those blocks are written. The header and the glyph section come before the
+   code, so they stay put unless the handlers or the glyphs drawn change.
 3. Write the new FAT: chain, header and the raised write counts.
 4. Read back the blocks and the FAT and compare. If anything differs, do it again.
 
@@ -89,8 +89,8 @@ At start-up the kernel checks the CRC, follows the chain once and builds a RAM t
 from program address to physical block, so the VM finds any byte with one lookup.
 
 How far this stretches the ~100 writes (the OLED board's 38-block store), for programs
-that differ in every block (reused blocks cost nothing, so real use goes further: an edit
-to `OledThing.bas` rewrites about 5 of its 8 blocks). Choosing the least-written blocks
+that differ in every block (reused blocks cost nothing, so real use goes further).
+Choosing the least-written blocks
 keeps all 38 within one write of each other:
 
 | Program size | Blocks | Uploads before any block reaches 100 writes |
@@ -158,8 +158,9 @@ costs few bytes:
   constant (`PIXEL x,y` means colour 1).
 - `IF` and loops use short relative jumps (2 bytes) wherever they reach.
 
-For example, `HEX 21, 2, shown, 2, NORMAL` is 7 bytes. The whole "usual views" program
-below comes to about 100 bytes: 2 blocks, so about 2,700 uploads before a block
+For example, `HEX 21, 2, shown, 2, NORMAL` is 7 bytes. The "usual views" program below
+comes to 855 bytes, 14 blocks, most of it the 32 hand-drawn glyphs it carries (0-9 and
+A-F at NORMAL and LARGE). That is about 270 uploads before a block
 reaches its rating.
 
 RAM budget (1 KB):
@@ -225,11 +226,14 @@ Built-in services:
 | Pins | `PULLUPS mask`: bit n pulls bn up (1) or leaves it floating (0); all are pulled up at start (`PULLUPS &HFF`). The chip has no pull-downs |
 | Other | `RND(n)`, `ABS(v)`, `MIN(a,b)`, `MAX(a,b)`, `LOST` |
 
-`NORMAL` and `LARGE` have hand-drawn 0-9 and A-Z (`art/Glyphs`). They are not in the
-kernel: a program carries the ones it draws, run-length coded (docs/Bytecode.md), so a
-program that draws hex digits in LARGE carries 16 glyphs, about 480 bytes. Other
-characters are the 5x7 font scaled at run time, 2x for NORMAL and 3x across by 4x down
-for LARGE.
+`NORMAL` and `LARGE` have hand-drawn 0-9 and A-Z (`art/Glyphs`, 2-pixel strokes at NORMAL
+and 3-pixel at LARGE). They are not in the kernel: the compiler works out which characters
+a program can draw at those sizes and carries only those, run-length coded
+(docs/Bytecode.md), so a program that draws hex digits in LARGE carries 16 glyphs, about
+480 bytes. Any other character, the kernel's own "Wren" screen, and text whose font the
+compiler cannot tell are drawn from the 5x7 font scaled at run time, 2x for NORMAL and
+3x across by 4x down for LARGE. TINY and SMALL stay in the kernel's font tables: at
+their size, run lengths would make them larger, not smaller.
 Every character in each font: [Infographics/Font_Reference.png](Infographics/Font_Reference.png).
 
 ### Examples
@@ -306,7 +310,7 @@ END SUB
 BAR and combined views, INV, Dice Roll, and v1.1's PD3 Latch and PD2 Hold, laid out and
 timed as Digicool's firmware does them, with two exceptions: the hex digits are in Wren's
 font, and the combined view is Wren's own, LARGE digits at the top over the bit cells cut
-to 6 rows (y 26-31). It is 509 bytes (8 blocks). Its tests compare its pixels with what
+to 6 rows (y 26-31). It is 993 bytes (16 blocks), 484 of them the LARGE glyphs it carries. Its tests compare its pixels with what
 Digicool's firmware showed in the emulator: its bit cells drawn by the same rule, and its
 die faces as hashes (the faces are Digicool's artwork, so only their hashes are in the
 tests).
@@ -361,6 +365,5 @@ image fetched or found in the folder is added, its board taken from Digicool's f
 
 ## Open questions
 
-- **Kernel space.** On the OLED board 359 bytes of code room are free below the info block
-  and 357 bytes in the font tables' blocks, now that NORMAL and LARGE glyphs travel with
-  programs (`docs/HandDrawnGlyphs.md`).
+- **Kernel space.** On the OLED board 359 bytes of code room are free below the info block,
+  and 357 bytes in the font tables' blocks (TINY 192 and SMALL 475 use 667 of 1,024).

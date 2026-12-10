@@ -27,7 +27,7 @@ BOARD_WREN24    equ 3
 ; The UBC lock covers everything below the store, and on Wren 24 the serial code too.
 INFO        equ $9270       ; the kernel info block, read by Wren (docs/Bytecode.md)
         IF BOARD <> BOARD_LED
-KERNEL_VERSION equ 3
+KERNEL_VERSION equ 4      ; 4: programs carry their NORMAL and LARGE glyphs (header offset 3-4)
 FONTS       equ INFO+16     ; $9280: the font tables
 FONT_BLOCKS equ 16
 STORE       equ FONTS+64*FONT_BLOCKS    ; $9680

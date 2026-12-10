@@ -66,9 +66,10 @@ at 3.3 V.
    Digicool's firmware fetched from Digicool's GitHub, so putting it back is a choice of
    file and two clicks. Once an image has been chosen from another folder, it opens there. If read-out protection is on, it is removed first, which
    erases the chip. The EEPROM is cleared, and the Thing is left unprotected.
-6. **Wear report…**, under Wren's kernel, shows the 54 program-store blocks. It reads the
-   writes the Thing itself has recorded for each block and marks the current program's
-   blocks. It reads only.
+6. **Wear report…**, under Wren's kernel, shows the program-store blocks (38 on the OLED
+   board, 54 on the LED board). It reads the writes the Thing itself has recorded for each
+   block, reads the program back and stripes each of its blocks by what it holds (header
+   and handlers, glyphs, code, text). It reads only.
 7. Then close the window: programs are uploaded, run and debugged from the main window with
    **Debug → Target → Thing on the programmer** (F5, Ctrl+F5 and the stepping keys).
 

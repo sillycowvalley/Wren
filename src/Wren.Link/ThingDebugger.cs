@@ -126,7 +126,7 @@ public sealed class ThingDebugger : IThingDebugger
                 throw new LinkException("The Thing refuses memory access (read-out protection?): see Tools → Firmware….");
             var info = link.Programmer.ReadInfo();
             if (info == null || link.Programmer.CurrentStore() == null)
-                throw new LinkException("The Thing does not run this Wren's kernel: install it with Tools → Firmware… first.");
+                throw new LinkException("The board does not run this Wren's kernel: install it with Tools → Firmware… first.");
             if (info.Board != kernel.Board)
                 throw new LinkException(info.Board == Board.LedThing
                     ? "this is an LED Thing: choose Board → LED Thing, so the program is built for it."

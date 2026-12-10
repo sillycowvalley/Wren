@@ -1,11 +1,11 @@
 ; Kernel fonts. Each character is a run of column bytes, bit 0 the top row.
 ; Characters 32-126.
 ;
-; FontNormal: 5 columns x 7 rows, based on the X11 misc-fixed 5x7 font (public domain).
+; FontNormal (BASIC's SMALL): 5 columns x 7 rows, based on the X11 misc-fixed 5x7 font (public domain).
 ;   Wren has redrawn the digits, the capitals (all 5 wide but I), the lowercase and several
 ;   symbols. Digits and capitals are 6 rows tall; lowercase is 5 rows tall (rows 1-5), with
 ;   one row for ascenders and one (the 7th) for descenders. Drawn on a 6-pixel pitch.
-; FontSmall: 3 columns x 6 rows, from the X11 misc-fixed 4x6 font (public domain), last
+; FontSmall (BASIC's TINY): 3 columns x 6 rows, from the X11 misc-fixed 4x6 font (public domain), last
 ;   column dropped, with C, K, N, & and @ redrawn. Drawn on a 4-pixel pitch. Characters 32-95
 ;   only: the kernel draws 96-126 (lowercase and ` { | } ~) as the character 32 below.
 

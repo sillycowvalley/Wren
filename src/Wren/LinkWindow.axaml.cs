@@ -212,7 +212,10 @@ public partial class LinkWindow : Window
     private void ShowStatus(ThingLink l)
     {
         var found = l.Target.NoAccess ? Board.Unknown : l.Programmer.DetectBoard().Board;
-        bool wren24 = found == Board.Wren24 || (found == Board.OledThing && wantsWren24());
+        // Wren 24 looks like an OLED Thing to SWIM; when Wren 24 is not offered (no kernel for
+        // it here), it is shown and set up as one.
+        if (found == Board.Wren24 && wren24Kernel == null) found = Board.OledThing;
+        bool wren24 = wren24Kernel != null && (found == Board.Wren24 || (found == Board.OledThing && wantsWren24()));
         kernel = found == Board.LedThing ? ledKernel : wren24 ? wren24Kernel : oledKernel;
         var s = l.Programmer.ReadStatus(kernel?.Image);
         hasWrenKernel = s.HasKernel;

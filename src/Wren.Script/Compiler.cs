@@ -248,7 +248,7 @@ public sealed class Compiler
     /// and A-F for HEX, 0-9 for DEC, 0 and 1 for BIN. A font must be a constant, or a SUB's
     /// parameter that every call passes a constant (or a parameter of that kind) to; text in
     /// a font found no other way is drawn from SMALL scaled, as are characters not drawn by
-    /// hand (docs/HandDrawnGlyphs.md).
+    /// hand (docs/Bytecode.md, Glyphs).
     /// </summary>
     private Dictionary<int, SortedSet<char>> GlyphNeeds(ProgramSyntax program)
     {

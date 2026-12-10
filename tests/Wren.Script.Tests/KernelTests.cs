@@ -32,6 +32,18 @@ public class KernelTests
         Assert.Equal(KernelInfo.Address, Run.Kernel.Symbol("INFO"));
     }
 
+    [Theory]
+    [InlineData(Board.OledThing, 4)]
+    [InlineData(Board.LedThing, 2)]
+    [InlineData(Board.Wren24, 4)]
+    public void EachBoardsKernelIsTheVersionWrenUploadsTo(Board board, int version)
+    {
+        var kernel = Kernel.Assemble(Path.Combine(AppContext.BaseDirectory, "firmware"), board);
+        Assert.Equal(version, kernel.Symbol("KERNEL_VERSION"));
+        Assert.Equal(version, KernelInfo.CurrentVersion(board));
+        Assert.True(KernelInfo.Of(kernel.Image)!.IsCurrent);
+    }
+
     [Fact]
     public void TheInfoBlockDescribesTheKernel()
     {

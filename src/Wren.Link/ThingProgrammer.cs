@@ -492,7 +492,7 @@ public sealed class ThingProgrammer
     public StoreLayout? CurrentStore()
     {
         var info = ReadInfo();
-        return info?.Layout is { } layout && layout == StoreLayout.For(info.Board) ? layout : null;
+        return info is { IsCurrent: true } && info.Layout is { } layout && layout == StoreLayout.For(info.Board) ? layout : null;
     }
 
     /// <summary>
@@ -501,7 +501,7 @@ public sealed class ThingProgrammer
     /// </summary>
     public void UploadProgram(byte[] program)
     {
-        var layout = CurrentStore() ?? throw new LinkException("The Thing's kernel is older than this Wren's: click Install kernel first.");
+        var layout = CurrentStore() ?? throw new LinkException("The board's kernel is older than this Wren's: click Install kernel first.");
         byte[] fat = target.Read(ProgramStore.FatAddress, ProgramStore.FatSize);
         // Read before writing: blocks the store already holds are chained, not written.
         var info = ReadInfo()!;

@@ -18,7 +18,7 @@ Digicool Things "8-bit OLED Thing" and "8-bit LED Thing". See `docs/ProjectPlan.
 - Documents state current truth and open issues, never a change log.
 - "rt" means "Roger that".
 - Keep answers simple and direct: fewer words, each carrying meaning. The answer or the
-  action first, in a line ("Merge #35. It will cause release of beta 5."); details only if
+  action first, in a line ("Merge #41. It will cause release of 1.0."); details only if
   he asks.
 
 ## Public-repo rules
@@ -74,6 +74,9 @@ Digicool Things "8-bit OLED Thing" and "8-bit LED Thing". See `docs/ProjectPlan.
   (Segoe UI 9 pt, Aero light blues, glossy buttons, gradient menu bar, captioned group boxes). Commands
   live in a standard menu bar with the usual shortcuts, not in toolbars. Each library is
   UI-free and has its own test project, so it can be tested headless.
+- The app offers only the OLED and LED boards: `OfferedBoards.ShowUnfinishedBoards` (Wren.Script)
+  hides Wren 24 and the development board. Anything new that names a board in the app goes
+  through `OfferedBoards`.
 - Firmware is STM8 assembly. There is no C compiler.
 - Firmware must fit the S003's limits: 8 KB flash, 1 KB RAM, 128 B EEPROM (some Things
   have 640 B; Install kernel checks and records it in the kernel's info block). The kernel

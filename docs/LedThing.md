@@ -95,9 +95,8 @@ and pulls M0-M2 up.
 
 - **The kernel** is `firmware/kernel/Kernel.asm` built with `BOARD` = 2 (Wren builds both
   boards' kernels as it starts). It has no OLED driver, graphics or fonts: about 2.4 KB, so
-  it ends near $89CB. Its program store, program table and info block keep the layout the
-  OLED board had before its fonts got blocks of their own ($9280, 54 blocks, FAT version 2),
-  with board 2 in the info block.
+  it ends at $89D3. With no font tables, its program store follows the info block at $9280:
+  54 blocks, FAT version 2, with board 2 in the info block.
 - **The LEDs**: the 1 ms tick lights one LED, b0 to b7 in turn, so a frame is 8 ms and a lit
   LED is on one eighth of the time, as on Digicool's firmware (whose frame is 2.9 ms).
   Running under the debugger, the scan goes on (the variables are read beside the running
@@ -123,5 +122,5 @@ and pulls M0-M2 up.
 
 ## Open issues
 
-- The store could be about 4.6 KB larger on this board (the kernel leaves $89CC-$926F
-  unused), which needs a second program table layout.
+- The store could be about 2.2 KB (33 blocks) larger on this board (the kernel leaves
+  $89D3-$926F unused), which needs a second program table layout.

@@ -172,6 +172,19 @@ public partial class MainWindow : Window
         SidePanel.Width = new GridLength(sideWidth);
         RightGrid.SizeChanged += (_, _) => FitSidePanel();
         Splitter.DragCompleted += (_, _) => sideWidth = SidePanel.ActualWidth;
+        // The release offers only Digicool's two boards (OfferedBoards.ShowUnfinishedBoards):
+        // the others' menu items are hidden, and settings saved with one of them fall back.
+        Wren24TargetMenu.IsVisible = OfferedBoards.IsOffered(RunTarget.Wren24Usb);
+        DevBoardMenu.IsVisible = OfferedBoards.IsOffered(BoardChoice.DevelopmentBoard);
+        Wren24InputsMenu.IsVisible = OfferedBoards.IsOffered(BoardChoice.Wren24Inputs);
+        Wren24Menu.IsVisible = OfferedBoards.IsOffered(BoardChoice.Wren24);
+        var fallbacks = new List<string>();
+        if (!OfferedBoards.IsOffered(settings.Board))
+            fallbacks.Add("The board chosen last time is not in this version of Wren: Board is the OLED Thing instead.");
+        if (!OfferedBoards.IsOffered(settings.Target))
+            fallbacks.Add("The target chosen last time is not in this version of Wren: Target is the emulator instead.");
+        settings.Board = OfferedBoards.OrDefault(settings.Board);
+        settings.Target = OfferedBoards.OrDefault(settings.Target);
         ThingTargetMenu.IsChecked = settings.Target == RunTarget.Thing;
         Wren24TargetMenu.IsChecked = settings.Target == RunTarget.Wren24Usb;
         EmulatorTargetMenu.IsChecked = settings.Target == RunTarget.Emulator;
@@ -218,6 +231,7 @@ public partial class MainWindow : Window
         string? last = settings.LastFile is { } saved && File.Exists(saved) ? saved : null;
         string? first = startPath ?? last ?? FindProgram(Path.Combine("OledThing", "OledThing.bas"));
         if (first != null) Open(first);
+        messages.AddRange(fallbacks);
         UpdateView();
     }
 
@@ -700,7 +714,7 @@ public partial class MainWindow : Window
             linkWindow.Activate();
             return;
         }
-        linkWindow = new LinkWindow(oledKernel, ledKernel, wren24Kernel, () => boardChoice == BoardChoice.Wren24);
+        linkWindow = new LinkWindow(oledKernel, ledKernel, OfferedBoards.IsOffered(Board.Wren24) ? wren24Kernel : null, () => boardChoice == BoardChoice.Wren24);
         linkWindow.Closed += (_, _) => linkWindow = null;
         linkWindow.Show(this);
         TellProgrammerWindow();
@@ -974,7 +988,9 @@ public partial class MainWindow : Window
         // Wren 24 is wired as the OLED Thing, so an OLED Thing's testbench plays on it too.
         if (loaded.Board != session.Board && !(loaded.Board == Board.OledThing && session.Board == Board.Wren24))
         {
-            messages.Add($"Testbench {Path.GetFileName(chosen)} is for the {(loaded.Board == Board.LedThing ? "LED" : "OLED")} Thing: choose it in the Board menu first.");
+            messages.Add(OfferedBoards.IsOffered(loaded.Board)
+                ? $"Testbench {Path.GetFileName(chosen)} is for {Names.BoardName(loaded.Board)}: choose it in the Board menu first."
+                : $"Testbench {Path.GetFileName(chosen)} is for a board this version of Wren does not offer.");
             UpdateView();
             return;
         }
