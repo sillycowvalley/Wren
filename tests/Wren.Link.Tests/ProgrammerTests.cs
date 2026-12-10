@@ -89,6 +89,26 @@ public class ProgrammerTests
     }
 
     [Fact]
+    public void RefusesToUploadToAKernelOfAnotherVersion()
+    {
+        // A kernel of version 3 (before programs carried their glyphs) reads its handlers at
+        // offset 3, so a program of today's format would run wrong on it.
+        var older = new MemoryImage();
+        foreach (var (a, v) in Kernel.Image.Bytes) older[a] = v;
+        older[KernelInfo.Address + 5] = 3;
+        var (_, _, link) = Connect();
+        link.Programmer.InstallKernel(older);
+
+        Assert.Null(link.Programmer.CurrentStore());
+        var refused = Assert.Throws<LinkException>(() =>
+            link.Programmer.UploadProgram(Compiler.Compile("DIM a\nON START\n a = 1\nEND ON\n").Image));
+        Assert.Contains("Install kernel", refused.Message);
+
+        link.Programmer.InstallKernel(Kernel.Image);
+        Assert.NotNull(link.Programmer.CurrentStore());
+    }
+
+    [Fact]
     public void RestoresTheFactoryFirmwareOverWrensKernel()
     {
         var (thing, _, link) = Connect();

@@ -101,7 +101,7 @@ Thing's EEPROM.
 |---|---|---|
 | 0 | 4 | "WREN" |
 | 4 | 1 | The block's format: 1 |
-| 5 | 1 | Kernel version: 3 on the OLED board and Wren 24, 2 on the LED board |
+| 5 | 1 | Kernel version: 4 on the OLED board and Wren 24, 2 on the LED board. Wren uploads only to the version it builds (`KernelInfo.CurrentVersion`); any other is offered Install kernel |
 | 6 | 1 | Board: 1 the OLED board, 2 the LED board, 3 Wren 24 |
 | 7 | 1 | FAT version: 3 or 2 |
 | 8 | 2 | Program store address: $9680 or $9280 |

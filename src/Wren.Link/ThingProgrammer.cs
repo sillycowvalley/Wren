@@ -492,7 +492,7 @@ public sealed class ThingProgrammer
     public StoreLayout? CurrentStore()
     {
         var info = ReadInfo();
-        return info?.Layout is { } layout && layout == StoreLayout.For(info.Board) ? layout : null;
+        return info is { IsCurrent: true } && info.Layout is { } layout && layout == StoreLayout.For(info.Board) ? layout : null;
     }
 
     /// <summary>
