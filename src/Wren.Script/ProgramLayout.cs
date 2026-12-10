@@ -60,7 +60,7 @@ public sealed class ProgramLayout
                 {
                     int font = image[end], count = image[end + 1];
                     end += 2;
-                    for (int g = 0; g < count; g++) end += 2 + image[end + 1];
+                    for (int g = 0; g < count; g++) end += 2 + (image[end + 1] & ~Glyphs.Tall);
                     if (font == Glyphs.Normal) normal += count; else large += count;
                 }
                 end++;                                          // the 0 that ends it

@@ -20,8 +20,8 @@ public class FontReferenceTests
     {
         new("TINY", 0, 16, 5, 6, "3 x 6 glyphs on a 4-pixel pitch: 16 across, 5 lines. Characters 32-95; from 96 the kernel draws the character 32 below, so lowercase is drawn as capitals."),
         new("SMALL", 1, 10, 4, 8, "5 x 7 glyphs on a 6-pixel pitch: 10 across, 4 lines. Digits and capitals are 6 rows tall; the 7th row is for descenders."),
-        new("NORMAL", 2, 5, 2, 16, "0-9 and A-Z hand-drawn, 10 x 12 at the top left of a 12 x 16 cell, strokes 2 pixels: 5 across, 2 lines. A program carries the ones it draws. Every other character is SMALL drawn twice the size."),
-        new("LARGE", 3, 3, 1, 32, "0-9 and A-Z hand-drawn, 15 x 24 at the top left of an 18 x 32 cell, strokes 3 pixels: 3 across. Drawn at y = 4 they are centred. A program carries the ones it draws. Every other character is SMALL drawn 3 times across and 4 times down."),
+        new("NORMAL", 2, 5, 2, 16, "Hand-drawn, 10 x 12 at the top left of a 12 x 16 cell (g j p q y , ; _ reach below, to row 15), strokes 2 pixels: 5 across, 2 lines. A program carries the ones it draws."),
+        new("LARGE", 3, 3, 1, 32, "Hand-drawn, 15 x 24 at the top left of an 18 x 32 cell (g j p q y , ; _ reach below, to row 31), strokes 3 pixels: 3 across. Digits and capitals drawn at y = 4 are centred. A program carries the ones it draws."),
     };
 
     /// <summary>Screens from programs in programs/OledThing, as the emulator shows them: set up before power-on, then anything done after.</summary>

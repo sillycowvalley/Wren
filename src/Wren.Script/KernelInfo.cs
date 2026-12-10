@@ -27,7 +27,7 @@ public sealed record KernelInfo(int Format, int KernelVersion, Board Board, int 
     /// OLED board and Wren 24, whose programs carry their glyphs; 2 on the LED board. A kernel of
     /// another version runs another program format, so Wren uploads only to this one.
     /// </summary>
-    public static int CurrentVersion(Board board) => board == Board.LedThing ? 2 : 4;
+    public static int CurrentVersion(Board board) => board == Board.LedThing ? 2 : 5;
 
     /// <summary>True when this is the kernel version this Wren uploads programs to.</summary>
     public bool IsCurrent => KernelVersion == CurrentVersion(Board);

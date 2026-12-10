@@ -339,8 +339,8 @@ the info block and the store ($9280-$967F):
 
 | Kernel | Code ends at | Free below the info block ($9270) | Store |
 |---|---|---|---|
-| OLED board | $9109 | 359 | $9680, 38 blocks |
-| Wren 24 | $9119 | 343 | $9680, 38 blocks, the first 12 its serial code |
+| OLED board | $9126 | 330 | $9680, 38 blocks |
+| Wren 24 | $9136 | 314 | $9680, 38 blocks, the first 12 its serial code |
 | LED board | $89D3 | 2,205 | $9280, 54 blocks |
 
 The OLED kernels' code includes drawing the hand-drawn glyphs programs carry
@@ -507,7 +507,7 @@ Bring-up is not yet planned. Phases 4-6 need no board and stay here for when the
 <!-- 1 retired -->
 
 2. **Store blocks for the serial code.** Wren 24 keeps 12 of its 38 store blocks for its
-   serial code (FAT value $FD), leaving programs 26. The code room (343 bytes free on Wren
+   serial code (FAT value $FD), leaving programs 26. The code room (314 bytes free on Wren
    24) is too small to hold the serial code instead.
 
 <!-- 3 retired -->

@@ -410,10 +410,12 @@ char_done:
 ; ---- Glyphs carried by the program ----
 ; Program offset 3-4: the glyph section's address, 0 for none (docs/Bytecode.md). The
 ; section: for each size, its font (2 NORMAL, 3 LARGE) and count, then for each glyph its
-; character, its length and its run-length data; a font of 0 ends it. The data covers the
-; glyph's ink at the top left of its cell (10 x 12 in 12 x 16, 15 x 24 in 18 x 32), columns
-; left to right, each top to bottom, as lengths of dark and lit runs in turn, a nibble
-; each, high nibble first; 15 adds 15 and goes on. The cell is cleared first.
+; character, its length (bit 7: it reaches below the baseline) and its run-length data; a
+; font of 0 ends it. The data covers the glyph's ink at the top left of its cell: 10 x 12
+; in 12 x 16 for NORMAL and 15 x 24 in 18 x 32 for LARGE, or the cell's whole height when
+; bit 7 is set. Columns left to right, each top to bottom, as lengths of dark and lit runs
+; in turn, a nibble each, high nibble first; 15 adds 15 and goes on. The cell is cleared
+; first. With no program loaded, the kernel's own glyphs (KernelGlyphs.inc) are used.
 ; Text never draws lines, so these share the line-drawing bytes.
 g_ptr       equ $69
 g_half      equ $6B
@@ -427,15 +429,21 @@ g_h         equ $72
 g_font      equ $73
 g_left      equ $74
 g_char      equ $75
+g_src       equ $76         ; 0: the glyphs are the program's; else the kernel's own
 
 ; Draws character A from the program's glyphs; carry set if it carries none.
 glyph_draw:
         ld g_char,a
         ldw x,tmp2
         pushw x                     ; read_program uses tmp2
+        clr g_src
         ldw x,prog_len
         cpw x,#5
-        jrult gd_none               ; no program (the kernel's own screens)
+        jruge gd_program
+        cpl g_src                   ; no program: the kernel's own screens
+        ldw x,#kernel_glyphs
+        jra gd_size
+gd_program:
         ldw x,#3
         call gread
         push a
@@ -459,7 +467,7 @@ gd_glyph:
         call gread
         ld g_col,a                  ; code
         call gread
-        ld g_w,a                    ; length
+        ld g_w,a                    ; length; bit 7: below the baseline
         ld a,g_font
         cp a,tfont
         jrne gd_skip
@@ -470,6 +478,7 @@ gd_skip:
         ldw g_ptr,x
         clrw x
         ld a,g_w
+        and a,#$7F
         ld xl,a
         addw x,g_ptr
         jra gd_glyph
@@ -480,6 +489,7 @@ gd_none:
         ret
 gd_found:
         ldw g_ptr,x
+        mov g_byte,g_w              ; bit 7 kept until the first nibble is read
         clr g_half
         ldw y,#$0C10                ; NORMAL: a 12 x 16 cell, its ink 10 x 12 at the top left
         ldw x,#$0A0C
@@ -490,6 +500,11 @@ gd_found:
         ldw x,#$0F18
 gd_cell:
         ldw g_w,x                   ; g_w, g_h: the ink
+        tnz g_byte
+        jrpl gd_short
+        ld a,yl                     ; below the baseline: the cell's whole height
+        ld g_h,a
+gd_short:
         ld a,yh
         ld g_font,a                 ; the cell's width, for the pitch
         clrw x                      ; clear the cell
@@ -578,16 +593,25 @@ gd_next:
 
 ; A = the program byte at X; X moves on.
 gread:
-        call read_program
+        call gbyte
         incw x
         ret
+
+; A = the glyph byte at X: the program's, or the kernel's own.
+gbyte:
+        tnz g_src
+        jreq read_program_jump
+        ld a,(x)
+        ret
+read_program_jump:
+        jp read_program
 
 ; A = the next nibble of the glyph data.
 gnib:
         ldw x,g_ptr
         tnz g_half
         jrne gnib_low
-        call read_program
+        call gbyte
         ld g_byte,a
         swap a
         and a,#$0F

@@ -31,12 +31,12 @@ Event numbers: 0 START, 1 CHANGE, 2 PINS, 3-7 LATCH, 8-12 PRESS, 13-17 RELEASE
 
 ### Glyphs
 
-A program carries the hand-drawn NORMAL and LARGE glyphs (0-9 and A-Z, from
-`art/Glyphs`) for the characters it can draw at those sizes: `TEXT`'s own characters,
-0-9 and A-F for `HEX`, 0-9 for `DEC`, 0 and 1 for `BIN`. The font must be a constant, or a
-SUB parameter that every call passes a constant to. Any other character, or text in a
-font the compiler cannot tell, is drawn from SMALL scaled, 2x for NORMAL and 3x across
-by 4x down for LARGE. The section sits after the handler table, so an edit to the code
+A program carries the hand-drawn NORMAL and LARGE glyphs (all 94 characters from `!` to
+`~`, in `art/Glyphs`) for the characters it can draw at those sizes: `TEXT`'s own
+characters, 0-9 and A-F for `HEX`, 0-9 for `DEC`, 0 and 1 for `BIN`. The font must be a
+constant, or a SUB parameter that every call passes a constant to. Text in a font the
+compiler cannot tell is drawn from SMALL scaled, 2x for NORMAL and 3x across by 4x down
+for LARGE, as is a `DEC`'s `-`, which is not carried. The section sits after the handler table, so an edit to the code
 leaves its blocks where they are.
 
 | Bytes | Contents |
@@ -44,14 +44,18 @@ leaves its blocks where they are.
 | 1 | Font: 2 NORMAL, 3 LARGE; 0 ends the section |
 | 1 | Glyphs that follow, for this font |
 | 1 each | The glyph's character |
-| 1 each | Length of its data |
+| 1 each | Length of its data; bit 7 set when the glyph reaches below the baseline |
 | ... | Its data |
 
 A glyph's data is its ink, 10 x 12 for NORMAL or 15 x 24 for LARGE, at the top left of
-its cell (12 x 16 or 18 x 32): column by column from the left, each from the top, as the
-lengths of dark and lit runs in turn, starting with dark. Each length is a nibble, high
-nibble first; 15 adds 15 and the next nibble goes on. The kernel clears the whole cell,
-then draws each lit run with one fill.
+its cell (12 x 16 or 18 x 32); a glyph that reaches below the baseline (g j p q y , ; _)
+takes the cell's whole height, 10 x 16 or 15 x 32. Column by column from the left, each
+from the top, as the lengths of dark and lit runs in turn, starting with dark. Each length
+is a nibble, high nibble first; 15 adds 15 and the next nibble goes on. The kernel clears
+the whole cell, then draws each lit run with one fill.
+
+The kernel has a glyph section of its own, `KernelGlyphs.inc` in its font tables: "Wren"
+in NORMAL, for the start screen it shows when there is no program.
 
 ## The FAT (EEPROM)
 
@@ -101,7 +105,7 @@ Thing's EEPROM.
 |---|---|---|
 | 0 | 4 | "WREN" |
 | 4 | 1 | The block's format: 1 |
-| 5 | 1 | Kernel version: 4 on the OLED board and Wren 24, 2 on the LED board. Wren uploads only to the version it builds (`KernelInfo.CurrentVersion`); any other is offered Install kernel |
+| 5 | 1 | Kernel version: 5 on the OLED board and Wren 24, 2 on the LED board. Wren uploads only to the version it builds (`KernelInfo.CurrentVersion`); any other is offered Install kernel |
 | 6 | 1 | Board: 1 the OLED board, 2 the LED board, 3 Wren 24 |
 | 7 | 1 | FAT version: 3 or 2 |
 | 8 | 2 | Program store address: $9680 or $9280 |

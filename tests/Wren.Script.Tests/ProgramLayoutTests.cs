@@ -42,7 +42,8 @@ public class ProgramLayoutTests
         var use = KernelUse.Of(Run.Kernel);
         Assert.Equal(0x9270 - 0x8080, use.CodeRoom);
         Assert.Equal(Run.Kernel.Symbol("kernel_end") - 0x8080, use.CodeBytes);
-        Assert.Equal(192 + 475, use.FontBytes);                                       // TINY and SMALL
+        int kernelGlyphs = Glyphs.Section(new Dictionary<int, SortedSet<char>> { [Glyphs.Normal] = new SortedSet<char>(Glyphs.KernelCharacters) }).Length;
+        Assert.Equal(192 + 475 + kernelGlyphs, use.FontBytes);                        // TINY, SMALL and the start screen's Wren
         Assert.Equal(1024, use.FontRoom);
         var led = KernelUse.Of(Kernel.Assemble(Path.Combine(AppContext.BaseDirectory, "firmware"), Board.LedThing));
         Assert.Equal(0, led.FontRoom);

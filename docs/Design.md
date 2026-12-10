@@ -37,7 +37,7 @@ Facts from RM0016 for the STM8S003 (low density):
 | Blocks | Address | Size | Use |
 |---|---|---|---|
 | 0-1 | $8000-$807F | 128 B | Interrupt vectors (locked) |
-| 2-73 | $8080-$926F | 4.1 KB | Kernel code, locked by the UBC option byte; on the OLED board 359 bytes free before the info block |
+| 2-73 | $8080-$926F | 4.1 KB | Kernel code, locked by the UBC option byte; on the OLED board 330 bytes free before the info block |
 | 73 | $9270-$927F | 16 B | The kernel info block (Bytecode.md), at the end of block 73 on every board |
 | 74-89 | $9280-$967F | 1 KB | OLED board and Wren 24: the font tables (667 bytes, 357 spare), locked with the kernel |
 | 90-127 | $9680-$9FFF | 2,432 B | OLED board: the program store, 38 blocks; on Wren 24 the first 12 hold its serial code, locked too, and programs get 26 (`docs/Wren24.md`) |
@@ -226,13 +226,14 @@ Built-in services:
 | Pins | `PULLUPS mask`: bit n pulls bn up (1) or leaves it floating (0); all are pulled up at start (`PULLUPS &HFF`). The chip has no pull-downs |
 | Other | `RND(n)`, `ABS(v)`, `MIN(a,b)`, `MAX(a,b)`, `LOST` |
 
-`NORMAL` and `LARGE` have hand-drawn 0-9 and A-Z (`art/Glyphs`, 2-pixel strokes at NORMAL
-and 3-pixel at LARGE). They are not in the kernel: the compiler works out which characters
+`NORMAL` and `LARGE` have all 94 characters hand-drawn (`art/Glyphs`, 2-pixel strokes at
+NORMAL and 3-pixel at LARGE; g j p q y , ; _ reach below the baseline). They are not in the kernel: the compiler works out which characters
 a program can draw at those sizes and carries only those, run-length coded
 (docs/Bytecode.md), so a program that draws hex digits in LARGE carries 16 glyphs, about
-480 bytes. Any other character, the kernel's own "Wren" screen, and text whose font the
-compiler cannot tell are drawn from the 5x7 font scaled at run time, 2x for NORMAL and
-3x across by 4x down for LARGE. TINY and SMALL stay in the kernel's font tables: at
+480 bytes; a lowercase letter costs about 15 bytes at NORMAL and 27 at LARGE. Text whose
+font the compiler cannot tell, and a `DEC`'s `-`, are drawn from the 5x7 font scaled at
+run time, 2x for NORMAL and 3x across by 4x down for LARGE. The kernel's own "Wren" start
+screen uses hand-drawn glyphs kept in its font tables (65 bytes). TINY and SMALL stay in the kernel's font tables: at
 their size, run lengths would make them larger, not smaller.
 Every character in each font: [Infographics/Font_Reference.png](Infographics/Font_Reference.png).
 
@@ -365,5 +366,6 @@ image fetched or found in the folder is added, its board taken from Digicool's f
 
 ## Open questions
 
-- **Kernel space.** On the OLED board 359 bytes of code room are free below the info block,
-  and 357 bytes in the font tables' blocks (TINY 192 and SMALL 475 use 667 of 1,024).
+- **Kernel space.** On the OLED board 330 bytes of code room are free below the info block,
+  and 292 bytes in the font tables' blocks (TINY 192, SMALL 475 and the start screen's
+  "Wren" 65 use 732 of 1,024).
