@@ -336,12 +336,12 @@ the info block and the store ($9280-$967F), so the code has room again:
 
 | Kernel | Code ends at | Free below the info block ($9270) | Store |
 |---|---|---|---|
-| OLED board | $8FCF | 673 | $9680, 38 blocks |
-| Wren 24 | $8FDF | 657 | $9680, 38 blocks, the first 12 its serial code |
-| LED board | $89CA | 2,213 | $9280, 54 blocks |
+| OLED board | $9109 | 359 | $9680, 38 blocks |
+| Wren 24 | $9119 | 343 | $9680, 38 blocks, the first 12 its serial code |
+| LED board | $89D3 | 2,205 | $9280, 54 blocks |
 
-`docs/FontSpace.md` plans to spend most of the 673 bytes on better OLED text (smoothing,
-then hand-drawn hex digits), so the serial loader is still planned outside the code room.
+The OLED kernels' code includes drawing the hand-drawn glyphs programs carry
+(`docs/HandDrawnGlyphs.md`), so the serial loader is still planned outside the code room.
 **Michael's decision: the Wren 24 kernel takes the room from its own program store**, in
 the Wren 24 build only. Wren 24's chip, the S103, is rated for far more flash writes than
 the S003's 100 (the docs have said 100,000, ST DocID15441 Table 37; the emulator models

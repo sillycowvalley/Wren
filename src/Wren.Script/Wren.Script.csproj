@@ -5,6 +5,10 @@
     <ProjectReference Include="..\Wren.Emu\Wren.Emu.csproj" />
   </ItemGroup>
 
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\art\Glyphs\*.txt" LogicalName="Wren.Script.Glyphs.%(Filename)%(Extension)" />
+  </ItemGroup>
+
   <PropertyGroup>
     <TargetFramework>net8.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>

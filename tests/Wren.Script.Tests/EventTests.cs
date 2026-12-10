@@ -139,7 +139,7 @@ public class EventTests
         var program = Run.Compile(source);
         byte[] image = program.Image;
         int handlers = image[2];
-        for (int i = 0, at = 3; i < handlers; i++, at += 4)
+        for (int i = 0, at = program.HandlerStart; i < handlers; i++, at += 4)
         {
             if (image[at] != 3 + pin) continue;
             Assert.Equal(solo, (image[at + 3] & Compiler.SoloLatch) != 0);

@@ -46,7 +46,8 @@ Digicool Things "8-bit OLED Thing" and "8-bit LED Thing". See `docs/ProjectPlan.
   Things' own behaviour. The kernel builds for either board (`BOARD` in `Kernel.asm`; the
   LED Thing's parts are in `IF` blocks and `Leds.inc`); a change to it must leave the
   other board's kernel bytes unchanged unless that is the point.
-- `art/` holds the SVG sources for the wren; `src/Wren/Assets` holds what the app uses
+- `art/` holds the SVG sources for the wren and `art/Glyphs`, the hand-drawn NORMAL and LARGE
+  glyphs (built into Wren.Script; a program carries the ones it draws); `src/Wren/Assets` holds what the app uses
   (`wren.ico`, `wren.png`, `wren-oled.png`).
 - `docs/ProjectPlan.md` (plan, state), `docs/Design.md` (firmware design),
   `docs/Bytecode.md` (VM and FAT formats), `docs/OledThing.md` and `docs/LedThing.md`

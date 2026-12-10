@@ -20,10 +20,31 @@ public class FontReferenceTests
     {
         new("TINY", 0, 16, 5, 6, "3 x 6 glyphs on a 4-pixel pitch: 16 across, 5 lines. Characters 32-95; from 96 the kernel draws the character 32 below, so lowercase is drawn as capitals."),
         new("SMALL", 1, 10, 4, 8, "5 x 7 glyphs on a 6-pixel pitch: 10 across, 4 lines. Digits and capitals are 6 rows tall; the 7th row is for descenders."),
-        new("NORMAL", 2, 5, 2, 16, "SMALL drawn twice the size: 10 x 14 in a 12 x 16 cell, 5 across, 2 lines. Digits and capitals are 12 rows tall."),
-        new("LARGE", 3, 3, 1, 32, "SMALL drawn 3 times across and 4 times down: 15 x 28 in an 18 x 32 cell, 3 across. Digits and capitals are 24 rows tall: drawn at y = 4 they are centred."),
-        new("HUGE", 4, 0, 0, 0, "SMALL drawn 6 times across and 5 times down: 30 x 35 in a 36 x 40 cell. Its digits and capitals are 30 x 30, so two hex digits fill the screen: HEX 2, 1, v SHR 4, 1, HUGE and HEX 34, 1, v AND 15, 1, HUGE. Shown here: the hex digits."),
+        new("NORMAL", 2, 5, 2, 16, "0-9 and A-Z hand-drawn, 10 x 12 at the top left of a 12 x 16 cell, strokes 2 pixels: 5 across, 2 lines. A program carries the ones it draws. Every other character is SMALL drawn twice the size."),
+        new("LARGE", 3, 3, 1, 32, "0-9 and A-Z hand-drawn, 15 x 24 at the top left of an 18 x 32 cell, strokes 3 pixels: 3 across. Drawn at y = 4 they are centred. A program carries the ones it draws. Every other character is SMALL drawn 3 times across and 4 times down."),
     };
+
+    /// <summary>Screens from programs in programs/OledThing, as the emulator shows them: set up before power-on, then anything done after.</summary>
+    private static readonly (string File, string Caption, Action<Wren.Emu.OledThing> Setup, Action<Run>? Then)[] Samples =
+    {
+        ("OledThing.bas", "OledThing.bas: inputs $A5", t => t.SetInputs(0xA5), null),
+        ("OledThing.bas", "OledThing.bas, BAR low: $7E", t => { t.SetInputs(0x7E); t.BarLow = true; }, null),
+        ("Voltmeter.bas", "Voltmeter.bas: PD2 at 2.47 V", t => t.AnalogPd2 = 767, null),
+        ("Voltmeter.bas", "Voltmeter.bas, PD3 pressed: the graph", t => t.AnalogPd2 = 512, TurnTheKnob),
+    };
+
+    /// <summary>Presses PD3 for the graph, then turns PD2's knob up and down for 64 readings (50 ms apart).</summary>
+    private static void TurnTheKnob(Run run)
+    {
+        run.Thing.Pd3Low = true;
+        run.For(0.05);
+        run.Thing.Pd3Low = false;
+        for (int i = 0; i < 64; i++)
+        {
+            run.Thing.AnalogPd2 = (int)(512 + 380 * Math.Sin(i * Math.PI / 16) + 100 * Math.Sin(i * Math.PI / 5));
+            run.For(0.05);
+        }
+    }
 
     [Fact]
     public void TheFontReferenceShowsTheFontAsItIs()
@@ -41,7 +62,7 @@ public class FontReferenceTests
         }
     }
 
-    /// <summary>The fonts' panels, each a screen at a time; HUGE as hex digits, two to a screen.</summary>
+    /// <summary>The fonts' panels, each a screen at a time, then the sample screens.</summary>
     private static string Screens()
     {
         var sb = new StringBuilder();
@@ -51,17 +72,6 @@ public class FontReferenceTests
             sb.Append($"  <h2>{font.Name} <span class=\"num\">font {font.Number}</span></h2>\n");
             sb.Append($"  <p class=\"note\">{font.Note}</p>\n");
             sb.Append("  <div class=\"screens\">\n");
-            if (font.Name == "HUGE")
-            {
-                const string hex = "0123456789ABCDEF";
-                for (int i = 0; i < 16; i += 2)
-                {
-                    var pair = new Panel();
-                    pair.Text(2, 1, hex[i].ToString(), font.Number);
-                    pair.Text(34, 1, hex[i + 1].ToString(), font.Number);
-                    sb.Append($"    <figure><figcaption>{hex[i]} and {hex[i + 1]} <span>at x = 2 and 34, y = 1</span></figcaption>{Svg(pair)}</figure>\n");
-                }
-            }
             int perScreen = font.PerLine * font.Lines;
             for (int first = 32; perScreen > 0 && first <= 126; first += perScreen)
             {
@@ -79,6 +89,22 @@ public class FontReferenceTests
             }
             sb.Append("  </div>\n</section>\n");
         }
+        sb.Append("<section class=\"panel samples\">\n");
+        sb.Append("  <h2>As programs draw them</h2>\n");
+        sb.Append("  <p class=\"note\">Screens from the board's own program (OledThing.bas) and the Voltmeter, its meter and its graph, run on the emulated board with the kernel.</p>\n");
+        sb.Append("  <div class=\"screens\">\n");
+        foreach (var (file, caption, setup, then) in Samples)
+        {
+            var run = Run.Start(Run.ProgramText(Path.Combine("OledThing", file)), setup, seconds: 0.3);
+            then?.Invoke(run);
+            var panel = new Panel();
+            string[] rows = run.Panel.Split('\n');
+            for (int y = 0; y < 32; y++)
+                for (int x = 0; x < 64; x++)
+                    if (rows[y][x] == '#') panel.Set(x, y);
+            sb.Append($"    <figure><figcaption>{caption}</figcaption>{Svg(panel)}</figure>\n");
+        }
+        sb.Append("  </div>\n</section>\n");
         return sb.ToString();
     }
 
