@@ -28,7 +28,7 @@ public static class Glyphs
     /// <summary>A font's ink box, at the top left of the cell: 10 x 12 for NORMAL, 15 x 24 for LARGE.</summary>
     public static (int Width, int Height) Ink(int font) => font == Normal ? (10, 12) : (15, 24);
 
-    public static bool Has(int font, char c) => sets.TryGetValue(font, out var set) && set.ContainsKey(c);
+    public static bool Has(int font, char c) => Characters.Contains(c) && sets.TryGetValue(font, out var set) && set.ContainsKey(c);
 
     /// <summary>The glyph's whole cell, [y, x], lit where true; its ink sits at the cell's top left.</summary>
     public static bool[,] CellOf(int font, char c)
@@ -144,16 +144,26 @@ public static class Glyphs
         return cell;
     }
 
+    /// <summary>
+    /// Reads a glyph file: each glyph is its character on a line of its own, then its rows
+    /// (as many as its ink is tall). Comment lines start with "; " and are longer than one
+    /// character, so ';' itself can head a glyph.
+    /// </summary>
     private static Dictionary<char, string[]> Load(string file, int height)
     {
         using var stream = Assembly.GetExecutingAssembly().GetManifestResourceStream("Wren.Script.Glyphs." + file)
             ?? throw new InvalidOperationException($"The glyphs {file} are not built in");
         using var reader = new StreamReader(stream);
         var lines = reader.ReadToEnd().Split('\n').Select(l => l.TrimEnd('\r'))
-            .Where(l => l.Length > 0 && !l.StartsWith(';')).ToList();
+            .Where(l => l.Length > 0 && !(l.StartsWith(';') && l.Length > 1)).ToList();
         var set = new Dictionary<char, string[]>();
-        for (int i = 0; i + height < lines.Count + 1; i += height + 1)
-            set[lines[i][0]] = lines.Skip(i + 1).Take(height).ToArray();
+        for (int i = 0; i < lines.Count;)
+        {
+            char c = lines[i++][0];
+            var rows = new List<string>();
+            while (i < lines.Count && lines[i].Length > 1) rows.Add(lines[i++]);
+            set[c] = rows.ToArray();
+        }
         return set;
     }
 }
