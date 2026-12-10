@@ -146,7 +146,10 @@ public class StoreTests
         thing.PowerOn();
         thing.Mcu.Run(0.05);
         Assert.True(thing.Oled.Lit);
-        Assert.Contains('#', thing.Oled.PanelText());
+        var p = new Panel();
+        p.Text(9, 4, "Wren", 2);                                                // the kernel's own hand-drawn glyphs, centred
+        p.Text(2, 22, "No program", 1);
+        Assert.Equal(p.ToString(), thing.Oled.PanelText());
     }
 
     [Fact]

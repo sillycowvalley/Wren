@@ -86,11 +86,11 @@ public class CompilerTests
         Assert.True(p.Success, string.Join("; ", p.Errors));
         Assert.Equal(5 + 3, (p.Image[3] << 8) | p.Image[4]);                   // after the header and the one handler
         Assert.Equal(p.GlyphStart, (p.Image[3] << 8) | p.Image[4]);
-        // NORMAL: H, 2, and 0-9 through Two's parameter (z has no hand-drawn glyph, and SMALL's Q is not carried)
-        Assert.Equal("0123456789H", string.Concat(p.CarriedGlyphs.Where(g => g.Font == Glyphs.Normal).Select(g => g.Character)));
+        // NORMAL: H, z, 2, and 0-9 through Two's parameter (SMALL's Q is not carried, nor the space)
+        Assert.Equal("0123456789Hz", string.Concat(p.CarriedGlyphs.Where(g => g.Font == Glyphs.Normal).Select(g => g.Character)));
         Assert.Equal("0123456789ABCDEF", string.Concat(p.CarriedGlyphs.Where(g => g.Font == Glyphs.Large).Select(g => g.Character)));
         var read = Glyphs.Read(p.Image, p.GlyphStart).ToList();
-        Assert.Equal(27, read.Count);
+        Assert.Equal(28, read.Count);
         foreach (var (font, c, cell) in read)
             Assert.Equal(Glyphs.CellOf(font, c).Cast<bool>(), cell.Cast<bool>());
         Assert.Equal(0, p.Image[p.GlyphStart + p.GlyphBytes - 1]);

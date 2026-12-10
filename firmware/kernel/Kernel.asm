@@ -27,7 +27,7 @@ BOARD_WREN24    equ 3
 ; The UBC lock covers everything below the store, and on Wren 24 the serial code too.
 INFO        equ $9270       ; the kernel info block, read by Wren (docs/Bytecode.md)
         IF BOARD <> BOARD_LED
-KERNEL_VERSION equ 4      ; 4: programs carry their NORMAL and LARGE glyphs (header offset 3-4)
+KERNEL_VERSION equ 5      ; 4: programs carry their NORMAL and LARGE glyphs (header offset 3-4); 5: all 94, bit 7 of a glyph's length for below the baseline
 FONTS       equ INFO+16     ; $9280: the font tables
 FONT_BLOCKS equ 16
 STORE       equ FONTS+64*FONT_BLOCKS    ; $9680
@@ -213,7 +213,7 @@ msg_err:    dc.b 0,0,1, 4,"ERR "
         int uart_rx                 ; 18 UART1 RX: Wren 24's serial port (Serial.inc)
         ENDIF
 msg_at:     dc.b 0,10,1, 3,"AT "
-msg_wren:   dc.b 20,4,2, 4,"Wren"
+msg_wren:   dc.b 9,4,2, 4,"Wren"            ; centred: four 12-pixel cells, the last glyph 10 wide
         ENDIF
 
         org $8064
@@ -1139,6 +1139,7 @@ kernel_end:
         IF BOARD <> BOARD_LED
         org FONTS
         include "Fonts.inc"
+        include "KernelGlyphs.inc"
 fonts_end:
         ENDIF
 
