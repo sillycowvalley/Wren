@@ -45,7 +45,8 @@ public sealed class I2cBus
 
 /// <summary>
 /// The I2C peripheral in master mode. Transfers complete at once: after a write to DR the
-/// byte is already on the bus, so TXE and BTF are set immediately. Slave mode is not modelled.
+/// byte is already on the bus, so TXE and BTF are set immediately, unless the device did not
+/// acknowledge it (AF). Slave mode is not modelled.
 /// </summary>
 public sealed class I2cPeripheral : Peripheral
 {
@@ -174,8 +175,12 @@ public sealed class I2cPeripheral : Peripheral
                 }
                 else if ((regs[Sr3] & (Msl | Tra)) == (Msl | Tra))
                 {
-                    if (!Bus.Write(value)) regs[Sr2] |= Af;
-                    regs[Sr1] |= Txe | Btf;
+                    // A byte the device does not acknowledge sets AF, and neither TXE nor BTF
+                    // (RM0016 21.4.6, acknowledge failure): a master that only waits for TXE
+                    // waits for ever.
+                    regs[Sr1] &= unchecked((byte)~(Txe | Btf));
+                    if (Bus.Write(value)) regs[Sr1] |= Txe | Btf;
+                    else regs[Sr2] |= Af;
                 }
                 break;
             case Sr1:

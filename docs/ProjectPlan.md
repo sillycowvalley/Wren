@@ -1,6 +1,6 @@
 # Wren project plan
 
-**Status: released as 1.1. The assembler, emulator, app, kernel, Wren BASIC and debugger are built and tested. Wren's kernels run on real OLED and LED boards, installed through a Raspberry Pi Pico or an ST-LINK V2, and programs are run and debugged on them from the main window.**
+**Status: released as 1.1.1. The assembler, emulator, app, kernel, Wren BASIC and debugger are built and tested. Wren's kernels run on real OLED and LED boards, installed through a Raspberry Pi Pico or an ST-LINK V2, and programs are run and debugged on them from the main window.**
 
 Wren is a C# / .NET 8 development environment for STM8S003F3-class microcontrollers.
 It is driven through an ST-LINK V2 or a Raspberry Pi Pico over SWIM. Its targets are Digicool's "8-bit OLED

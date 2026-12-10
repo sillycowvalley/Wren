@@ -15,32 +15,67 @@ i2c_init:
         bset I2C_CR1,#0
         ret
 
+; Waits for any of the SR1 flags in A. Gives up, marking the transfer failed, on a bus
+; error, lost arbitration or a byte the OLED did not acknowledge, or after about 3 ms: a
+; transfer that fails then runs out without waiting, so the kernel never hangs on the
+; bus. Keeps A, X and Y.
+i2c_wait:
+        tnz i2c_failed
+        jrne i2c_wait_done
+        pushw y
+        ldw y,#$1000
+i2c_wait_loop:
+        bcp a,I2C_SR1
+        jrne i2c_wait_ok
+        push a
+        ld a,I2C_SR2
+        and a,#$07                  ; BERR, ARLO, AF
+        pop a
+        jrne i2c_wait_fail
+        decw y
+        jrne i2c_wait_loop
+i2c_wait_fail:
+        mov i2c_failed,#1
+i2c_wait_ok:
+        popw y
+i2c_wait_done:
+        ret
+
 ; START and the OLED's write address.
 i2c_start:
         bset I2C_CR2,#0
-i2c_wait_sb:
-        btjf I2C_SR1,#0,i2c_wait_sb
+        push a
+        ld a,#$01                   ; SB
+        call i2c_wait
         ld a,#OLED_WRITE
         ld I2C_DR,a
-i2c_wait_addr:
-        btjf I2C_SR1,#1,i2c_wait_addr
+        ld a,#$02                   ; ADDR
+        call i2c_wait
         ld a,I2C_SR3                ; reading SR1 then SR3 clears ADDR
+        pop a
         ret
 
 ; Sends A.
 i2c_send:
-        btjf I2C_SR1,#7,i2c_send
+        push a
+        ld a,#$80                   ; TXE
+        call i2c_wait
+        pop a
         ld I2C_DR,a
         ret
 
 i2c_stop:
-        btjf I2C_SR1,#2,i2c_stop
+        push a
+        ld a,#$04                   ; BTF
+        call i2c_wait
+        pop a
         bset I2C_CR2,#1
         ret
 
 ; Starts a command transfer and sends command A.
 oled_cmd_start:
         push a
+        clr i2c_failed
         call i2c_start
         ld a,#OLED_CMDS
         call i2c_send
@@ -69,8 +104,25 @@ oled_init_end:
 
 ; oled_init_table is in Kernel.asm, in spare vector space.
 
-; Sends the frame buffer to the panel's window: columns 32-95, pages 0-3.
+; Sends the frame buffer to the panel. If the transfer fails (the OLED stopped answering,
+; or noise on the bus), the I2C peripheral is reset, the OLED set up again and the frame
+; sent once more; should that fail too, the next SHOW tries again.
 oled_show:
+        call show_frame
+        tnz i2c_failed
+        jreq show_done
+        bset I2C_CR2,#7             ; SWRST
+        bres I2C_CR2,#7
+        call i2c_init
+        clr i2c_failed
+        call oled_init
+        call show_frame
+show_done:
+        ret
+
+; The frame buffer to the panel's window: columns 32-95, pages 0-3.
+show_frame:
+        clr i2c_failed
         call i2c_start
         ld a,#OLED_CMDS
         call i2c_send
