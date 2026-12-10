@@ -24,14 +24,27 @@ public class FontReferenceTests
         new("LARGE", 3, 3, 1, 32, "0-9 and A-Z hand-drawn, 15 x 24 at the top left of an 18 x 32 cell, strokes 3 pixels: 3 across. Drawn at y = 4 they are centred. A program carries the ones it draws. Every other character is SMALL drawn 3 times across and 4 times down."),
     };
 
-    /// <summary>Screens from programs in programs/OledThing, as the emulator shows them.</summary>
-    private static readonly (string File, string Caption, Action<Wren.Emu.OledThing> Setup)[] Samples =
+    /// <summary>Screens from programs in programs/OledThing, as the emulator shows them: set up before power-on, then anything done after.</summary>
+    private static readonly (string File, string Caption, Action<Wren.Emu.OledThing> Setup, Action<Run>? Then)[] Samples =
     {
-        ("OledThing.bas", "OledThing.bas: inputs $A5", t => t.SetInputs(0xA5)),
-        ("OledThing.bas", "OledThing.bas, BAR low: $7E", t => { t.SetInputs(0x7E); t.BarLow = true; }),
-        ("Voltmeter.bas", "Voltmeter.bas: PD2 at 2.47 V", t => t.AnalogPd2 = 767),
-        ("Voltmeter.bas", "Voltmeter.bas: PD2 at 3.30 V", t => t.AnalogPd2 = 1023),
+        ("OledThing.bas", "OledThing.bas: inputs $A5", t => t.SetInputs(0xA5), null),
+        ("OledThing.bas", "OledThing.bas, BAR low: $7E", t => { t.SetInputs(0x7E); t.BarLow = true; }, null),
+        ("Voltmeter.bas", "Voltmeter.bas: PD2 at 2.47 V", t => t.AnalogPd2 = 767, null),
+        ("Voltmeter.bas", "Voltmeter.bas, PD3 pressed: the graph", t => t.AnalogPd2 = 512, TurnTheKnob),
     };
+
+    /// <summary>Presses PD3 for the graph, then turns PD2's knob up and down for 64 readings (50 ms apart).</summary>
+    private static void TurnTheKnob(Run run)
+    {
+        run.Thing.Pd3Low = true;
+        run.For(0.05);
+        run.Thing.Pd3Low = false;
+        for (int i = 0; i < 64; i++)
+        {
+            run.Thing.AnalogPd2 = (int)(512 + 380 * Math.Sin(i * Math.PI / 16) + 100 * Math.Sin(i * Math.PI / 5));
+            run.For(0.05);
+        }
+    }
 
     [Fact]
     public void TheFontReferenceShowsTheFontAsItIs()
@@ -78,11 +91,12 @@ public class FontReferenceTests
         }
         sb.Append("<section class=\"panel samples\">\n");
         sb.Append("  <h2>As programs draw them</h2>\n");
-        sb.Append("  <p class=\"note\">Screens from the board's own program (OledThing.bas) and the Voltmeter, run on the emulated board with the kernel.</p>\n");
+        sb.Append("  <p class=\"note\">Screens from the board's own program (OledThing.bas) and the Voltmeter, its meter and its graph, run on the emulated board with the kernel.</p>\n");
         sb.Append("  <div class=\"screens\">\n");
-        foreach (var (file, caption, setup) in Samples)
+        foreach (var (file, caption, setup, then) in Samples)
         {
             var run = Run.Start(Run.ProgramText(Path.Combine("OledThing", file)), setup, seconds: 0.3);
+            then?.Invoke(run);
             var panel = new Panel();
             string[] rows = run.Panel.Split('\n');
             for (int y = 0; y < 32; y++)
