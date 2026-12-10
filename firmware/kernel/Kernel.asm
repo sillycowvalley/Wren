@@ -95,6 +95,7 @@ lost        equ $10         ; 2  events lost to a full queue
 qhead       equ $12         ; 1  queue: next to take
 qtail       equ $13         ; 1  queue: next free
 solo        equ $14         ; 1  the LATCH event port D's interrupt fires by itself, or 0
+i2c_failed  equ $15         ; 1  the OLED's I2C transfer failed: no answer, an error or a timeout (Oled.inc)
 inputs_last equ $17         ; 1  b0-b7 at the last check
 prev_pins   equ $18         ; 1  PA1,PA2,PA3,PD2,PD3 (bits 0-4) at the last edge
 latch_now   equ $19         ; 1  the same, now (in the edge interrupt)

@@ -135,6 +135,25 @@ public class TouchstoneTests
         }
     }
 
+    /// <summary>
+    /// The fault seen on the tester at 8 MHz: the panel fails to acknowledge one byte while
+    /// "41" is sent. The kernel used to wait for it for ever, frozen on a half-sent frame; it
+    /// now sets the I2C peripheral and the panel up again, and DS1 keeps counting.
+    /// </summary>
+    [Fact]
+    public void Ds1KeepsCountingWhenItsPanelMissesAByte()
+    {
+        var run = Start(1, 0x00);
+        for (int count = 0x3E; count <= 0x50; count++)
+        {
+            if (count == 0x41) run.Thing.Oled.RefuseAfter = 200;       // partway through the frame's data
+            run.Thing.SetInputs((byte)count);
+            run.For(0.1);
+            if (count >= 0x41) Assert.True(Digits(count) == run.Panel, $"at ${count:X2}:\n{run.Panel}");
+        }
+        Assert.Equal(0, run.Thing.Oled.RefuseAfter);                          // the byte was refused
+    }
+
     [Fact]
     public void Size()
     {

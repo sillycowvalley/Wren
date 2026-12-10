@@ -37,7 +37,7 @@ Facts from RM0016 for the STM8S003 (low density):
 | Blocks | Address | Size | Use |
 |---|---|---|---|
 | 0-1 | $8000-$807F | 128 B | Interrupt vectors (locked) |
-| 2-73 | $8080-$926F | 4.1 KB | Kernel code, locked by the UBC option byte; on the OLED board 330 bytes free before the info block |
+| 2-73 | $8080-$926F | 4.1 KB | Kernel code, locked by the UBC option byte; on the OLED board 262 bytes free before the info block |
 | 73 | $9270-$927F | 16 B | The kernel info block (Bytecode.md), at the end of block 73 on every board |
 | 74-89 | $9280-$967F | 1 KB | OLED board and Wren 24: the font tables (667 bytes, 357 spare), locked with the kernel |
 | 90-127 | $9680-$9FFF | 2,432 B | OLED board: the program store, 38 blocks; on Wren 24 the first 12 hold its serial code, locked too, and programs get 26 (`docs/Wren24.md`) |
@@ -141,6 +141,11 @@ n is version 2's block n + 7, at the same address.
   OLED board, I2C and the ADC; on Wren 24's own kernel UART1 too. TIM1, TIM2, SPI and AWU
   are off. The inputs' pull-ups draw nothing while the pins are open; `PULLUPS 0` turns
   them off for signals that must not be loaded.
+- The OLED link never hangs the kernel: every wait on the I2C bus gives up after about
+  3 ms, or at once on a bus error or a byte the panel did not acknowledge. `SHOW` then
+  resets the I2C peripheral, sets the panel up again and sends the frame once more; if
+  that fails too, the next `SHOW` tries again. (A tester running at 8 MHz upset DS1's
+  panel often enough to freeze the kernel mid-frame before this.)
 - Safety: stack depth, array indexes and jump targets are checked. A fault stops the
   program and shows `ERR code @ address` on the OLED (on the LED Thing, b7 lit with the
   code in b0-b6). The kernel itself keeps running,
@@ -366,6 +371,6 @@ image fetched or found in the folder is added, its board taken from Digicool's f
 
 ## Open questions
 
-- **Kernel space.** On the OLED board 330 bytes of code room are free below the info block,
+- **Kernel space.** On the OLED board 262 bytes of code room are free below the info block,
   and 292 bytes in the font tables' blocks (TINY 192, SMALL 475 and the start screen's
   "Wren" 65 use 732 of 1,024).

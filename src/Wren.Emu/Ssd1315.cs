@@ -103,8 +103,15 @@ public sealed class Ssd1315 : II2cDevice
         continuous = false;
     }
 
+    /// <summary>
+    /// For tests: after this many more bytes the panel fails to acknowledge one, as a panel
+    /// upset by noise or a dip in its supply might; 0 never.
+    /// </summary>
+    public int RefuseAfter { get; set; }
+
     public bool Write(byte value)
     {
+        if (RefuseAfter > 0 && --RefuseAfter == 0) return false;
         if (expectControl)
         {
             continuous = (value & 0x80) == 0;
