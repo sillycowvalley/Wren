@@ -57,7 +57,7 @@ Then `Ft nn` as ever, so a stock Thing ends on the same two digits.
 ## The program
 
 `CONST ROLE` at its top is set before uploading: 2 for DS2 (HI on the tester's silk), 1 for
-DS1 (LO). It is 1,053 bytes, 17 blocks.
+DS1 (LO). It is 1,839 bytes with the NORMAL and LARGE glyphs it carries, 29 of the 38 blocks.
 
 - **DS2:** the test's name on the top half and the state on the bottom, centred. Words of up
   to 5 letters are NORMAL; MULDIV, STRING, STATIC and RESULT are SMALL. A byte not in the

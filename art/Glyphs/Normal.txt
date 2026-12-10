@@ -1,7 +1,7 @@
 ; Wren's hand-drawn NORMAL glyphs: 0-9 and A-Z, 10 x 12 pixels, drawn at the top left of
 ; NORMAL's 12 x 16 cell. Strokes are 2 pixels. '#' is lit, '.' dark. Each glyph is its
 ; character on a line of its own, then its 12 rows. Built into
-; Wren.Script; a program carries the ones it draws. See docs/HandDrawnGlyphs.md.
+; Wren.Script; a program carries the ones it draws. See docs/Bytecode.md (Glyphs).
 
 0
 ..######..

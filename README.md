@@ -34,7 +34,9 @@ a suffix makes a pre-release. Pushing a version tag by hand makes one too.
   such as `HEX`, `BITS`, `TEXT` and `BOX`. See [docs/Design.md](docs/Design.md), and the
   one-page [quick reference](docs/Infographics/Wren_BASIC_Quick_Reference.png).
 - **The kernel**: the Thing's firmware in STM8 assembly: the bytecode VM, graphics,
-  fonts, events and loading the program. Programs live in a wear-levelled store
+  the TINY and SMALL fonts, events and loading the program. NORMAL and LARGE are
+  hand-drawn glyphs that each program carries; every character is on the
+  [Font Reference](docs/Infographics/Font_Reference.png). Programs live in a wear-levelled store
   described by a table in EEPROM.
 - **Wren.Script**: the BASIC compiler and the debugger's engine.
 - **Wren.Asm**: an STM8 assembler using ST's instruction syntax. It writes Intel HEX
@@ -50,7 +52,8 @@ a suffix makes a pre-release. Pushing a version tag by hand makes one too.
 - **art/**: the wren, as hand-written SVG sources: `wren.svg` (the full drawing),
   `wren-icon.svg` (simplified for small icons), `wren-16.svg` (hand-placed 16 x 16 pixels)
   and `wren-oled.svg` (1-bit, as the 64 x 32 OLED would show it). The PNGs and the `.ico`
-  the app uses are in `src/Wren/Assets`.
+  the app uses are in `src/Wren/Assets`. `art/Glyphs` holds the hand-drawn NORMAL and
+  LARGE glyphs ([sheet](docs/Infographics/Glyphs.png)).
 
 - **Wren.Link**: programming a real Thing through an ST-LINK V2 (Windows, WinUSB) or a
   Raspberry Pi Pico or RP2040 Plus running Wren's PicoLink sketch ([docs/PicoLink.md](docs/PicoLink.md)): install

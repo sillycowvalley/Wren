@@ -1,9 +1,9 @@
 # Wren project plan
 
-**Status: approved. Step 1 (assembler, emulator, app) and the firmware (kernel, Wren BASIC, debugger) are built and tested. Wren's kernel and `OledThing.bas` run on a real OLED Thing, installed through a Raspberry Pi Pico programmer, and programs are debugged on it from the main window. The LED Thing's kernel and `LedThing.bas` run on a real LED Thing too.**
+**Status: released as 1.0. The assembler, emulator, app, kernel, Wren BASIC and debugger are built and tested. Wren's kernels run on real OLED and LED boards, installed through a Raspberry Pi Pico or an ST-LINK V2, and programs are run and debugged on them from the main window.**
 
 Wren is a C# / .NET 8 development environment for STM8S003F3-class microcontrollers.
-It is driven through an ST-LINK V2 over SWIM. Its targets are Digicool's "8-bit OLED
+It is driven through an ST-LINK V2 or a Raspberry Pi Pico over SWIM. Its targets are Digicool's "8-bit OLED
 Thing" (STM8S003F3U, 64x32 SSD1315 OLED over I2C on PB4/PB5) and "8-bit LED Thing" (the
 same chip, eight charlieplexed LEDs). Licence: MIT. Their pins are in
 [OledThing.md](OledThing.md) and [LedThing.md](LedThing.md).
@@ -18,11 +18,11 @@ A Thing's flash is rated for only ~100 writes, so firmware reaches it last:
 3. **The Things.** Each Thing is flashed once with the finished kernel. After that,
    programs go to its program store, reusing what it already holds.
 
-## Hardware (ordered)
+## Hardware
 
 - **Development board:** STM8S103F3P6 "minimum system" boards. They have the same core,
   peripherals and pins as the S003, including I2C on PB4/PB5, so the same binary runs on
-  both. 8 KB flash like the S003, but rated for far more writes than ~100 (100k in these docs, 10k in the emulator: to be checked against the datasheet), and 640 B
+  both. 8 KB flash like the S003, but rated for far more writes than ~100 (10k in the emulator; open question 6), and 640 B
   EEPROM. The board's test LED is usually on PB5 (SDA); remove it if I2C misbehaves.
   Cheap boards sometimes carry a relabelled S003; it would still work, with an
   unguaranteed flash rating.
@@ -35,10 +35,10 @@ A Thing's flash is rated for only ~100 writes, so firmware reaches it last:
 
 | Project | What it is | State |
 |---|---|---|
-| **Wren** | The Avalonia app (Windows, Mac, Linux). | Runs and debugs Wren BASIC on the emulated Thing. |
+| **Wren** | The Avalonia app (Windows; Mac and Linux need libusb for the ST-LINK). | Runs and debugs Wren BASIC on the emulated board and on a real one through the programmer. |
 | **Wren.Asm** | An STM8 assembler, ST's syntax (PM0044). | Done. Every instruction form checked against sdasstm8. |
-| **Wren.Emu** | An STM8 emulator, the SSD1315 model and the OLED Thing and LED Thing boards. | Done for the Thing's needs. CPU checked against ucsim. |
-| **Wren.Link** | SWIM through an ST-LINK V2 (USB) or a Pico (serial), replacing STVP. | With Wren's PicoLink sketch on a Pico it installs both kernels, uploads and debugs programs, and writes Digicool's firmware back, on real OLED Things and LED Things. Through an ST-LINK V2 it connects to an OLED Thing and uploads programs; running and debugging through it await a bench test. See [PicoLink.md](PicoLink.md). |
+| **Wren.Emu** | An STM8 emulator, the SSD1315 model and the OLED and LED boards. | Done for the boards' needs. CPU checked against ucsim. |
+| **Wren.Link** | SWIM through an ST-LINK V2 (USB) or a Pico (serial), replacing STVP. | With Wren's PicoLink sketch on a Pico it installs both kernels, uploads, runs and debugs programs, and writes Digicool's firmware back, on real OLED and LED boards. Through an ST-LINK V2 it does the same on an OLED board, except writing Digicool's firmware back, not yet tried (open question 1). See [PicoLink.md](PicoLink.md). |
 | **Wren.Script** | The Wren BASIC compiler, the FAT planner and the debugging session. | Done. Tested against the kernel on the emulator. |
 
 Each library has its own test project (`Wren.Asm.Tests` and so on) and stays UI-free.
@@ -65,11 +65,11 @@ on the OLED Thing and the emulator, with a message. The release zip leaves out
    for 577 instruction forms. The CPU is checked against ucsim on 1,568 single
    instructions and on a program using calls, interrupts, pointers and far addressing.
    Board tests run HexDemo and compare the OLED's pixels with the font.
-2. **Wren.Link.** Program a Thing from C# without STVP, and write the EEPROM (rated
+2. **Wren.Link (done).** Program a Thing from C# without STVP, and write the EEPROM (rated
    ~100k writes) without touching the flash (rated ~100). Own code, with the open-source
-   stm8flash and OpenOCD as protocol references. Michael tests it on Windows against an
-   S103 board first, then a Thing. A Raspberry Pi Pico does the same job at low SWIM
-   speed and has programmed a Thing ([PicoLink.md](PicoLink.md)).
+   stm8flash and OpenOCD as protocol references. Michael tests it on Windows, through an
+   ST-LINK V2 or a Raspberry Pi Pico, which does the same job at low SWIM speed
+   ([PicoLink.md](PicoLink.md)).
 3. **The firmware (done).** The kernel (VM, graphics, events, the program table) fits in
    8 KB flash and 1 KB RAM beside a 2,432-byte program store (the LED board's: 3,456), its
    font tables in 16 blocks of their own, and ends with an info block
@@ -79,45 +79,35 @@ on the OLED Thing and the emulator, with a message. The release zip leaves out
    b0–b7, so inputs left open read 1 (`PULLUPS` changes that). Programs reach a Thing over
    SWIM (Wren.Link). Install kernel first tells the board from its firmware or by asking
    for the OLED on I2C, and installs that board's kernel.
-4. **Wren BASIC (done).** The OLED Thing's own behaviour is 509 bytes of BASIC, the LED
-   Thing's 625.
+4. **Wren BASIC (done).** The OLED board's own behaviour is 993 bytes of BASIC with the
+   LARGE glyphs it carries, the LED board's 625.
 5. **Debugging on the Thing (built).** On **Debug → Target → Thing on the programmer** the
    main window runs and debugs a program on a real Thing with the same keys as the
    emulator, through the chip's debug module and no kernel code (`ThingDebugger`):
    - a line breakpoint is a data-read breakpoint on the line's first bytecode in flash,
      checked to be the VM fetching it; the chip has two, so two lines at a time;
    - stepping and Break All use an instruction breakpoint on the kernel's `vm_next`;
-   - the variables are read with the CPU stalled briefly, a few times a second, since SWIM
-     cannot read RAM while the kernel idles in WFI; TIM4 is frozen meanwhile, so `MILLIS`
+   - the variables are read with the CPU stalled briefly, a few times a second (the kernel
+     never enters WFI, so SWIM can always reach it); TIM4 is frozen meanwhile, so `MILLIS`
      and `EVERY` pause with it.
    The bench checks on a real Thing found all of this as UM0470 describes, and the
    emulator models the debug module the same way.
 
 ## The firmware in outline
 
-The detailed design, for approval, is in [Design.md](Design.md).
+The design is in [Design.md](Design.md) and the bytecode and FAT in [Bytecode.md](Bytecode.md).
 
-- **Flash, written once:** an I2C/SSD1315 driver with a 256-byte frame buffer. Fonts:
-  5x7 (10x4 text), 3x5 (16x5 text) and large 16x32 digits. Drawing primitives. Number
-  formats: hex, decimal, binary, ASCII, bar and a history graph. Input reads. The token
-  interpreter.
-- **EEPROM:** settings and token programs.
+- **Flash, written once (the kernel):** the bytecode VM, events, an I2C/SSD1315 driver with
+  a 256-byte frame buffer and the drawing on the OLED board, the LED scan on the LED board.
+  The OLED board's TINY and SMALL fonts sit in 16 blocks of their own; NORMAL and LARGE are
+  hand-drawn glyphs that each program carries.
+- **Flash, per upload (the program store):** the compiled program, wear-levelled by a FAT
+  in EEPROM.
+- **EEPROM:** the FAT and the program's setting bytes (`EEREAD`, `EEWRITE`).
 - **Spare pins:** six besides b0-b7. PA1, PA2 and PA3 (the mode pins) have internal
   pull-ups, so a button to GND needs nothing else. PD2 and PD3 on J5 can have their
-  pull-ups turned on too, and both have ADC channels. PD1 (SWIM) can become a GPIO by
-  setting CFG_GCR.SWD; programming still works because a reset restores SWIM, but
-  nothing may drive PD1 while the ST-LINK is connected, so it is the last one to use.
-- **Latches:** a latch pin's falling edge copies b0-b7 into a row on the display, so
-  several pins can each latch a row of hex digits. The STM8 has one external interrupt
-  per port, not per pin: PD2 and PD3 share port D's handler (which checks which pin
-  fell) and the same edge setting, as do PA1-PA3. The host must hold b0-b7 steady for
-  the few microseconds the handler takes.
-- **Phase 1:** built-in views chosen from a 3-button menu (Up, Down, Select on PA1-PA3).
-- **Phase 2:** a host such as the Reggie drives the Thing as a tiny display terminal,
-  sending command bytes on b0-b7 strobed by PD3. The same path can write token programs
-  into EEPROM without SWIM.
-- **Held in reserve:** an external 24LC256 on the OLED's I2C pins, and the unguaranteed
-  640 B EEPROM of the S103 die.
+  pull-ups turned on too, and both have ADC channels. PD1 is SWIM and stays SWIM, so the
+  programmer and the debugger can always reach the chip.
 
 ## The emulator's limits
 
@@ -126,7 +116,9 @@ The detailed design, for approval, is in [Design.md](Design.md).
   the I2C peripheral in master mode, flash and EEPROM programming with write counts,
   ADC1 (single and continuous conversion, with analog levels set per pin), and the
   SSD1315.
-- Not modelled: TIM1, TIM2, UART1, SPI, ADC1's buffered and scan modes, the watchdogs,
+- Also modelled: UART1 (for Wren 24), the window watchdog's reset, and the peripheral clock
+  gates (a peripheral with its clock off gets no ticks and ignores writes).
+- Not modelled: TIM1, TIM2, SPI, ADC1's buffered and scan modes, the independent watchdog,
   AWU and BEEP. Their
   registers hold values; Wren lists any the firmware touches. I2C bit-banged on PB4/PB5
   is not decoded. EXTI's "falling edge and low level" mode acts as falling edge only.
@@ -144,8 +136,7 @@ The detailed design, for approval, is in [Design.md](Design.md).
    stm8flash waits; an SRST that resets SWIM too (SWIM_CSR.RST, as Run does) may go
    unacknowledged, and Run carries on. The debugger's start resets with SWIM kept
    (`SwimTarget.ResetKeepingSwim`): an unacknowledged SRST is logged, the chip gets five
-   reads of SWIM_CSR to answer, and one that answers only at low speed has HS set again;
-   before that, F5 failed on the bench with "the target did not answer" while Ctrl+F5 ran.
+   reads of SWIM_CSR to answer, and one that answers only at low speed has HS set again.
    Installing a kernel, uploading, Ctrl+F5 and F5 work through it on the bench; which of
    the reset's cases the maintainer's ST-LINK needs, the diagnostic log's `Reset:` lines
    say, not yet read. Writing Digicool's firmware back through it is not yet tried. A USB
@@ -159,15 +150,18 @@ The detailed design, for approval, is in [Design.md](Design.md).
    ($4000-$427F) rather than the 128 B the S003's datasheet promises? The first OLED Thing
    checked does, and keeps it through a power cycle. Install kernel writes and reads
    back one block at $4080 and, if it holds, gives the program 512 setting bytes there
-   instead of 12 (the kernel's info block records which). Install the kernel on the other
+   instead of 43 (12 on the LED board); the kernel's info block records which. Install the kernel on the other
    Things and note the EEPROM size the Firmware window shows for each.
 4. **DIV and the Z flag.** ucsim 0.6.4 sets Z after DIV/DIVW when the quotient is not
    zero; ST's PM0044 says Z is set when it is zero. Wren follows PM0044. Confirm on the
    development board with a two-line test.
-5. **The LED Thing.** Built and tested in the emulator and running on a real LED Thing (`docs/LedThing.md`): the kernel's
-   LED build, `LEDS` and the mode pins `M0`-`M2`, **Board → LED Thing**, Install kernel and
-   debugging through the programmer, and `programs/LedThing/LedThing.bas` checked against
-   what Digicool's firmware showed. Open: a larger program store
-   on this board (its kernel leaves about 4.6 KB unused), which needs a second table layout.
-   Digicool's firmware is fetched from Digicool's GitHub when the Firmware window opens
-   (`docs/Design.md`).
+5. **The LED board's store.** Its kernel ends at $89D3, leaving about 2.2 KB (33 whole
+   blocks) unused below the info block; a larger store there needs another table layout
+   (`docs/LedThing.md`).
+6. **Datasheets.** To confirm: the S103's program-flash endurance (the emulator assumes
+   10,000; some notes said 100,000), the S003's 100 and 100,000 and which document states
+   them, how the UBC option byte counts pages (the emulator and Design.md take a value of v
+   to lock pages 0 to v-1), and that real silicon refuses SWIM writes inside UBC, as the
+   code and the emulator assume.
+7. **Version 1 boards.** Install kernel still reads a version 1 FAT (the 47-block store at
+   $9440). If no board with it is left, `MigrateVersion1` can go.

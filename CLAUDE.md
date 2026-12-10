@@ -18,7 +18,7 @@ Digicool Things "8-bit OLED Thing" and "8-bit LED Thing". See `docs/ProjectPlan.
 - Documents state current truth and open issues, never a change log.
 - "rt" means "Roger that".
 - Keep answers simple and direct: fewer words, each carrying meaning. The answer or the
-  action first, in a line ("Merge #35. It will cause release of beta 5."); details only if
+  action first, in a line ("Merge #41. It will cause release of 1.0."); details only if
   he asks.
 
 ## Public-repo rules

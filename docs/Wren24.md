@@ -4,6 +4,10 @@
 The board is routed, DRC'd in EasyEDA Pro, and its fab outputs are in
 `hardware/Wren24/EDA/Gerbers/` (the Gerber zip, BOM and CPL).**
 
+**In the app, Wren 24 is hidden** (both modes and its target), as is the development board:
+`OfferedBoards.ShowUnfinishedBoards` (`src/Wren.Script/OfferedBoards.cs`) set to true shows
+them. The menu names below are what it then shows.
+
 > **The board's main limitation: a full byte on D0-D7 and USB debugging cannot both be had.**
 > The S103's one serial port is fixed to PD5 and PD6, which are D6 and D5, in the middle of
 > the D0-D7 row that takes a byte from a bus on one 8-way lead. So Wren 24 runs in one of two
@@ -15,8 +19,7 @@ The board is routed, DRC'd in EasyEDA Pro, and its fab outputs are in
 > | **Wren 24, USB debugging, 6 inputs** | Wren 24's | D5 and D6 are the serial lines and read 1 | Over USB (Target → Wren 24 on USB), no programmer |
 >
 > In 8-input mode a breadboard signal drives D5 and D6 through the 1 kΩ resistors (D6 into
-> the CH343P's RXD input; D5 over its idle-high TXD). This limitation was not put to Michael
-> before the order: it was recorded only as open item 4. Checked at bring-up (open item 4).
+> the CH343P's RXD input; D5 over its idle-high TXD). Checked at bring-up (open item 4).
 
 Wren 24 is Wren's own board: an STM8S103F3 with a small OLED, in a 0.6" DIP-24 shape for a
 breadboard or any 0.6" DIP socket, with USB-C on one end for power and programming. It runs
@@ -275,7 +278,7 @@ net. TTLSim's layout pass, `check` (given the capture, so it measures every deco
 routed check are clean on the routed board, and again on the board as Michael saved it from
 EasyEDA. The Gerbers: outline 43.18 x 17.78 mm, 83 vias, 35 plated holes besides them (the
 headers and the USB-C shell), 2 unplated (the USB-C pegs), both planes filled in one piece. The 3D view (bottom silk, the USB-C, the headers)
-was checked by Michael on an earlier route.
+has been checked by Michael.
 
 ## Silk
 
@@ -331,8 +334,8 @@ the order page has the last word. About $58 more per order for about 7 mm less b
 
 ### Space: the OLED kernel's room
 
-Measured with Wren.Asm. The OLED board's fonts now sit in 16 blocks of their own between
-the info block and the store ($9280-$967F), so the code has room again:
+Measured with Wren.Asm. The OLED board's fonts sit in 16 blocks of their own between
+the info block and the store ($9280-$967F):
 
 | Kernel | Code ends at | Free below the info block ($9270) | Store |
 |---|---|---|---|
@@ -341,15 +344,14 @@ the info block and the store ($9280-$967F), so the code has room again:
 | LED board | $89D3 | 2,205 | $9280, 54 blocks |
 
 The OLED kernels' code includes drawing the hand-drawn glyphs programs carry
-(`docs/HandDrawnGlyphs.md`), so the serial loader is still planned outside the code room.
-**Michael's decision: the Wren 24 kernel takes the room from its own program store**, in
-the Wren 24 build only. Wren 24's chip, the S103, is rated for far more flash writes than
-the S003's 100 (the docs have said 100,000, ST DocID15441 Table 37; the emulator models
-10,000; to be checked against the datasheet), so it needs less spare store for
-wear-levelling. **The Wren 24 kernel keeps its serial code in the first 12 blocks of the
+(`docs/Bytecode.md`), so the serial code lives outside the code room: **the Wren 24 kernel
+takes the room from its own program store**, in the Wren 24 build only. Wren 24's chip,
+the S103, is rated for far more flash writes than the S003's 100 (10,000 in the emulator;
+to be checked against the datasheet, `docs/ProjectPlan.md` open question 6), so it needs
+less spare store for wear-levelling. **The Wren 24 kernel keeps its serial code in the first 12 blocks of the
 program store** ($9680-$997F, 768 bytes): its FAT marks them $FD ("kernel") and its UBC
 lock covers them (102 blocks), so programs on Wren 24 get 26 blocks (1,664 bytes; the
-OLED board's own program is 509). Only a Wren that knows FAT version 3 uploads to such a
+OLED board's own program is 993, 16 blocks). Only a Wren that knows FAT version 3 uploads to such a
 board, and it plans around the $FD blocks. One thing is open: the FAT's 8-bit write counts
 stop at 255, after which wear-levelling picks the lowest blocks every time, which matters
 only on the S103.
@@ -408,10 +410,9 @@ of the same shape. Wren sends one frame and waits for its answer before the next
   serial code is `Serial.inc`, assembled at `LOADER` ($9680, the store's first block) after
   the info block and the fonts. The
   vector table puts UART1's receive vector ($8050) among the OLED's message tables.
-- **Wren 24's work leaves the OLED Thing's and LED Thing's kernels byte-identical**:
-  `KernelHashTests` holds both images' SHA-256. The LED Thing's is as it was before Wren 24's
-  work; the OLED Thing's changed once since, on purpose, when its fonts got blocks of their
-  own (`docs/FontSpace.md`).
+- **Wren 24's parts never change the OLED Thing's and LED Thing's kernels**: they are all in
+  `IF` blocks, and `KernelHashTests` holds both images' SHA-256, so a change to either is
+  deliberate.
 - Kernel opcodes do not change: the serial code is not in the opcode table; `LEDS` ($76)
   is the LED Thing's opcode.
 
@@ -506,9 +507,8 @@ Bring-up is not yet planned. Phases 4-6 need no board and stay here for when the
 <!-- 1 retired -->
 
 2. **Store blocks for the serial code.** Wren 24 keeps 12 of its 38 store blocks for its
-   serial code (FAT value $FD), leaving programs 26. The OLED code room (657 bytes on Wren
-   24) is planned for better text (`docs/FontSpace.md`); moving the serial code there
-   instead would give programs all 38 but leave the fonts' code no room.
+   serial code (FAT value $FD), leaving programs 26. The code room (343 bytes free on Wren
+   24) is too small to hold the serial code instead.
 
 <!-- 3 retired -->
 
