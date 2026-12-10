@@ -36,6 +36,11 @@ KERNEL_VERSION equ 2
 STORE       equ INFO+16     ; $9280
         ENDIF
 STORE_BLOCKS equ ($A000-STORE)/64   ; 38 on the OLED board and Wren 24, 54 on the LED board
+        IF BOARD <> BOARD_LED
+HANDLERS    equ 5           ; the program's handler table (offset 3-4: its glyph section)
+        ELSE
+HANDLERS    equ 3           ; the program's handler table
+        ENDIF
 INFO_EEPROM equ INFO+11     ; 1  the Thing's EEPROM in 64-byte units (2: 128 bytes, 10: 640)
 INFO_SETTINGS equ INFO+12   ; 2  where the program settings (EEREAD/EEWRITE) are in EEPROM
 INFO_SETSIZE equ INFO+14    ; 2  how many setting bytes there are
@@ -351,6 +356,8 @@ idle:
 
 no_program:
         IF BOARD <> BOARD_LED
+        clrw x
+        ldw prog_len,x              ; no program glyphs for the kernel's own text
         call gfx_cls
         ldw x,#msg_wren
         call draw_message
@@ -525,7 +532,7 @@ setup_events:
         ldw x,#2
         call read_program           ; number of handlers
         ld tmp,a
-        ldw x,#3
+        ldw x,#HANDLERS
 setup_loop:
         tnz tmp
         jreq setup_done
@@ -605,7 +612,7 @@ find_handler:
         ldw x,#2
         call read_program
         ld tmp,a
-        ldw x,#3
+        ldw x,#HANDLERS
 find_loop:
         tnz tmp
         jreq find_none

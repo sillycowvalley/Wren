@@ -272,10 +272,15 @@ line_done:
 
 ; ---- Text ----
 
-; Font A: 0 TINY, 1 SMALL, 2 NORMAL (SMALL x2), 3 LARGE (SMALL 3x across, 4x down),
-; 4 HUGE (SMALL 6x across, 5x down; 5-7 are HUGE too).
+; Font A: 0 TINY, 1 SMALL, 2 NORMAL, 3 LARGE (4-7 are LARGE too). NORMAL and LARGE draw
+; the program's own glyphs where it carries them (glyph_draw), else SMALL scaled: 2x for
+; NORMAL, 3x across and 4x down for LARGE.
 set_font:
         and a,#7
+        cp a,#3
+        jrule font_known
+        ld a,#3
+font_known:
         ld tfont,a
         jrne font_5x7
         ldw x,#FontSmall
@@ -303,14 +308,8 @@ font_x2:
         mov tsy,#2
         ret
 font_x3:
-        cp a,#3
-        jrne font_x6
         mov tsx,#3
         mov tsy,#4
-        ret
-font_x6:
-        mov tsx,#6
-        mov tsy,#5
         ret
 
 ; Draws character A at tx, ty in the current font, clearing its cell, and moves tx on.
@@ -322,6 +321,15 @@ text_char:
 char_unknown:
         ld a,#'?'
 char_known:
+        ld tglyph,a                 ; the character, while glyph_draw looks for it
+        ld a,tfont
+        cp a,#2
+        ld a,tglyph
+        jrult char_scaled
+        call glyph_draw
+        jrnc char_done
+        ld a,tglyph
+char_scaled:
         tnz tfont
         jrne char_table
         cp a,#96
@@ -396,6 +404,201 @@ char_pixel:
         mul x,a
         addw x,tx
         ldw tx,x
+char_done:
+        ret
+
+; ---- Glyphs carried by the program ----
+; Program offset 3-4: the glyph section's address, 0 for none (docs/Bytecode.md). The
+; section: for each size, its font (2 NORMAL, 3 LARGE) and count, then for each glyph its
+; character, its length and its run-length data; a font of 0 ends it. The data covers the
+; glyph's ink at the top left of its cell (10 x 12 in 12 x 16, 15 x 24 in 18 x 32), columns
+; left to right, each top to bottom, as lengths of dark and lit runs in turn, a nibble
+; each, high nibble first; 15 adds 15 and goes on. The cell is cleared first.
+; Text never draws lines, so these share the line-drawing bytes.
+g_ptr       equ $69
+g_half      equ $6B
+g_byte      equ $6C
+g_col       equ $6D
+g_row       equ $6E
+g_n         equ $6F
+g_c         equ $70
+g_w         equ $71
+g_h         equ $72
+g_font      equ $73
+g_left      equ $74
+g_char      equ $75
+
+; Draws character A from the program's glyphs; carry set if it carries none.
+glyph_draw:
+        ld g_char,a
+        ldw x,tmp2
+        pushw x                     ; read_program uses tmp2
+        ldw x,prog_len
+        cpw x,#5
+        jrult gd_none               ; no program (the kernel's own screens)
+        ldw x,#3
+        call gread
+        push a
+        call gread
+        ld xl,a
+        pop a
+        ld xh,a
+        tnzw x
+        jreq gd_none
+gd_size:
+        call gread
+        tnz a
+        jreq gd_none
+        ld g_font,a
+        call gread
+        ld g_left,a
+gd_glyph:
+        tnz g_left
+        jreq gd_size
+        dec g_left
+        call gread
+        ld g_col,a                  ; code
+        call gread
+        ld g_w,a                    ; length
+        ld a,g_font
+        cp a,tfont
+        jrne gd_skip
+        ld a,g_col
+        cp a,g_char
+        jreq gd_found
+gd_skip:
+        ldw g_ptr,x
+        clrw x
+        ld a,g_w
+        ld xl,a
+        addw x,g_ptr
+        jra gd_glyph
+gd_none:
+        popw x
+        ldw tmp2,x
+        scf
+        ret
+gd_found:
+        ldw g_ptr,x
+        clr g_half
+        ldw y,#$0C10                ; NORMAL: a 12 x 16 cell, its ink 10 x 12 at the top left
+        ldw x,#$0A0C
+        ld a,tfont
+        cp a,#2
+        jreq gd_cell
+        ldw y,#$1220                ; LARGE: 18 x 32, ink 15 x 24
+        ldw x,#$0F18
+gd_cell:
+        ldw g_w,x                   ; g_w, g_h: the ink
+        ld a,yh
+        ld g_font,a                 ; the cell's width, for the pitch
+        clrw x                      ; clear the cell
+        ld xl,a
+        ldw rw,x
+        ld a,yl
+        ld xl,a
+        ldw rh,x
+        ldw x,tx
+        ldw rx,x
+        ldw x,ty
+        ldw ry,x
+        clr gcol
+        call fill16
+        clr g_col
+        clr g_row
+        clr g_c
+gd_run:
+        clr g_n
+gd_len:
+        call gnib
+        push a
+        add a,g_n
+        ld g_n,a
+        pop a
+        cp a,#15
+        jreq gd_len
+gd_piece:
+        tnz g_n
+        jreq gd_next
+        ld a,g_h                    ; k = min(n, rows left in the column)
+        sub a,g_row
+        cp a,g_n
+        jrule gd_k
+        ld a,g_n
+gd_k:
+        push a
+        clrw x
+        ld xl,a
+        ldw rh,x
+        ld a,g_n
+        sub a,(1,sp)
+        ld g_n,a
+        clrw x
+        ld a,g_col
+        ld xl,a
+        addw x,tx
+        ldw rx,x
+        clrw x
+        ld a,g_row
+        ld xl,a
+        addw x,ty
+        ldw ry,x
+        clrw x
+        incw x
+        ldw rw,x
+        mov gcol,g_c
+        tnz g_c
+        jreq gd_dark                ; dark runs are already clear
+        call fill16
+gd_dark:
+        pop a
+        add a,g_row
+        ld g_row,a
+        cp a,g_h
+        jrne gd_piece
+        clr g_row
+        inc g_col
+        ld a,g_col
+        cp a,g_w
+        jrne gd_piece
+        clrw x                      ; the cell is done: tx += its width
+        ld a,g_font
+        ld xl,a
+        addw x,tx
+        ldw tx,x
+        popw x
+        ldw tmp2,x
+        rcf
+        ret
+gd_next:
+        ld a,g_c
+        xor a,#1
+        ld g_c,a
+        jra gd_run
+
+; A = the program byte at X; X moves on.
+gread:
+        call read_program
+        incw x
+        ret
+
+; A = the next nibble of the glyph data.
+gnib:
+        ldw x,g_ptr
+        tnz g_half
+        jrne gnib_low
+        call read_program
+        ld g_byte,a
+        swap a
+        and a,#$0F
+        cpl g_half
+        ret
+gnib_low:
+        clr g_half
+        incw x
+        ldw g_ptr,x
+        ld a,g_byte
+        and a,#$0F
         ret
 
 ; Draws the counted string at tmp2 (length, then characters) at tx, ty in font A.

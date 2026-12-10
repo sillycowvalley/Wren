@@ -63,12 +63,46 @@ public class CompilerTests
     {
         var p = Run.Compile("ON START\nEND ON\nON LATCH PD3 RISING WHILE PD2 LOW\nEND ON\nON EVERY 250\nEND ON\n");
         byte[] i = p.Image;
-        Assert.Equal(new byte[] { 1, 0, 3 }, i.Take(3));
-        Assert.Equal(Op.EventStart, i[3]);
-        Assert.Equal(Op.EventLatch + 4, i[6]);
-        Assert.Equal(0x02 | 0x04 | (3 << 4), i[9]);       // rising, qualifier PD2, low
-        Assert.Equal(Op.EventEvery, i[10]);
-        Assert.Equal(250, (i[13] << 8) | i[14]);
+        Assert.Equal(new byte[] { 1, 0, 3, 0, 0 }, i.Take(5));  // no glyphs
+        Assert.Equal(Op.EventStart, i[5]);
+        Assert.Equal(Op.EventLatch + 4, i[8]);
+        Assert.Equal(0x02 | 0x04 | (3 << 4), i[11]);      // rising, qualifier PD2, low
+        Assert.Equal(Op.EventEvery, i[12]);
+        Assert.Equal(250, (i[15] << 8) | i[16]);
+    }
+
+    [Fact]
+    public void TheLedThingHasNoGlyphPointer()
+    {
+        var p = Compiler.Compile("ON START\nEND ON\n", Board.LedThing);
+        Assert.Equal(new byte[] { 1, 0, 1, Op.EventStart }, p.Image.Take(4));
+    }
+
+    [Fact]
+    public void AProgramCarriesTheGlyphsItDraws()
+    {
+        var p = Run.Compile("DIM v\nON START\n TEXT 0, 0, \"Hz 2\", NORMAL\n HEX 0, 16, v, 1, LARGE\n TEXT 0, 0, \"QQ\"\n Two 1, NORMAL\nEND ON\n" +
+                            "SUB Two(v, f)\n DEC 0, 0, v, f\nEND SUB\n");
+        Assert.True(p.Success, string.Join("; ", p.Errors));
+        Assert.Equal(5 + 3, (p.Image[3] << 8) | p.Image[4]);                   // after the header and the one handler
+        Assert.Equal(p.GlyphStart, (p.Image[3] << 8) | p.Image[4]);
+        // NORMAL: H, 2, and 0-9 through Two's parameter (z has no hand-drawn glyph, and SMALL's Q is not carried)
+        Assert.Equal("0123456789H", string.Concat(p.CarriedGlyphs.Where(g => g.Font == Glyphs.Normal).Select(g => g.Character)));
+        Assert.Equal("0123456789ABCDEF", string.Concat(p.CarriedGlyphs.Where(g => g.Font == Glyphs.Large).Select(g => g.Character)));
+        var read = Glyphs.Read(p.Image, p.GlyphStart).ToList();
+        Assert.Equal(27, read.Count);
+        foreach (var (font, c, cell) in read)
+            Assert.Equal(Glyphs.CellOf(font, c).Cast<bool>(), cell.Cast<bool>());
+        Assert.Equal(0, p.Image[p.GlyphStart + p.GlyphBytes - 1]);
+        Assert.Equal(p.GlyphStart + p.GlyphBytes, p.CodeStart);
+    }
+
+    [Fact]
+    public void AFontNotKnownWhenCompilingCarriesNothing()
+    {
+        var p = Run.Compile("DIM f\nON START\n f = NORMAL\n TEXT 0, 0, \"AB\", f\nEND ON\n");
+        Assert.Empty(p.CarriedGlyphs);
+        Assert.Equal(new byte[] { 0, 0 }, p.Image.Skip(3).Take(2));
     }
 
     [Fact]

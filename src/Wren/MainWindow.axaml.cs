@@ -1271,17 +1271,35 @@ public partial class MainWindow : Window
     {
         if (session == null) return "";
         if (OnThingTarget)
-            return (built == null ? "" : $"Program: {built.Image.Length} bytes in {built.Blocks} of {StoreLayout.For(BuildBoard).Blocks - Kernel.ReservedBlocks(BuildBoard)} blocks.\n") +
+            return (built == null ? "" : ProgramLines(built, StoreLayout.For(BuildBoard).Blocks - Kernel.ReservedBlocks(BuildBoard), BuildBoard)) +
                 "The Thing's own wear: Tools → Firmware…, Wear report.";
         var fat = session.ReadFat();
         var counts = session.Store.WriteCounts(fat);
         int uploads = session.Store.IsFormatted(fat) ? (fat[6] << 8) | fat[7] : 0;
         string program = session.Program == null ? "" :
-            $"Program: {session.Program.Image.Length} bytes in {session.Program.Blocks} of {session.Store.Blocks - Kernel.ReservedBlocks(session.Board)} blocks; " +
-            $"variables {session.Program.DataBytes} of {Compiler.VariableArea - session.Program.Blocks} bytes.\n";
-        return program +
+            ProgramLines(session.Program, session.Store.Blocks - Kernel.ReservedBlocks(session.Board), session.Board);
+        return KernelLine(session.Kernel) + program +
             $"Uploads to this emulated Thing: {uploads}. Most writes to one block: {counts.Max()} " +
             $"(rated {chip.FlashEndurance:N0}); fewest: {counts.Min()}.";
+    }
+
+    /// <summary>The kernel's code against its room, and its font tables.</summary>
+    private static string KernelLine(Kernel k)
+    {
+        var use = KernelUse.Of(k);
+        return $"Kernel: {use.CodeBytes:N0} of {use.CodeRoom:N0} bytes of code, {use.CodeRoom - use.CodeBytes:N0} free" +
+               (use.FontRoom > 0 ? $"; font tables {use.FontBytes:N0} of {use.FontRoom:N0} bytes." : ".") + "\n";
+    }
+
+    /// <summary>The program's size and parts, and its variables.</summary>
+    private static string ProgramLines(CompiledProgram p, int storeBlocks, Board board)
+    {
+        var layout = ProgramLayout.Of(p.Image, board);
+        string glyphs = layout.GlyphBytes == 0 ? "" :
+            $", glyphs {layout.GlyphBytes} ({string.Join(" and ", new[] { (layout.NormalGlyphs, "NORMAL"), (layout.LargeGlyphs, "LARGE") }.Where(g => g.Item1 > 0).Select(g => $"{g.Item1} {g.Item2}"))})";
+        return $"Program: {p.Image.Length:N0} bytes in {p.Blocks} of {storeBlocks} blocks: header and handlers {layout.Bytes(ProgramPart.Header)}" +
+               $"{glyphs}, code {layout.Bytes(ProgramPart.Code)}, text {layout.Bytes(ProgramPart.Text)}.\n" +
+               $"Variables: {p.DataBytes} of {Compiler.VariableArea - p.Blocks} bytes.\n";
     }
 
     // ---- Copying the messages ----

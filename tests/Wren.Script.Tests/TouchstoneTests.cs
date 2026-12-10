@@ -145,7 +145,7 @@ public class TouchstoneTests
     // ---- The tester's testbenches (programs/OledThing/Testbench, written by TTLSim from
     // ---- the test ROM on its 8086 core: what each Thing sees, from power-on) ----
 
-    private const int SizeLimit = 18 * 64;                         // 1,053 bytes, 17 blocks
+    private const int SizeLimit = 29 * 64;                         // 1,839 bytes with its glyphs, 29 blocks
 
     /// <summary>Plays a testbench to its end into Touchstone.bas set to the role its name
     /// gives; every panel shown, one a millisecond, and the session.</summary>

@@ -9,9 +9,10 @@ public sealed record BoardFinding(Board Board, string How);
 /// <summary>
 /// The program store's wear, read from a Thing's program table: a count for each store block
 /// (the first at StoreAddress), and the kernel installs counted when the layout keeps them (else -1).
+/// Program holds the current program's bytes as read back, for showing what each block holds.
 /// </summary>
 public sealed record StoreWear(IReadOnlyList<int> WriteCounts, IReadOnlyList<int> ProgramBlocks, int Uploads, int ProgramLength,
-    int StoreAddress = 0x9680, int Installs = -1);
+    int StoreAddress = 0x9680, int Installs = -1, IReadOnlyList<byte>? Program = null, Board Board = Board.OledThing);
 
 /// <summary>What the flash holds: nothing, Wren's kernel as this build makes it, or other firmware.</summary>
 /// <summary>
@@ -69,15 +70,26 @@ public sealed class ThingProgrammer
     public StoreWear ReadWear()
     {
         byte[] fat = ReadFat();
-        var layout = StoreOf(ReadInfo(), fat);
+        var info = ReadInfo();
+        var layout = StoreOf(info, fat);
         bool formatted = layout.IsFormatted(fat);
+        var blocks = layout.ProgramBlocks(fat);
+        int length = formatted && fat[1] != ProgramStore.FreeBlock ? (fat[2] << 8) | fat[3] : 0;
+        var program = new List<byte>();
+        foreach (int block in blocks)
+        {
+            if (program.Count >= length) break;
+            program.AddRange(target.Read(layout.StoreAddress + block * ProgramStore.BlockSize, ProgramStore.BlockSize));
+        }
         return new StoreWear(
             layout.WriteCounts(fat),
-            layout.ProgramBlocks(fat),
+            blocks,
             formatted ? (fat[6] << 8) | fat[7] : 0,
-            formatted && fat[1] != ProgramStore.FreeBlock ? (fat[2] << 8) | fat[3] : 0,
+            length,
             layout.StoreAddress,
-            formatted && layout.InstallsOffset >= 0 ? fat[layout.InstallsOffset] : -1);
+            formatted && layout.InstallsOffset >= 0 ? fat[layout.InstallsOffset] : -1,
+            program.Take(length).ToArray(),
+            info?.Board ?? (layout.StoreAddress == 0x9280 ? Board.LedThing : Board.OledThing));
     }
 
     /// <summary>

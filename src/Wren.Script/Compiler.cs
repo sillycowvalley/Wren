@@ -26,6 +26,19 @@ public sealed class CompiledProgram
     public List<RoutineInfo> Routines { get; init; } = new();
     public int DataBytes { get; init; }
 
+    /// <summary>Where the handler table starts: 5 on the OLED board and Wren 24, 3 on the LED board.</summary>
+    public int HandlerStart { get; init; } = 3;
+
+    /// <summary>Where the glyph section starts, and its length (0 when the program carries no glyphs).</summary>
+    public int GlyphStart { get; init; }
+    public int GlyphBytes { get; init; }
+
+    /// <summary>Where the code starts, after the header, the handler table and the glyphs.</summary>
+    public int CodeStart { get; init; }
+
+    /// <summary>The glyphs the program carries: font (2 NORMAL, 3 LARGE) and character.</summary>
+    public List<(int Font, char Character)> CarriedGlyphs { get; init; } = new();
+
     /// <summary>64-byte flash blocks the program needs.</summary>
     public int Blocks => (Image.Length + 63) / 64;
 
@@ -148,7 +161,16 @@ public sealed class Compiler
             _ => v.Length,
         });
 
+        // The glyphs the program draws at NORMAL and LARGE (not on the LED board, which has no display).
+        bool display = board != Board.LedThing;
+        var needs = display ? GlyphNeeds(program) : new Dictionary<int, SortedSet<char>>();
+        byte[] glyphs = Glyphs.Section(needs);
+        int handlerStart = display ? 5 : 3;
+        int tableBytes = handlerLabels.Sum(h => h.Handler.Event switch { "LATCH" => 4, "EVERY" => 5, _ => 3 });
+        int glyphStart = glyphs.Length > 0 ? handlerStart + tableBytes : 0;
+
         code.Emit(1, (byte)dataBytes, (byte)handlerLabels.Count);
+        if (display) code.Emit((byte)(glyphStart >> 8), (byte)glyphStart);
         foreach (var (h, ev, label) in handlerLabels)
         {
             code.Emit((byte)ev);
@@ -167,6 +189,9 @@ public sealed class Compiler
                 code.Emit((byte)(interval >> 8), (byte)interval);
             }
         }
+
+        if (glyphs.Length > 0) code.Emit(glyphs);
+        int codeStart = handlerStart + tableBytes + glyphs.Length;
 
         // Code
         var routineLabels = new List<(string Name, int Start, int End, List<string> Locals)>();
@@ -200,6 +225,11 @@ public sealed class Compiler
             Globals = globals.Values.OrderBy(g => g.Offset).ToList(),
             Routines = routineLabels.Select(r => new RoutineInfo(r.Name, layout.LabelAddresses[r.Start], layout.LabelAddresses[r.End], r.Locals)).ToList(),
             DataBytes = dataBytes,
+            HandlerStart = handlerStart,
+            GlyphStart = glyphStart,
+            GlyphBytes = glyphs.Length,
+            CodeStart = codeStart,
+            CarriedGlyphs = needs.SelectMany(n => n.Value.Where(c => Glyphs.Has(n.Key, c)).Select(c => (n.Key, c))).ToList(),
         };
 
         int storeBlocks = StoreLayout.For(board).Blocks - Kernel.ReservedBlocks(board);   // Wren 24: 26
@@ -209,6 +239,127 @@ public sealed class Compiler
             result.Errors.Add(new ScriptError(0,
                 $"The variables need {dataBytes} bytes, but only {VariableArea - result.Blocks} are free beside this program's {result.Blocks} blocks"));
         return result;
+    }
+
+    // ---- Glyphs ----
+
+    /// <summary>
+    /// The characters the program can draw at NORMAL and LARGE: TEXT's own characters, 0-9
+    /// and A-F for HEX, 0-9 for DEC, 0 and 1 for BIN. A font must be a constant, or a SUB's
+    /// parameter that every call passes a constant (or a parameter of that kind) to; text in
+    /// a font found no other way is drawn from SMALL scaled, as are characters not drawn by
+    /// hand (docs/HandDrawnGlyphs.md).
+    /// </summary>
+    private Dictionary<int, SortedSet<char>> GlyphNeeds(ProgramSyntax program)
+    {
+        var needs = new Dictionary<int, SortedSet<char>>();
+        // Text drawn in a font that is a parameter: (routine, parameter) and its characters.
+        var byParameter = new List<(string Routine, int Parameter, string Characters)>();
+        // What each call passes for a parameter: a font, or another routine's parameter.
+        var passed = new Dictionary<(string, int), List<(long? Font, (string, int)? From)>>();
+
+        void Add(long font, string chars)
+        {
+            int f = (int)(font & 7) >= 3 ? Glyphs.Large : (int)(font & 7);
+            if (f < Glyphs.Normal) return;
+            if (!needs.TryGetValue(f, out var set)) needs[f] = set = new SortedSet<char>();
+            foreach (char c in chars) set.Add(c);
+        }
+
+        void Walk(string? routine, IReadOnlyList<string> parameters, IEnumerable<Stmt> body)
+        {
+            scope = new Scope();
+            foreach (string p in parameters) scope.Add(p);
+            int Parameter(Expr e) => e is NameExpr n && routine != null
+                ? parameters.Select(Key).ToList().IndexOf(Key(n.Name)) : -1;
+
+            void Call(string name, List<Expr> args)
+            {
+                string key = Key(name);
+                if (!routines.TryGetValue(key, out var target)) return;
+                for (int i = 0; i < args.Count && i < target.Syntax.Parameters.Count; i++)
+                {
+                    if (!passed.TryGetValue((key, i), out var list)) passed[(key, i)] = list = new();
+                    int p = Parameter(args[i]);
+                    list.Add(p >= 0 ? (null, (Key(routine!), p)) : (Fold(args[i]), null));
+                }
+            }
+
+            void Expression(Expr e)
+            {
+                switch (e)
+                {
+                    case CallExpr c: Call(c.Name, c.Args); c.Args.ForEach(Expression); break;
+                    case NameExpr n: Call(n.Name, new List<Expr>()); break;
+                    case UnaryExpr u: Expression(u.Operand); break;
+                    case BinaryExpr b: Expression(b.Left); Expression(b.Right); break;
+                }
+            }
+
+            void Statement(Stmt st)
+            {
+                switch (st)
+                {
+                    case CallStmt c:
+                    {
+                        c.Args.ForEach(Expression);
+                        string key = Key(c.Name);
+                        (int fontArg, string? chars) = key switch
+                        {
+                            "TEXT" when c.Args.Count >= 3 && c.Args[2] is StringExpr text => (3, text.Value),
+                            "HEX" => (4, "0123456789ABCDEF"),
+                            "DEC" => (3, "0123456789"),
+                            "BIN" => (4, "01"),
+                            _ => (-1, null),
+                        };
+                        if (chars == null) { Call(c.Name, c.Args); break; }
+                        if (c.Args.Count <= fontArg) break;             // SMALL, the default
+                        Expr font = c.Args[fontArg];
+                        int p = Parameter(font);
+                        if (p >= 0) byParameter.Add((Key(routine!), p, chars));
+                        else if (Fold(font) is long f) Add(f, chars);
+                        break;
+                    }
+                    case AssignStmt a: if (a.Index != null) Expression(a.Index); Expression(a.Value); break;
+                    case IfStmt i:
+                        foreach (var (condition, branch) in i.Branches) { Expression(condition); branch.ForEach(Statement); }
+                        i.Else?.ForEach(Statement);
+                        break;
+                    case WhileStmt w: Expression(w.Condition); w.Body.ForEach(Statement); break;
+                    case ForStmt f:
+                        Expression(f.From); Expression(f.To); if (f.Step != null) Expression(f.Step);
+                        f.Body.ForEach(Statement);
+                        break;
+                    case ReturnStmt r: if (r.Value != null) Expression(r.Value); break;
+                }
+            }
+
+            foreach (var st in body) Statement(st);
+        }
+
+        foreach (var h in program.Handlers) Walk(null, Array.Empty<string>(), h.Body);
+        foreach (var r in program.Routines) Walk(r.Name, r.Parameters, r.Body);
+
+        // The fonts a parameter can hold; null when some call passes one that is not known.
+        var fonts = new Dictionary<(string, int), HashSet<long>?>();
+        HashSet<long>? FontsOf((string, int) parameter, HashSet<(string, int)> seen)
+        {
+            if (fonts.TryGetValue(parameter, out var known)) return known;
+            if (!seen.Add(parameter) || !passed.TryGetValue(parameter, out var calls)) return null;
+            var set = new HashSet<long>();
+            foreach (var (font, from) in calls)
+            {
+                if (font is long f) set.Add(f);
+                else if (from is { } source && FontsOf(source, seen) is { } more) set.UnionWith(more);
+                else { set = null; break; }
+            }
+            return fonts[parameter] = set;
+        }
+        foreach (var (routine, parameter, chars) in byParameter)
+            if (FontsOf((routine, parameter), new HashSet<(string, int)>()) is { } set)
+                foreach (long f in set) Add(f, chars);
+        scope = new Scope();
+        return needs;
     }
 
     private void CheckNewName(string name, int line)

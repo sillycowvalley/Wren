@@ -208,6 +208,7 @@ public class OledThingProgramTests
     public void SizeAndWear()
     {
         var program = Run.Compile(Run.ProgramText(Path.Combine("OledThing", "OledThing.bas")));
-        Assert.True(program.Image.Length < 512, $"{program.Image.Length} bytes");
+        Assert.True(program.Image.Length - program.GlyphBytes < 512, $"{program.Image.Length - program.GlyphBytes} bytes without its glyphs");
+        Assert.True(program.Image.Length <= 16 * 64, $"{program.Image.Length} bytes with its LARGE hex glyphs");
     }
 }

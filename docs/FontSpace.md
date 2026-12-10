@@ -7,9 +7,11 @@ version 2 board as described below, refusing one whose font blocks are worn past
 writes. Wren 24's kernel has the same layout, with its serial code in the store's first 12
 blocks ($9680-$997F, marked $FD and under the UBC lock), so its programs get 26 blocks
 (question 3). The LED board keeps its layout and kernel bytes. Still to do, in the plan's order:
-TINY's N and @, smoothing, hand-drawn hex digits, then text styles. The rest of this
-document is the study as written before the layout was built: its open questions are
-answered where this note says so.
+TINY's N and @, smoothing, hand-drawn hex digits, then text styles. TINY's N and @ are
+redrawn. Smoothing and the hex table are overtaken: NORMAL and LARGE now have hand-drawn 0-9
+and A-Z that travel with each program (`docs/HandDrawnGlyphs.md`), and HUGE is gone. The
+rest of this document is the study as written before the layout was built: its open
+questions are answered where this note says so.
 
 ## Summary
 
