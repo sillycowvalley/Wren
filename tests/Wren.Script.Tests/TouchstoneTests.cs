@@ -126,11 +126,11 @@ public class TouchstoneTests
     public void Ds1KeepsUpWithTheStaticTestsCount()
     {
         var run = Start(1, 0x00);
-        for (int count = 1; count <= 12; count++)    // every 100 ms
+        for (int count = 1; count <= 255; count++)   // every 100 ms, as far as the count goes
         {
             run.Thing.SetInputs((byte)count);
             run.For(0.05);
-            Assert.Equal(Digits(count), run.Panel);
+            Assert.True(Digits(count) == run.Panel, $"at ${count:X2}, fault {run.VmFault}, CPU {run.Mcu.Cpu.Fault}:\n{run.Panel}");
             run.For(0.05);
         }
     }
