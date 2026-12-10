@@ -501,7 +501,7 @@ public sealed class ThingProgrammer
     /// </summary>
     public void UploadProgram(byte[] program)
     {
-        var layout = CurrentStore() ?? throw new LinkException("The Thing's kernel is older than this Wren's: click Install kernel first.");
+        var layout = CurrentStore() ?? throw new LinkException("The board's kernel is older than this Wren's: click Install kernel first.");
         byte[] fat = target.Read(ProgramStore.FatAddress, ProgramStore.FatSize);
         // Read before writing: blocks the store already holds are chained, not written.
         var info = ReadInfo()!;
