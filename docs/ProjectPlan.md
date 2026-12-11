@@ -136,8 +136,8 @@ The design is in [Design.md](Design.md) and the bytecode and FAT in [Bytecode.md
   with version 6 the board and the emulator both show 53, 118 and 66. With Wren 1.2's
   tighter compiler both show 51, 118 and 65. With version 7 (the VM's values on the CPU
   stack, NEXT, drawing a byte at a time) the board shows 15, 117 and 33, the emulator 15,
-  117 and 34; with version 8 (text a column at a time, faster LINE and CLS) the emulator
-  shows 15, 117 and 17. The OLED link stays at 400 kHz: at 800 kHz a real OLED board's frames failed. The status bar shows the emulator's speed against the board's; below 100% the
+  117 and 34; with version 8 (text a column at a time, faster LINE and CLS) the board
+  shows 16, 117 and 17, the emulator 15, 117 and 17. The OLED link stays at 400 kHz: at 800 kHz a real OLED board's frames failed. The status bar shows the emulator's speed against the board's; below 100% the
   computer cannot keep up.
 - Speed: a loop that writes no RAM and touches no peripheral (the kernel's idle loop) is
   fast-forwarded to the next timer or I2C event rather than run, with the same result to the
