@@ -43,7 +43,6 @@ public partial class MainView : UserControl
     private ToggleButton[] bits = Array.Empty<ToggleButton>();
     private Kernel? oledKernel, ledKernel, wren24Kernel;
     private BoardChoice boardChoice = BoardChoice.Thing;
-    private OledLink oledLink = OledLink.Standard;
 
     /// <summary>The kernel for the board chosen in the Board menu.</summary>
     private Kernel? kernel => boardChoice switch
@@ -187,10 +186,6 @@ public partial class MainView : UserControl
         LedThingMenu.IsChecked = boardChoice == BoardChoice.LedThing;
         Wren24Menu.IsChecked = boardChoice == BoardChoice.Wren24;
         Wren24InputsMenu.IsChecked = boardChoice == BoardChoice.Wren24Inputs;
-        oledLink = settings.OledLink;
-        Link400Menu.IsChecked = oledLink == OledLink.Standard;
-        Link800Menu.IsChecked = oledLink == OledLink.Fast;
-        Link1000Menu.IsChecked = oledLink == OledLink.Fastest;
         DarkModeMenu.IsChecked = settings.DarkMode;
         LargeBoardMenu.IsChecked = settings.LargeBoard;
         ApplyBoardSize();
@@ -212,9 +207,9 @@ public partial class MainView : UserControl
 
         try
         {
-            oledKernel = Platform.AssembleKernel(Board.OledThing, oledLink);
+            oledKernel = Platform.AssembleKernel(Board.OledThing);
             ledKernel = Platform.AssembleKernel(Board.LedThing);
-            wren24Kernel = Platform.AssembleKernel(Board.Wren24, oledLink);
+            wren24Kernel = Platform.AssembleKernel(Board.Wren24);
             NewSession();
         }
         catch (Exception ex) when (ex is InvalidOperationException or IOException)
@@ -1054,32 +1049,6 @@ public partial class MainView : UserControl
         built = null;                                  // build again, for this board
         ApplyHighlighting();
         messages.Add($"Board: {chosen switch { BoardChoice.DevelopmentBoard => "the development board", BoardChoice.LedThing => "the LED Thing", BoardChoice.Wren24 => "Wren 24 with USB debugging (D5 and D6 are the serial lines)", BoardChoice.Wren24Inputs => "Wren 24 with all 8 inputs (the OLED Thing's kernel; Target → Thing on the programmer for the real board)", _ => "the OLED Thing" }}. Press F5 to run the program on it.");
-        UpdateView();
-    }
-
-    private void OnOledLinkChanged(object? sender, RoutedEventArgs e)
-    {
-        var chosen = Link800Menu.IsChecked ? OledLink.Fast : Link1000Menu.IsChecked ? OledLink.Fastest : OledLink.Standard;
-        if (chosen == oledLink) return;
-        try
-        {
-            var oled = Platform.AssembleKernel(Board.OledThing, chosen);
-            var wren24 = Platform.AssembleKernel(Board.Wren24, chosen);
-            if (thing != null) ThingStop();
-            oledLink = chosen;
-            oledKernel = oled;
-            wren24Kernel = wren24;
-            SavedSettings.Current.OledLink = chosen;
-            NewSession();
-            SetMode(Mode.Design);
-            messages.Add($"OLED link: {chosen switch { OledLink.Fast => "800 kHz, beyond the specified 400 kHz", OledLink.Fastest => "1 MHz, beyond the specified 400 kHz", _ => "400 kHz, the specified speed" }}. " +
-                "The emulator runs at it now; Tools → Firmware → Install kernel puts it on a board" +
-                (firmwareView != null ? " (close the Firmware window and open it again first)." : "."));
-        }
-        catch (Exception ex) when (ex is InvalidOperationException or IOException)
-        {
-            messages.Add(ex.Message);
-        }
         UpdateView();
     }
 

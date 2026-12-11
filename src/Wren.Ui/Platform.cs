@@ -18,7 +18,7 @@ public interface IWrenPlatform
     void SaveSettings();
 
     /// <summary>The kernel for a board. Throws InvalidOperationException or IOException when it cannot be had.</summary>
-    Kernel AssembleKernel(Board board, OledLink link = OledLink.Standard);
+    Kernel AssembleKernel(Board board);
 
     /// <summary>Where programs are opened from and saved to.</summary>
     IProgramFiles Files { get; }

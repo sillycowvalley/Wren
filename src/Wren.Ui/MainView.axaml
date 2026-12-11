@@ -93,15 +93,6 @@
                   ToolTip.Tip="The OLED Thing's kernel on Wren 24: D0-D7 all inputs; programmed and debugged over SWIM (Thing on the programmer)" />
         <MenuItem Name="Wren24Menu" Header="Wren 24, _USB debugging, 6 inputs (STM8S103F3)" ToggleType="Radio" GroupName="board" Click="OnBoardChanged"
                   ToolTip.Tip="Wren 24's kernel: programmed and debugged over USB; D5 and D6 are the serial lines and read 1" />
-        <Separator />
-        <MenuItem Header="OLED _link speed">
-          <MenuItem Name="Link400Menu" Header="_400 kHz (standard)" ToggleType="Radio" GroupName="link" IsChecked="True" Click="OnOledLinkChanged"
-                    ToolTip.Tip="The speed the chip and the OLED are specified for: a SHOW takes 5.9 ms" />
-          <MenuItem Name="Link800Menu" Header="_800 kHz (trial)" ToggleType="Radio" GroupName="link" Click="OnOledLinkChanged"
-                    ToolTip.Tip="Beyond the specified speed, to try on a board: a SHOW takes 3.2 ms. The emulator runs at it now; Tools → Firmware → Install kernel puts it on a board" />
-          <MenuItem Name="Link1000Menu" Header="_1 MHz (trial)" ToggleType="Radio" GroupName="link" Click="OnOledLinkChanged"
-                    ToolTip.Tip="Beyond the specified speed, to try on a board: a SHOW takes 2.4 ms. The emulator runs at it now; Tools → Firmware → Install kernel puts it on a board" />
-        </MenuItem>
       </MenuItem>
       <MenuItem Header="_Tools">
         <MenuItem Header="_Firmware…" Click="OnOpenLink"
