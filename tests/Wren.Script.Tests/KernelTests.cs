@@ -33,9 +33,9 @@ public class KernelTests
     }
 
     [Theory]
-    [InlineData(Board.OledThing, 5)]
-    [InlineData(Board.LedThing, 2)]
-    [InlineData(Board.Wren24, 5)]
+    [InlineData(Board.OledThing, 6)]
+    [InlineData(Board.LedThing, 3)]
+    [InlineData(Board.Wren24, 6)]
     public void EachBoardsKernelIsTheVersionWrenUploadsTo(Board board, int version)
     {
         var kernel = Kernel.Assemble(Path.Combine(AppContext.BaseDirectory, "firmware"), board);

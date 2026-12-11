@@ -29,7 +29,7 @@ public class SpeedTests
     public void ABasicLoopTakesTheBoardsTime()
     {
         var run = Run.Start(Program, seconds: 1);
-        Assert.InRange(run.Global("looped"), 124, 131);      // a real Thing: 125 ms
+        Assert.InRange(run.Global("looped"), 50, 56);        // kernel 5 took 125 ms on a real Thing (128 here)
     }
 
     [Fact]

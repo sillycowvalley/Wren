@@ -203,6 +203,56 @@ public class ThingDebuggerTests
     }
 
     [Fact]
+    public async Task BreakpointsOnABlocksFirstAndLastBytesInAScatteredProgram()
+    {
+        // The VM reads the program through a window over blocks that sit in a row in flash; a
+        // line breakpoint is a data read of the line's first byte. A loop of 6- and 5-byte lines in
+        // blocks out of order, shifted until one line starts on a block's first byte and another
+        // on a block's last.
+        CompiledProgram program = null!;
+        int first = 0, last = 0;
+        for (int p = 0; p < 6 && first == 0; p++)
+        {
+            program = Compile("DIM i, u, v\nON START\n" + string.Concat(Enumerable.Repeat(" v = 1\n", p)) +
+                " FOR i = 1 TO 3\n" + string.Concat(Enumerable.Repeat("  u = u + 1000\n  v = v + 100\n", 20)) + " NEXT\n u = -u\nEND ON\n");
+            var body = program.Lines.Where(l => l.Line >= p + 4 && l.Line < p + 44).ToList();
+            var atFirst = body.Where(l => l.Address % 64 == 0).ToList();
+            var atLast = body.Where(l => l.Address % 64 == 63).ToList();
+            if (atFirst.Count > 0 && atLast.Count > 0) (first, last) = (atFirst[0].Line, atLast[0].Line);
+        }
+        Assert.NotEqual(0, first);
+
+        var (thing, d) = await Ready();
+        var layout = StoreLayout.Version3;
+        int[] order = { 30, 7, 20, 21, 2, 15, 9, 33 };
+        var fat = layout.Empty();
+        for (int b = 0; b < layout.Blocks; b++) fat[layout.CountsOffset + b] = 200;
+        for (int i = 0; i < order.Length; i++) fat[layout.CountsOffset + order[i]] = (byte)i;
+        thing.Mcu.Load(fat.Select((value, i) => KeyValuePair.Create(ProgramStore.FatAddress + i, value)));
+        d.Breakpoints.Add(first);
+        d.Breakpoints.Add(last);
+        await d.StartAsync(program, debug: true);
+        Assert.Equal(order.Take(program.Blocks), layout.ProgramBlocks(ReadFat(thing)));
+
+        var stops = new List<(int Line, short I)>();
+        for (int round = 0; round < 6; round++)
+        {
+            await UntilPaused(thing, d);
+            stops.Add((d.CurrentLine, Global(d, "i")));
+            await d.ContinueAsync();
+        }
+        var (early, late) = first < last ? (first, last) : (last, first);
+        Assert.Equal(new[] { (early, (short)1), (late, (short)1), (early, (short)2), (late, (short)2), (early, (short)3), (late, (short)3) }, stops);
+        await RunPolling(thing, d, 0.05);
+        await d.RefreshAsync();
+        Assert.Equal(ThingRunState.Running, d.State);
+        Assert.Equal(unchecked((short)-60000), Global(d, "u"));
+    }
+
+    private static byte[] ReadFat(OledThing thing) =>
+        Enumerable.Range(0, ProgramStore.FatSize).Select(i => thing.Mcu.Read(ProgramStore.FatAddress + i)).ToArray();
+
+    [Fact]
     public async Task ABreakpointShowsLocalsAndContinueRunsOn()
     {
         var (thing, d) = await Ready();
