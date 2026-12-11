@@ -26,7 +26,8 @@ A Thing's flash is rated for only ~100 writes, so firmware reaches it last:
   EEPROM. The board's test LED is usually on PB5 (SDA); remove it if I2C misbehaves.
   Cheap boards sometimes carry a relabelled S003; it would still work, with an
   unguaranteed flash rating.
-- **OLED:** 0.49" 64x32 I2C modules, the same as the Thing's.
+- **OLED:** 0.49" 64x32 I2C modules, the same as the Thing's. Pins, wiring and the bench
+  check: [DevelopmentBoard.md](DevelopmentBoard.md).
 - **Programmer:** ST-LINK V2 clones. They supply 3.3 V or 5 V to the target. Check the
   case's pin labels against the real wiring before first use. ST-LINK V3 models are not
   used: most have no SWIM, and the V3SET's protocol differs.
