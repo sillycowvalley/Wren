@@ -21,6 +21,7 @@ public class OfferedBoardsTests
         Assert.Equal(new[] { BoardChoice.Thing, BoardChoice.LedThing }, Enum.GetValues<BoardChoice>().Where(OfferedBoards.IsOffered));
         Assert.Equal(new[] { RunTarget.Emulator, RunTarget.Thing }, Enum.GetValues<RunTarget>().Where(OfferedBoards.IsOffered));
         Assert.Equal(new[] { Board.OledThing, Board.LedThing }, Enum.GetValues<Board>().Where(OfferedBoards.IsOffered));
+        Assert.Equal(new[] { Board.OledThing, Board.LedThing }, OfferedBoards.KernelBoards());
     }
 
     [Fact]

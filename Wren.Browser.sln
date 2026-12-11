@@ -1,0 +1,52 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wren.Browser", "src\Wren.Browser\Wren.Browser.csproj", "{B7C2E4A1-5D3F-4E8B-9A26-1F0C7D4E3B52}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wren.Ui", "src\Wren.Ui\Wren.Ui.csproj", "{C3D8F5B2-6E4A-4F9C-8B37-2A1D8E5F4C63}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wren.Link", "src\Wren.Link\Wren.Link.csproj", "{6C256D97-61B7-4E15-8E73-360678A0F006}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wren.Script", "src\Wren.Script\Wren.Script.csproj", "{209CEB55-1D5D-4104-8E60-F09AB0B4B086}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wren.Asm", "src\Wren.Asm\Wren.Asm.csproj", "{19846BB8-1A81-43F7-8F35-5068D771096C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Wren.Emu", "src\Wren.Emu\Wren.Emu.csproj", "{D3225A8B-3322-45EB-AC62-25455A427AC9}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{B7C2E4A1-5D3F-4E8B-9A26-1F0C7D4E3B52}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B7C2E4A1-5D3F-4E8B-9A26-1F0C7D4E3B52}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B7C2E4A1-5D3F-4E8B-9A26-1F0C7D4E3B52}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B7C2E4A1-5D3F-4E8B-9A26-1F0C7D4E3B52}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C3D8F5B2-6E4A-4F9C-8B37-2A1D8E5F4C63}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C3D8F5B2-6E4A-4F9C-8B37-2A1D8E5F4C63}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C3D8F5B2-6E4A-4F9C-8B37-2A1D8E5F4C63}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C3D8F5B2-6E4A-4F9C-8B37-2A1D8E5F4C63}.Release|Any CPU.Build.0 = Release|Any CPU
+		{6C256D97-61B7-4E15-8E73-360678A0F006}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{6C256D97-61B7-4E15-8E73-360678A0F006}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{6C256D97-61B7-4E15-8E73-360678A0F006}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{6C256D97-61B7-4E15-8E73-360678A0F006}.Release|Any CPU.Build.0 = Release|Any CPU
+		{209CEB55-1D5D-4104-8E60-F09AB0B4B086}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{209CEB55-1D5D-4104-8E60-F09AB0B4B086}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{209CEB55-1D5D-4104-8E60-F09AB0B4B086}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{209CEB55-1D5D-4104-8E60-F09AB0B4B086}.Release|Any CPU.Build.0 = Release|Any CPU
+		{19846BB8-1A81-43F7-8F35-5068D771096C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{19846BB8-1A81-43F7-8F35-5068D771096C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{19846BB8-1A81-43F7-8F35-5068D771096C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{19846BB8-1A81-43F7-8F35-5068D771096C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D3225A8B-3322-45EB-AC62-25455A427AC9}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D3225A8B-3322-45EB-AC62-25455A427AC9}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D3225A8B-3322-45EB-AC62-25455A427AC9}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D3225A8B-3322-45EB-AC62-25455A427AC9}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+EndGlobal

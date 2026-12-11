@@ -42,6 +42,9 @@ public sealed class FakeStLink : IUsbPipe
     /// </summary>
     public bool Stalled { get; private set; }
 
+    /// <summary>Reply bytes waiting to be read.</summary>
+    public int RepliesWaiting => replies.Count;
+
     public int Resets { get; private set; }
     public bool Disposed { get; private set; }
 

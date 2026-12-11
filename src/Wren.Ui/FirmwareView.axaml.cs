@@ -20,7 +20,13 @@ public partial class FirmwareView : HostedView
     /// <summary>The kernel for the connected Thing's board (the OLED Thing's when the board is not known).</summary>
     private Kernel? kernel;
     private IReadOnlyList<ProgrammerInfo> devices = Array.Empty<ProgrammerInfo>();
-    private ThingLink? link;
+    private readonly LinkHold<ThingLink> hold = new();
+
+    /// <summary>The Thing this window is connected to; null while it is being let go.</summary>
+    private ThingLink? link => hold.Link;
+
+    /// <summary>A job on the Thing is running (Work).</summary>
+    private bool working;
     private bool kernelConfirmed;
     private bool hasWrenKernel;
     private bool hasCurrentKernel;
@@ -76,11 +82,11 @@ public partial class FirmwareView : HostedView
     protected override void Closing()
     {
         portWatch.Stop();
-        Releasing = ReleaseThingAsync();
+        ReleaseThingAsync();
     }
 
-    /// <summary>The letting go that closing started, for a host that must wait for it.</summary>
-    public Task Releasing { get; private set; } = Task.CompletedTask;
+    /// <summary>The letting go last started (by closing, say), for a host that must wait for it. It needs no UI thread.</summary>
+    public Task Releasing => hold.Release;
 
     private static readonly Lazy<HttpClient> GitHub = new(DigicoolFirmware.CreateClient);
 
@@ -114,6 +120,9 @@ public partial class FirmwareView : HostedView
         });
     }
 
+    /// <summary>The window takes no clicks while a job runs on the Thing or the Thing is being let go.</summary>
+    private void UpdateEnabled() => IsEnabled = !working && !hold.Releasing;
+
     private void UpdateButtons()
     {
         bool connected = link != null;
@@ -131,11 +140,12 @@ public partial class FirmwareView : HostedView
     /// <summary>Runs work off the UI thread, logging what it says and any failure.</summary>
     private async Task Work(string title, Func<Task> action)
     {
-        IsEnabled = false;
+        working = true;
+        UpdateEnabled();
         Log($"--- {title}");
         try
         {
-            await Task.Run(action);
+            await hold.Run(action);
         }
         catch (Exception ex) when (ex is LinkException or InvalidOperationException or ArgumentException or IOException
             or UnauthorizedAccessException or TimeoutException)
@@ -144,7 +154,8 @@ public partial class FirmwareView : HostedView
         }
         finally
         {
-            IsEnabled = true;
+            working = false;
+            UpdateEnabled();
             UpdateButtons();
         }
     }
@@ -182,11 +193,11 @@ public partial class FirmwareView : HostedView
                     const string text = "Read-out protection is on: the Thing cannot be read.\nWrite image… removes it (erasing the chip).";
                     Log(text);
                     Dispatcher.UIThread.Post(() => SetStatus(text));
-                    link = opened;
+                    hold.Take(opened);
                     return;
                 }
                 await ShowStatusAsync(opened);
-                link = opened;
+                hold.Take(opened);
                 SavedSettings.Current.LastProgrammer = device.ToString();
             }
             catch
@@ -288,29 +299,58 @@ public partial class FirmwareView : HostedView
     /// <summary>
     /// Lets go of the Thing, leaving it running (connected, its CPU is stalled): Disconnect,
     /// closing the window, and the main window taking the programmer to run or debug a program.
+    /// Called on the UI thread; every caller gets the same letting go, which runs after any job in
+    /// hand, with the window disabled, and needs no UI thread itself.
     /// </summary>
-    public async Task ReleaseThingAsync()
+    public Task ReleaseThingAsync()
     {
-        if (link == null) return;
+        var release = hold.ReleaseAsync(LetGoAsync);
+        if (release.IsCompleted) return release;
+        ForgetState();
+        UpdateEnabled();
+        UpdateButtons();
+        AfterRelease(release);
+        return release;
+    }
+
+    /// <summary>Starts the Thing as it is let go (connected, its CPU is stalled); the link is closed after.</summary>
+    private async Task LetGoAsync(ThingLink l)
+    {
         try
         {
-            var l = link;
             if (!l.Target.NoAccess) await l.Programmer.RunAsync();
+            Log("Disconnected: the Thing runs.");
         }
         catch (Exception ex) when (ex is LinkException or IOException or TimeoutException or InvalidOperationException or UnauthorizedAccessException)
         {
             Log($"Could not start the Thing as it was let go: {ex.Message}");
         }
-        Forget();
-        Log("Disconnected: the Thing runs.");
-        UpdateButtons();
+    }
+
+    /// <summary>Once the Thing is let go, the window takes clicks again.</summary>
+    private async void AfterRelease(Task release)
+    {
+        try
+        {
+            await release;
+        }
+        finally
+        {
+            UpdateEnabled();
+            UpdateButtons();
+        }
     }
 
     /// <summary>Closes the link (which never throws) and resets what this window knew about the Thing.</summary>
     private void Forget()
     {
-        link?.Dispose();
-        link = null;
+        hold.Forget();
+        ForgetState();
+    }
+
+    /// <summary>Resets what this window knew about the Thing.</summary>
+    private void ForgetState()
+    {
         kernelConfirmed = false;
         hasWrenKernel = false;
         hasCurrentKernel = false;

@@ -34,6 +34,17 @@ public static class OfferedBoards
     /// <summary>True when the app offers the kernel's board (Board.Wren24 is hidden in a release).</summary>
     public static bool IsOffered(Board board) => board is Board.OledThing or Board.LedThing || ShowUnfinishedBoards;
 
+    /// <summary>The kernels' boards offered (the browser's File → Examples has a folder for each that has programs).</summary>
+    public static IReadOnlyList<Board> KernelBoards() => Enum.GetValues<Board>().Where(b => b != Board.Unknown && IsOffered(b)).ToList();
+
+    /// <summary>A kernel's board as the app names it.</summary>
+    public static string Name(Board board) => board switch
+    {
+        Board.LedThing => "LED Thing",
+        Board.Wren24 => "Wren 24",
+        _ => "OLED Thing",
+    };
+
     /// <summary>The board, or the OLED Thing when it is not offered (say from saved settings).</summary>
     public static BoardChoice OrDefault(BoardChoice board) => IsOffered(board) ? board : BoardChoice.Thing;
 
