@@ -120,25 +120,83 @@ clip_empty:
         scf
         ret
 
-; Fills rx, ry, rw, rh in gcol.
+; Fills rx, ry, rw, rh in gcol, a page at a time: in each page the rows it covers are one
+; mask, applied to each column's byte. Uses gx, gy, gmask, X and Y.
 fill16:
         call clip_rect
         jrc fill16_done
         ld a,cy0
-        ld gy,a
-fill_row:
-        ld a,cx0
-        ld gx,a
-fill_col:
-        call plot8
-        inc gx
-        ld a,gx
-        cp a,cx1
-        jrne fill_col
-        inc gy
-        ld a,gy
+fill_band:
+        ld gy,a                     ; the band's first row
+        or a,#7
+        inc a                       ; the next page's first row
         cp a,cy1
-        jrne fill_row
+        jrule fill_end
+        ld a,cy1
+fill_end:
+        ld gx,a                     ; the band's end
+        sub a,gy                    ; its rows, 1-8
+        clr gmask
+fill_ones:
+        scf
+        rlc gmask
+        dec a
+        jrne fill_ones
+        ld a,gy
+        and a,#7
+fill_shift:
+        jreq fill_masked
+        sll gmask
+        dec a
+        jra fill_shift
+fill_masked:
+        ld a,gy
+        and a,#$F8                  ; page * 8
+        clrw x
+        ld xl,a
+        sllw x
+        sllw x
+        sllw x                      ; page * 64
+        ld a,xl
+        or a,cx0
+        ld xl,a                     ; X: the first column's byte in FB
+        ld a,cx1
+        sub a,cx0
+        clrw y
+        ld yl,a                     ; columns
+        ld a,gcol
+        jreq fill_clear
+        dec a
+        jreq fill_set
+fill_invert:
+        ld a,(FB,x)
+        xor a,gmask
+        ld (FB,x),a
+        incw x
+        decw y
+        jrne fill_invert
+        jra fill_next
+fill_set:
+        ld a,(FB,x)
+        or a,gmask
+        ld (FB,x),a
+        incw x
+        decw y
+        jrne fill_set
+        jra fill_next
+fill_clear:
+        cpl gmask
+fill_clear_loop:
+        ld a,(FB,x)
+        and a,gmask
+        ld (FB,x),a
+        incw x
+        decw y
+        jrne fill_clear_loop
+fill_next:
+        ld a,gx
+        cp a,cy1
+        jrult fill_band
 fill16_done:
         ret
 
@@ -150,43 +208,36 @@ box16:
         ldw x,rh
         cpw x,#1
         jrslt box_done
-        ; keep the rectangle
-        ldw x,rx
-        ldw box_save,x
+        pushw x                     ; h
         ldw x,ry
-        ldw box_save+2,x
-        ldw x,rw
-        ldw box_save+4,x
-        ldw x,rh
-        ldw box_save+6,x
-        ; top
+        pushw x                     ; y
         ldw x,#1
         ldw rh,x
-        call fill16
-        ; bottom
-        ldw x,box_save+2
-        addw x,box_save+6
+        call fill16                 ; top
+        ldw x,(1,sp)
+        addw x,(3,sp)
         decw x
         ldw ry,x
-        call fill16
-        ; left
-        ldw x,box_save+2
+        call fill16                 ; bottom
+        popw x
         ldw ry,x
-        ldw x,box_save+6
+        popw x
         ldw rh,x
+        ldw x,rw
+        pushw x                     ; w
+        ldw x,rx
+        pushw x                     ; x
         ldw x,#1
         ldw rw,x
-        call fill16
-        ; right
-        ldw x,box_save
-        addw x,box_save+4
+        call fill16                 ; left
+        ldw x,(1,sp)
+        addw x,(3,sp)
         decw x
         ldw rx,x
-        call fill16
-        ; put the rectangle back
-        ldw x,box_save
+        call fill16                 ; right
+        popw x
         ldw rx,x
-        ldw x,box_save+4
+        popw x
         ldw rw,x
 box_done:
         ret
@@ -327,7 +378,9 @@ char_known:
         ld a,tglyph
         jrult char_scaled
         call glyph_draw
-        jrnc char_done
+        jrc char_carried
+        ret                         ; drawn from the program's glyph
+char_carried:
         ld a,tglyph
 char_scaled:
         tnz tfont
@@ -368,30 +421,54 @@ char_bits:
         ld a,tsx
         ld xl,a
         ldw rw,x
+        ldw x,ty                    ; the column's cell cleared
+        ldw ry,x
         clrw x
-        ld a,tsy
+        ld a,trows
         ld xl,a
+        ld a,tsy
+        mul x,a
         ldw rh,x
+        clr gcol
+        call fill16
         clr trow
-char_row:
-        ; ry = ty + row*sy
+char_run:                           ; then each run of lit pixels filled
+        tnz tbits
+        jreq char_next
+        srl tbits
+        jrc char_lit
+        inc trow
+        jra char_run
+char_lit:
+        ld a,#1
+char_len:
+        srl tbits
+        jrnc char_fill
+        inc a
+        jra char_len
+char_fill:
+        push a                      ; the run's length
         clrw x
         ld a,trow
         ld xl,a
         ld a,tsy
         mul x,a
         addw x,ty
-        ldw ry,x
-        clr gcol
-        srl tbits
-        jrnc char_pixel
-        inc gcol
-char_pixel:
+        ldw ry,x                    ; ry = ty + row * sy
+        ld a,(1,sp)
+        clrw x
+        ld xl,a
+        ld a,tsy
+        mul x,a
+        ldw rh,x                    ; rh = length * sy
+        mov gcol,#1
         call fill16
-        inc trow
-        ld a,trow
-        cp a,trows
-        jrne char_row
+        pop a
+        inc a                       ; the run and the unlit row after it
+        add a,trow
+        ld trow,a
+        jra char_run
+char_next:
         inc tcol
         ld a,tcol
         cp a,tpitch
@@ -760,91 +837,4 @@ bin_put:
         call text_char
         dec buf+6
         jrne bin_loop
-        ret
-
-; ---- Views ----
-
-; BITS x, y, w, h, v (a0-a4): eight cells, b7 on the left, filled for 1, outlined for 0.
-bits_view:
-        ; cell width = w / 8
-        ldw x,args+4
-        sraw x
-        sraw x
-        sraw x
-        ldw buf,x                   ; cell pitch
-        decw x
-        ldw rw,x                    ; cell width (1 pixel gap)
-        cpw x,#1
-        jrslt bits_done
-        ldw x,args+6
-        ldw rh,x
-        ldw x,args+2
-        ldw ry,x
-        ldw x,args
-        ldw rx,x
-        ld a,#$80
-        ld buf+6,a                  ; bit mask
-bits_loop:
-        mov gcol,#0                 ; clear the cell first
-        call fill16
-        mov gcol,#1
-        ld a,args+9
-        and a,buf+6
-        jreq bits_empty
-        call fill16
-        jra bits_next
-bits_empty:
-        call box16
-bits_next:
-        ldw x,rx
-        addw x,buf
-        ldw rx,x
-        srl buf+6
-        jrne bits_loop
-bits_done:
-        ret
-
-; BAR x, y, w, h, v, max (a0-a5): an outline filled in proportion to v / max.
-bar_view:
-        call args_to_rect
-        mov gcol,#1
-        call box16
-        ; clear the inside
-        ldw x,rx
-        incw x
-        ldw rx,x
-        ldw x,ry
-        incw x
-        ldw ry,x
-        ldw x,rw
-        subw x,#2
-        jrsle bar_done
-        ldw rw,x
-        ldw buf+2,x                 ; inside width
-        ldw x,rh
-        subw x,#2
-        jrsle bar_done
-        ldw rh,x
-        mov gcol,#0
-        call fill16
-        ; filled width = inside * v / max, v clamped to 0..max
-        ldw x,args+10
-        cpw x,#1
-        jrslt bar_done              ; max <= 0
-        ldw x,args+8
-        cpw x,#1
-        jrslt bar_done              ; v <= 0
-        cpw x,args+10
-        jrsle bar_v_ok
-        ldw x,args+10
-bar_v_ok:
-        ldw tmp2,x
-        ldw x,buf+2
-        call mul16
-        ldw y,args+10
-        divw x,y                    ; both positive
-        ldw rw,x
-        mov gcol,#1
-        call fill16
-bar_done:
         ret

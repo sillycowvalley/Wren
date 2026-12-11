@@ -134,8 +134,10 @@ The design is in [Design.md](Design.md) and the bytecode and FAT in [Bytecode.md
   runs at the board's speed. `programs/OledThing/Timing.bas` on a real OLED board with kernel
   version 5 showed LOOP 125, SHOW 119, DRAW 69 ms, where the emulator shows 128, 119 and 68;
   with version 6 the board and the emulator both show 53, 118 and 66. With Wren 1.2's
-  tighter compiler both show 51, 118 and 65. The status bar shows the emulator's speed against
-  the board's; below 100% the computer cannot keep up.
+  tighter compiler both show 51, 118 and 65. With version 7 (the VM's values on the CPU
+  stack, NEXT, drawing a byte at a time) the emulator shows 15, 117 and 34; not yet seen on
+  a board. The status bar shows the emulator's speed against the board's; below 100% the
+  computer cannot keep up.
 - Speed: a loop that writes no RAM and touches no peripheral (the kernel's idle loop) is
   fast-forwarded to the next timer or I2C event rather than run, with the same result to the
   cycle (`Stm8Device.FastForward`; `FastForwardTests`). Programs that are mostly idle run
@@ -172,7 +174,7 @@ The design is in [Design.md](Design.md) and the bytecode and FAT in [Bytecode.md
 4. **DIV and the Z flag.** ucsim 0.6.4 sets Z after DIV/DIVW when the quotient is not
    zero; ST's PM0044 says Z is set when it is zero. Wren follows PM0044. Confirm on the
    development board with a two-line test.
-5. **The LED board's store.** Its kernel ends at $89D3, leaving about 2.2 KB (33 whole
+5. **The LED board's store.** Its kernel ends at $8B30, leaving about 1.8 KB (28 whole
    blocks) unused below the info block; a larger store there needs another table layout
    (`docs/LedThing.md`).
 6. **Datasheets.** To confirm: the S103's program-flash endurance (the emulator assumes
@@ -182,3 +184,8 @@ The design is in [Design.md](Design.md) and the bytecode and FAT in [Bytecode.md
    code and the emulator assume.
 7. **Version 1 boards.** Install kernel still reads a version 1 FAT (the 47-block store at
    $9440). If no board with it is left, `MigrateVersion1` can go.
+8. **A faster OLED link.** Board → OLED link speed builds the kernel for 800 kHz or 1 MHz
+   instead of the 400 kHz the chip and the OLED are specified for: a `SHOW` takes 3.2 or
+   2.4 ms instead of 5.9 in the emulator. Install a kernel built for each on an OLED board
+   and watch for wrong pixels or a frozen screen; until one passes, 400 kHz stays the
+   default.

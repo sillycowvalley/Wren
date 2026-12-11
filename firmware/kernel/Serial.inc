@@ -77,6 +77,7 @@ dbg_check:
         jrne dbg_stop
         ld a,nbkpt
         jreq dbg_ret
+        call vm_where               ; vpc
         ldw x,#bkpts
         ldw y,vpc
 dbg_scan:
@@ -91,6 +92,7 @@ dbg_ret:
 
 ; Tells Wren where it stopped, then waits for g or t (the receive interrupt clears b3).
 dbg_stop:
+        call vm_where               ; vpc, for Wren
         ld a,dbg
         and a,#$F9
         or a,#$08
@@ -116,16 +118,16 @@ dbg_wait:
 ; LEDS value: 1 lights the user LED, making D7 (PD4) an output, low; 0 makes D7 an input
 ; again, with its pull-up.
 sv_leds:
-        call vpop
+        popw x
         ld a,xl
         srl a
         jrnc leds_off
         bres PD_ODR,#4
         bset PD_DDR,#4
-        ret
+        jp vm_next
 leds_off:
         bres PD_DDR,#4
-        ret
+        jp vm_next
 
 ; ---- Sending ----
 

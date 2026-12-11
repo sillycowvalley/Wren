@@ -40,8 +40,10 @@ public class ProgramLayoutTests
     public void TheKernelReportsItsCodeAndFonts()
     {
         var use = KernelUse.Of(Run.Kernel);
-        Assert.Equal(0x9270 - 0x8080, use.CodeRoom);
-        Assert.Equal(Run.Kernel.Symbol("kernel_end") - 0x8080, use.CodeBytes);
+        int afterFonts = Run.Kernel.Symbol("fonts_code_end") - Run.Kernel.Symbol("fonts_end");      // NEXT, CONTRAST and INVERSE
+        Assert.True(afterFonts > 0);
+        Assert.Equal(0x9270 - 0x8080 + 1024 - use.FontBytes, use.CodeRoom);
+        Assert.Equal(Run.Kernel.Symbol("kernel_end") - 0x8080 + afterFonts, use.CodeBytes);
         int kernelGlyphs = Glyphs.Section(new Dictionary<int, SortedSet<char>> { [Glyphs.Normal] = new SortedSet<char>(Glyphs.KernelCharacters) }).Length;
         Assert.Equal(192 + 475 + kernelGlyphs, use.FontBytes);                        // TINY, SMALL and the start screen's Wren
         Assert.Equal(1024, use.FontRoom);

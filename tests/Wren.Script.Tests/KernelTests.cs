@@ -8,7 +8,7 @@ public class KernelTests
     public void OpcodeTableMatchesTheCompiler()
     {
         Assert.Equal(Op.PushByte, Run.Kernel.Symbol("OP_FIRST"));
-        Assert.Equal(Op.Pullups - Op.PushByte + 1, Run.Kernel.Symbol("OP_COUNT"));
+        Assert.Equal(Op.NextLocalLimit - Op.PushByte + 1, Run.Kernel.Symbol("OP_COUNT"));
     }
 
     [Fact]
@@ -33,9 +33,9 @@ public class KernelTests
     }
 
     [Theory]
-    [InlineData(Board.OledThing, 6)]
-    [InlineData(Board.LedThing, 3)]
-    [InlineData(Board.Wren24, 6)]
+    [InlineData(Board.OledThing, 7)]
+    [InlineData(Board.LedThing, 4)]
+    [InlineData(Board.Wren24, 7)]
     public void EachBoardsKernelIsTheVersionWrenUploadsTo(Board board, int version)
     {
         var kernel = Kernel.Assemble(Path.Combine(AppContext.BaseDirectory, "firmware"), board);
@@ -71,7 +71,7 @@ public class KernelTests
     {
         var led = LedKernel.Value;
         Assert.Equal(Board.LedThing, led.Board);
-        Assert.Equal(Op.Leds - Op.PushByte + 1, led.Symbol("OP_COUNT"));
+        Assert.Equal(Op.NextLocalLimit - Op.PushByte + 1, led.Symbol("OP_COUNT"));
         var info = KernelInfo.Of(led.Image)!;
         Assert.Equal(Board.LedThing, info.Board);
         Assert.Equal(StoreLayout.Version2, info.Layout);
@@ -79,7 +79,7 @@ public class KernelTests
         Assert.Equal(ProgramStore.FatAddress + StoreLayout.Version2.SettingsOffset, info.SettingsAddress);
         Assert.True(led.Symbol("kernel_end") < KernelInfo.Address);
         // The symbols the debugger reads are where the OLED kernel has them.
-        foreach (string name in new[] { "vpc", "vsp", "fp", "csp", "evt_id", "evt_value", "vm_fault", "VARS" })
+        foreach (string name in new[] { "vpc", "vip", "vphys", "vbase", "fp", "csp", "evt_id", "evt_value", "vm_fault", "VARS" })
             Assert.Equal(Run.Kernel.Symbol(name), led.Symbol(name));
         Assert.False(led.Assembly.Symbols.ContainsKey("oled_show"));
     }

@@ -51,11 +51,11 @@ public class CompilerTests
     [Fact]
     public void LoopsTestAtTheBottom()
     {
-        // Bounds known to let the first pass run: no jump into the test.
-        Assert.Equal("ENTER 0,1; PUSH 1; STOREL 0; LOADG 0; LOADL 0; ADD; STOREG 0; LOADL 0; PUSH 1; ADD; STOREL 0; LOADL 0; PUSH 3; LE; JNZ 000E; RET",
+        // NEXT steps, tests and jumps back in one; bounds known to let the first pass run need no test first.
+        Assert.Equal("ENTER 0,1; PUSH 1; STOREL 0; LOADG 0; LOADL 0; ADD; STOREG 0; NEXT L0,1,3,000E; RET",
             Code("DIM s\nON START\n DIM i\n FOR i = 1 TO 3\n  s = s + i\n NEXT\nEND ON\n"));
-        // Otherwise one jump into the test; STEP -1 counts down with PUSH 1 and SUB.
-        Assert.Equal("ENTER 0,1; LOADG 0; STOREL 0; JMP 001B; LOADG 0; LOADL 0; ADD; STOREG 0; LOADL 0; PUSH 1; SUB; STOREL 0; LOADL 0; PUSH 1; GE; JNZ 0010; RET",
+        // Otherwise a test first that jumps past the loop; STEP -1 counts down.
+        Assert.Equal("ENTER 0,1; LOADG 0; STOREL 0; LOADL 0; PUSH 1; GE; JZ 0020; LOADG 0; LOADL 0; ADD; STOREG 0; NEXT L0,-1,1,0014; RET",
             Code("DIM s\nON START\n DIM i\n FOR i = s TO 1 STEP -1\n  s = s + i\n NEXT\nEND ON\n"));
         Assert.Equal("JMP 000E; LOADG 0; PUSH 1; ADD; STOREG 0; LOADG 0; PUSH 5; LT; JNZ 000A; RET",
             Code("DIM a\nON START\n WHILE a < 5\n  a = a + 1\n WEND\nEND ON\n"));

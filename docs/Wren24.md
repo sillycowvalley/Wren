@@ -365,7 +365,7 @@ Built and tested in the emulator (`firmware/kernel/Serial.inc`, `tests/Wren.Scri
 | Main code | The OLED board's, ending at $8FDF: 657 bytes under the info block. Wren 24 adds 16 bytes there: the hook in `vm_next`, `uart_init`'s call, D5/D6 reading 1, and `LEDS` in the opcode table |
 | Fonts | The OLED board's, at $9280-$967F |
 | Serial code | In the store's first 12 blocks' 768 bytes ($9680-$997F): UART1, the start-up window, frames, breakpoints, stepping, `LEDS` |
-| RAM | $0080-$00A7 for the serial code (frame, 8 breakpoints, flags); the value stack keeps $00A8-$00FF |
+| RAM | $0080-$00A7 for the serial code (frame, 8 breakpoints, flags); the kernel's other variables follow at $00A8, and its CPU stack, which holds the VM's values, is $0340-$03FF, above the call stack at $0300-$033F |
 | UART1 | 115200 baud (16 MHz HSI, UART_DIV 139), receive interrupt at level 2: above the tick, below the port interrupts, so a LATCH never waits for a flash write |
 | The Things | The LED Thing's kernel is byte for byte as before; the OLED Thing's changed once since, on purpose, for its fonts' blocks (`KernelHashTests`) |
 

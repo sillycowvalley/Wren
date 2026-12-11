@@ -105,7 +105,7 @@ Thing's EEPROM.
 |---|---|---|
 | 0 | 4 | "WREN" |
 | 4 | 1 | The block's format: 1 |
-| 5 | 1 | Kernel version: 6 on the OLED board and Wren 24, 3 on the LED board. Wren uploads only to the version it builds (`KernelInfo.CurrentVersion`); any other is offered Install kernel |
+| 5 | 1 | Kernel version: 7 on the OLED board and Wren 24, 4 on the LED board. Wren uploads only to the version it builds (`KernelInfo.CurrentVersion`); any other is offered Install kernel |
 | 6 | 1 | Board: 1 the OLED board, 2 the LED board, 3 Wren 24 |
 | 7 | 1 | FAT version: 3 or 2 |
 | 8 | 2 | Program store address: $9680 or $9280 |
@@ -174,15 +174,20 @@ Stack effects are written before -- after; the top of the stack is on the right.
 | $74 | FLIP | | f -- (non-zero: the picture upside down) |
 | $75 | PULLUPS | | mask -- (bit n set: bn pulled up; clear: floating) |
 | $76 | LEDS | | v -- (LED Thing: bit n lights bn's LED; Wren 24: bit 0 lights the user LED on D7) |
+| $77 | NEXT | v, s, limit16, addr16 | -- (v += s; then to addr while v <= limit, or v >= limit for a negative s) |
+| $78 | NEXTL | v, s, slot, addr16 | -- (the same, with the limit in local slot) |
+
+NEXT and NEXTL: v is a global's index, or 128 + a local's slot; s is a signed byte. They
+are a `FOR` loop's step, test and jump back in one instruction.
 
 Opcodes from $30 are dispatched through one table in the kernel, so they stay
 contiguous: a new opcode goes on the end.
 
-The kernel is built for one board (`BOARD` in `Kernel.asm`). The OLED Thing's kernel
-ends its table at $75, so `LEDS` is a bad opcode there. The LED Thing's kernel has
-`LEDS`, and treats the OLED's services (`CLS` to `BAR`, `FLIP`, `ANALOG`) as bad opcodes.
-Wren 24's kernel has the OLED Thing's services and `LEDS`. The compiler refuses a word
-the board has not got before any of these happens.
+The kernel is built for one board (`BOARD` in `Kernel.asm`). The OLED board's kernel
+has no `LEDS`: $76 is a bad opcode there. The LED board's kernel has `LEDS`, and treats
+the OLED's services (`CLS` to `BAR`, `FLIP`, `ANALOG`) as bad opcodes. Wren 24's kernel
+has the OLED board's services and `LEDS`. The compiler refuses a word the board has not
+got before any of these happens.
 
 Colours: 0 clear, 1 set, 2 invert. Pins: PA1 0, PA2 1, PA3 2, PD2 3, PD3 4; on the LED
 Thing, M2 (PA1) 0, M1 (PA2) 1, M0 (PA3) 2.
@@ -195,11 +200,14 @@ What the compiler makes of the language, where the shape matters to the debugger
 - Each statement's first byte is a statement start in the line table (DIM makes no code).
   END ON, END SUB and END FUNCTION are statement starts too, where a step stops last.
 - `FOR v = a TO b STEP s`: v = a, then b into a hidden local unless it is a constant (so
-  the limit is taken once), then a `JMP` to the test, left out when a and b are constants
-  that let the first pass run. The body follows, then v = v + s and the test at the
-  bottom: `v b LE JNZ body` (`GE` for a negative step). The FOR line's statement is the
-  start (v = a); the step and the test belong to no statement, so a step goes from the
-  body's last statement to its first. v + s past 32767 wraps, and the loop goes on.
+  the limit is taken once), then a test that jumps past the loop, `v b LE JZ end` (`GE`
+  for a negative step), left out when a and b are constants that let the first pass run.
+  The body follows, then `NEXT` (or `NEXTL` when b is in a hidden local), which steps v,
+  tests it and jumps back to the body. The FOR line's statement is the start (v = a) and
+  its test; `NEXT` belongs to no statement, so a step goes from the body's last statement
+  to its first. v + s past 32767 wraps, and the loop goes on. A STEP outside -128 to 127,
+  or an array element as v, keeps the separate step and test: v = v + s, then
+  `v b LE JNZ body` with a `JMP` to that test in place of the test at the top.
 - `WHILE c`: a `JMP` to the test, the body, then the test, `c JNZ body`. The WHILE line's
   statement is the test, so its breakpoint stops before every test, the first included.
   `WHILE` with a constant condition tests nothing: `WHILE 1` is the body and a `JMP` back.
@@ -217,12 +225,15 @@ What the compiler makes of the language, where the shape matters to the debugger
 
 `CALL` saves the return address and the frame pointer on the VM's call stack.
 `ENTER p, l` makes the frame: the p arguments already pushed become parameters 0 to p-1
-and l locals (set to 0) follow. `RET` and `RETV` remove the frame. A `RET` with an empty
+and l locals (set to 0) follow, if they leave room below them for 16 values (the most the
+compiler lets a routine's expressions stack) and 64 bytes for the services and the
+interrupts; otherwise it is fault 1. `RET` and `RETV` remove the frame. A `RET` with an empty
 call stack ends the event handler.
 
 ## Faults
 
 A fault stops the program and shows `ERR n` and the program address on the OLED (on
 the LED Thing, b7 lit with n in b0-b6):
-1 value stack full, 2 value stack empty, 3 call stack full, 4 array index,
-5 division by zero, 6 bad opcode, 7 jump outside the program.
+1 no room for a routine's locals, 3 call stack full, 4 array index,
+5 division by zero, 6 bad opcode, 7 jump outside the program. (2, the value stack empty,
+cannot happen: the compiler never makes code that pops more than it pushed.)

@@ -18,7 +18,7 @@ public static class BuiltIn
     }
 
     /// <summary>The kernel for a board, assembled from the sources inside Wren.</summary>
-    public static Kernel Kernel(Board board) => Wren.Script.Kernel.Assemble(name => Resource("firmware/" + name), board);
+    public static Kernel Kernel(Board board, OledLink link = OledLink.Standard) => Wren.Script.Kernel.Assemble(name => Resource("firmware/" + name), board, link);
 
     /// <summary>The folder of programs for a board in the repository (Wren 24 has none).</summary>
     private static string Folder(Board board) => board switch { Board.LedThing => "LedThing", Board.Wren24 => "Wren24", _ => "OledThing" };

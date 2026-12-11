@@ -4,7 +4,7 @@
 ' counts them. Then light again, and round. Each second the screen shows which it was, how
 ' many handlers ran, and how many events were lost.
 
-CONST SPIN = 70                 ' the heavy handler's extra work: loops of nothing much
+CONST SPIN = 150                ' the heavy handler's extra work: loops of nothing much
 
 DIM runs, before, rate          ' handlers run, the count a second ago: per second
 DIM gone, lostRate              ' LOST a second ago: lost per second

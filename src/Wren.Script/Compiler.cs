@@ -232,6 +232,8 @@ public sealed class Compiler
             CarriedGlyphs = needs.SelectMany(n => n.Value.Where(c => Glyphs.Has(n.Key, c)).Select(c => (n.Key, c))).ToList(),
         };
 
+        StackDepth.Check(result);
+
         int storeBlocks = StoreLayout.For(board).Blocks - Kernel.ReservedBlocks(board);   // Wren 24: 26
         if (result.Blocks > storeBlocks)
             result.Errors.Add(new ScriptError(0, $"The program is {layout.Code.Length} bytes; the store holds {storeBlocks * 64}"));
@@ -680,10 +682,34 @@ public sealed class Compiler
             code.Emit(Op.StoreLocal, (byte)limitSlot);
         }
 
+        bool certain = limit is long l0 && Fold(f.From) is long from && (step > 0 ? from <= l0 : from >= l0);
+        if (step is >= -128 and <= 127 && LoopVariable(f.Variable) is byte v)
+        {
+            // NEXT steps the variable, tests it and jumps back in one instruction; the loop
+            // is entered past a test of its own unless the first pass is certain.
+            int top = code.NewLabel(), done = code.NewLabel();
+            if (!certain)
+            {
+                Expression(new NameExpr(f.Line, f.Variable));
+                if (limit is long l1) PushConstant(l1);
+                else code.Emit(Op.LoadLocal, (byte)limitSlot);
+                code.Emit(step > 0 ? Op.Le : Op.Ge);
+                code.Jump(Op.JumpZero, done);
+            }
+            code.Mark(top);
+            loops.Push(("FOR", done));
+            foreach (var s in f.Body) Statement(s);
+            loops.Pop();
+            if (limit is long l2) code.Emit(Op.Next, v, (byte)(sbyte)step, (byte)(Wrap(l2) >> 8), (byte)Wrap(l2));
+            else code.Emit(Op.NextLocalLimit, v, (byte)(sbyte)step, (byte)limitSlot);
+            code.AddressOf(top);
+            code.Mark(done);
+            return;
+        }
+
         // The test runs at the bottom, after the step, and jumps back while the variable is
         // within the limit; the loop is entered through it unless the first pass is certain.
         int body = code.NewLabel(), test = code.NewLabel(), exit = code.NewLabel();
-        bool certain = limit is long l0 && Fold(f.From) is long from && (step > 0 ? from <= l0 : from >= l0);
         if (!certain) code.Jump(Op.Jump, test);
         code.Mark(body);
 
@@ -720,6 +746,15 @@ public sealed class Compiler
         code.MarkLine(w.Line);
         ConditionTrue(w.Condition, body);
         code.Mark(exit);
+    }
+
+    /// <summary>NEXT's v for a FOR variable: a global's index, or 128 + a local's slot.</summary>
+    private byte? LoopVariable(string name)
+    {
+        string key = Key(name);
+        if (scope.Locals.TryGetValue(key, out int local)) return local < 128 ? (byte)(0x80 | local) : null;
+        if (globals.TryGetValue(key, out var g) && g.Kind == VariableKind.Integer) return (byte)(g.Offset / 2);
+        return null;
     }
 
     /// <summary>Evaluates a condition and jumps to whenTrue if it is not 0.</summary>

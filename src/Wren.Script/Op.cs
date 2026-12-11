@@ -29,6 +29,7 @@ public static class Op
         Bits = 0x66, Bar = 0x67, Wait = 0x68, EeWrite = 0x69, Inputs = 0x6A, Pin = 0x6B, Analog = 0x6C,
         Millis = 0x6D, EeRead = 0x6E, Rnd = 0x6F, Abs = 0x70, Min = 0x71, Max = 0x72, Lost = 0x73, Flip = 0x74,
         Pullups = 0x75, Leds = 0x76;
+    public const byte Next = 0x77, NextLocalLimit = 0x78;
 
     /// <summary>Event numbers in the handler table.</summary>
     public const int EventStart = 0, EventChange = 1, EventPins = 2, EventLatch = 3, EventPress = 8,

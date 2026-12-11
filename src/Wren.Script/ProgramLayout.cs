@@ -91,16 +91,21 @@ public sealed class ProgramLayout
     }
 }
 
-/// <summary>How full a kernel is: its code below the info block, and its font tables.</summary>
+/// <summary>
+/// How full a kernel is: its code, below the info block and (on the OLED board and Wren 24)
+/// after the fonts in the font blocks, and its font tables. The font blocks' room is the
+/// fonts' and that code's together.
+/// </summary>
 public sealed record KernelUse(int CodeBytes, int CodeRoom, int FontBytes, int FontRoom)
 {
     public static KernelUse Of(Kernel kernel)
     {
         int info = kernel.Symbol("INFO");
         int code = kernel.Symbol("kernel_end") - 0x8080;
-        bool fonts = kernel.Board != Board.LedThing;
-        return new KernelUse(code, info - 0x8080,
-            fonts ? kernel.Symbol("fonts_end") - kernel.Symbol("FONTS") : 0,
-            fonts ? kernel.Symbol("FONT_BLOCKS") * ProgramStore.BlockSize : 0);
+        if (kernel.Board == Board.LedThing) return new KernelUse(code, info - 0x8080, 0, 0);
+        int fonts = kernel.Symbol("fonts_end") - kernel.Symbol("FONTS");
+        int blocks = kernel.Symbol("FONT_BLOCKS") * ProgramStore.BlockSize;
+        int after = kernel.Symbol("fonts_code_end") - kernel.Symbol("fonts_end");
+        return new KernelUse(code + after, info - 0x8080 + blocks - fonts, fonts, blocks);
     }
 }

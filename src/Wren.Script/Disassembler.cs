@@ -27,6 +27,7 @@ public static class Disassembler
         byte op = code[address];
         byte Arg(int i) => address + i < code.Length ? code[address + i] : (byte)0;
         int Word(int i) => (Arg(i) << 8) | Arg(i + 1);
+        static string Var(byte v) => (v & 0x80) != 0 ? $"L{v & 0x7F}" : $"G{v}";
 
         if (op < Op.LoadGlobal) return ($"PUSH {op}", 1);
         if (op < Op.StoreGlobal) return ($"LOADG {op - Op.LoadGlobal}", 1);
@@ -52,6 +53,8 @@ public static class Disassembler
             Op.JumpNotZeroLong => ($"JNZ {Word(1):X4}", 3),
             Op.Call => ($"CALL {Word(1):X4}", 3),
             Op.Enter => ($"ENTER {Arg(1)},{Arg(2)}", 3),
+            Op.Next => ($"NEXT {Var(Arg(1))},{(sbyte)Arg(2)},{(short)Word(3)},{Word(5):X4}", 7),
+            Op.NextLocalLimit => ($"NEXT {Var(Arg(1))},{(sbyte)Arg(2)},L{Arg(3)},{Word(4):X4}", 6),
             Op.Text => ($"TEXT \"{Encoding.ASCII.GetString(code, address + 2, Math.Min(Arg(1), code.Length - address - 2))}\"", 2 + Arg(1)),
             _ => ($"?? {op:X2}", 1),
         };

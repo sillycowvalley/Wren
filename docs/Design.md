@@ -37,9 +37,9 @@ Facts from RM0016 for the STM8S003 (low density):
 | Blocks | Address | Size | Use |
 |---|---|---|---|
 | 0-1 | $8000-$807F | 128 B | Interrupt vectors (locked) |
-| 2-73 | $8080-$926F | 4.1 KB | Kernel code, locked by the UBC option byte; on the OLED board 118 bytes free before the info block |
+| 2-73 | $8080-$926F | 4.1 KB | Kernel code, locked by the UBC option byte; on the OLED board 46 bytes free before the info block |
 | 73 | $9270-$927F | 16 B | The kernel info block (Bytecode.md), at the end of block 73 on every board |
-| 74-89 | $9280-$967F | 1 KB | OLED board and Wren 24: the font tables (667 bytes, 357 spare), locked with the kernel |
+| 74-89 | $9280-$967F | 1 KB | OLED board and Wren 24: the font tables (732 bytes), then 267 bytes of kernel code (`Loops.inc`: NEXT; `Panel.inc`: CONTRAST, INVERSE), 25 spare; locked with the kernel |
 | 90-127 | $9680-$9FFF | 2,432 B | OLED board: the program store, 38 blocks; on Wren 24 the first 12 hold its serial code, locked too, and programs get 26 (`docs/Wren24.md`) |
 | 74-127 | $9280-$9FFF | 3,456 B | LED board: the program store, 54 blocks (its kernel has no fonts) |
 | EEPROM | $4000-$4054 | 85 B | The FAT (OLED board and Wren 24): header, block chain, write counts and the install count |
@@ -130,17 +130,25 @@ n is version 2's block n + 7, at the same address.
 ## The VM
 
 - A stack machine with 16-bit values. Each instruction is one byte of opcode, plus one
-  or two bytes of operand where needed. Roughly 60 opcodes: constants, load and store of
+  or two bytes of operand where needed. Roughly 70 opcodes: constants, load and store of
   globals, locals and array elements, arithmetic and logic, comparisons, jumps, calls
-  and returns, and `SYS n`, which calls kernel service n (drawing, timers, pins).
-- Speed: about 250 thousand operations a second at 16 MHz (a `FOR` loop adding to a
-  global, 1,000 times round, takes 47 ms), far more than a 64x32 display needs.
+  and returns, NEXT (a FOR loop's step, test and jump back in one), and the kernel's
+  services (drawing, timers, pins), one opcode each.
+- The values are on the CPU's own stack: SP points below the top value, so `ADD` is
+  `POPW X`, `ADDW X,(1,SP)`, `LDW (1,SP),X`. `vm_next` fetches the opcode and jumps to its
+  routine through the opcode table; the routine jumps back to `vm_next` when it is done.
+- Speed: about 600 thousand simple operations a second at 16 MHz (23 to 32 cycles each,
+  the fetch and the dispatch included); a `FOR` loop adding to a global, 1,000 times
+  round, takes 15 ms (`programs/OledThing/Timing.bas`).
 - Fetching: the VM reads the program through a window, a run of its blocks that sit one
-  after another in flash (`vbase`, `vlen`, `vphys`). A byte inside the window is read
-  straight from flash; one outside it (a jump, or the next block) moves the window to its
-  block, grown over the blocks stored right after it, and a program address at or past the
-  program's end is fault 7. So a program uploaded to a new Thing, its blocks in a row, is
-  one window; a scattered one moves the window at each block it crosses.
+  after another in flash (`vbase`, `vlen`, `vphys`, `vend`), and `vip` is the flash
+  address of the next byte; the program address (`vpc`) is `vip - vphys + vbase`, worked
+  out where it is needed (a call's return address, a fault, the debugger). A byte inside
+  the window is read straight from flash; one outside it (a jump, or the next block) moves
+  the window to its block, grown over the blocks stored right after it, and a program
+  address at or past the program's end is fault 7. So a program uploaded to a new board,
+  its blocks in a row, is one window; a scattered one moves the window at each block it
+  crosses.
 - Power: the CPU runs at 16 MHz and never sleeps (no WFI: SWIM cannot reach a chip in
   WFI, so the debugger could not read or pause it). Once a program is loaded, only the
   peripherals the board's kernel uses keep their clocks (`setup_exti`): TIM4 and, on the
@@ -152,8 +160,12 @@ n is version 2's block n + 7, at the same address.
   resets the I2C peripheral, sets the panel up again and sends the frame once more; if
   that fails too, the next `SHOW` tries again. (A tester running at 8 MHz upset DS1's
   panel often enough to freeze the kernel mid-frame before this.)
-- Safety: stack depth, array indexes and jump targets are checked. A fault stops the
-  program and shows `ERR code @ address` on the OLED (on the LED Thing, b7 lit with the
+- Safety: array indexes, jump targets and the call depth are checked as the program runs.
+  Pushes and pops are not: the compiler follows each routine's code (`StackDepth`) and
+  refuses one that would stack more than 16 values at once, and no instruction it makes
+  finds the stack short; `ENTER` checks that a routine's locals leave room for those 16
+  values and 64 bytes for the services and interrupts below them (fault 1). A fault stops the
+  program and shows `ERR code @ address` on the OLED (on the LED board, b7 lit with the
   code in b0-b6). The kernel itself keeps running,
   so a new program can always be uploaded.
 
@@ -180,11 +192,10 @@ RAM budget (1 KB):
 |---|---|
 | 256 | Frame buffer (64x32, 1 bit per pixel) |
 | 256 | Program variables and arrays, sharing with the block map: the map takes one byte per block the program uses (1-54) and the variables get the rest (255-202) |
-| 128 | VM value stack (88 on Wren 24, whose serial code takes $0080-$00A7) |
-| 64 | VM call stack |
+| 256 | CPU stack, down from $03FF to $0300, holding the VM's values and its routines' parameters and locals too (Wren 24: 192, to $0340) |
+| 64 | VM call stack, $00C0-$00FF (Wren 24: $0300-$033F) |
 | 16 | Event queue (8 slots of event and value; 7 can wait) |
-| 169 | Kernel variables (timers, latches, debounce, the VM's fetch window): $0000-$007F and $0350-$0378 |
-| 135 | CPU stack, down from $03FF to $0379 (the example programs reach about 55 bytes deep) |
+| 173 | Kernel variables (timers, latches, debounce, the VM's fetch window): $0000-$007F and $0090-$00BC (Wren 24: $00B8-$00E4, after its serial code's $0080-$00A7) |
 
 ## Events
 
@@ -377,6 +388,6 @@ image fetched or found in the folder is added, its board taken from Digicool's f
 
 ## Open questions
 
-- **Kernel space.** On the OLED board 118 bytes of code room are free below the info block,
-  and 292 bytes in the font tables' blocks (TINY 192, SMALL 475 and the start screen's
-  "Wren" 65 use 732 of 1,024).
+- **Kernel space.** On the OLED board 46 bytes of code room are free below the info block,
+  and 25 bytes in the font blocks (TINY 192, SMALL 475 and the start screen's "Wren" 65 use
+  732 of 1,024, and kernel code 267 after them).

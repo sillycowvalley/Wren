@@ -8,7 +8,7 @@
 ; and the dispatcher that runs event handlers on the VM. See docs/Design.md and
 ; docs/Bytecode.md.
 ;
-; Wren's debugger reads these symbols: vm_next, vm_done, vpc, vsp, fp, csp, evt_id,
+; Wren's debugger reads these symbols: vm_next, vm_done, vpc, fp, csp, evt_id,
 ; evt_value, vm_fault, VARS.
 
         include "stm8s003.inc"
@@ -27,12 +27,12 @@ BOARD_WREN24    equ 3
 ; The UBC lock covers everything below the store, and on Wren 24 the serial code too.
 INFO        equ $9270       ; the kernel info block, read by Wren (docs/Bytecode.md)
         IF BOARD <> BOARD_LED
-KERNEL_VERSION equ 6      ; 4: programs carry their NORMAL and LARGE glyphs (header offset 3-4); 5: all 94, bit 7 of a glyph's length for below the baseline; 6: the VM fetches through a window (its debugger symbols moved)
+KERNEL_VERSION equ 7      ; 4: programs carry their NORMAL and LARGE glyphs (header offset 3-4); 5: all 94, bit 7 of a glyph's length for below the baseline; 6: the VM fetches through a window (its debugger symbols moved); 7: the VM's values on the CPU stack, NEXT, faster drawing (its debugger symbols moved)
 FONTS       equ INFO+16     ; $9280: the font tables
 FONT_BLOCKS equ 16
 STORE       equ FONTS+64*FONT_BLOCKS    ; $9680
         ELSE
-KERNEL_VERSION equ 3      ; 3: the VM fetches through a window (its debugger symbols moved)
+KERNEL_VERSION equ 4      ; 3: the VM fetches through a window (its debugger symbols moved); 4: the VM's values on the CPU stack, NEXT (its debugger symbols moved)
 STORE       equ INFO+16     ; $9280
         ENDIF
 STORE_BLOCKS equ ($A000-STORE)/64   ; 38 on the OLED board and Wren 24, 54 on the LED board
@@ -65,25 +65,27 @@ SETTINGS    equ FAT_COUNTS+STORE_BLOCKS
         ENDIF
 SETTINGS_SIZE equ FAT+128-SETTINGS          ; 43 or 12 (a 640-byte EEPROM keeps them at $4080: 512)
 
-        IF BOARD = BOARD_WREN24
-VSTACK_LOW  equ $00A8       ; VM value stack, grows down from $0100; Serial.inc's
-                            ; variables take $0080-$00A7
-        ELSE
-VSTACK_LOW  equ $0080       ; VM value stack, grows down from $0100
-        ENDIF
-VSTACK_TOP  equ $0100
 FB          equ $0100       ; frame buffer: 4 pages of 64 columns
 VARS        equ $0200       ; program variables; the block map sits at the top
 VARS_END    equ $0300
 MAP_TOP     equ VARS_END-1  ; the block map: entry i at MAP_TOP - i
+        IF BOARD = BOARD_WREN24
+VMISC       equ $00A8       ; the kernel's other variables (below); Serial.inc's take $0080-$00A7
 CSTACK_LOW  equ $0300       ; VM call stack, 4 bytes a frame, grows down from $0340
 CSTACK_TOP  equ $0340
+STACK_LOW   equ $0340       ; the CPU stack, which holds the VM's values, grows down from $03FF to here
+        ELSE
+VMISC       equ $0080       ; the kernel's other variables (below)
+CSTACK_LOW  equ $00C0       ; VM call stack, 4 bytes a frame, grows down from $0100
+CSTACK_TOP  equ $0100
+STACK_LOW   equ $0300       ; the CPU stack, which holds the VM's values, grows down from $03FF to here
+        ENDIF
 CPU_STACK   equ RAM_END
 
 ; ---- Kernel variables (short addresses) ----
 
 vpc         equ $00         ; 2  VM program counter (program address)
-vsp         equ $02         ; 2  VM value stack pointer: the top value
+vm_sp       equ $02         ; 2  SP as the running handler started: its values are below
 fp          equ $04         ; 2  VM frame pointer: parameter 0
 csp         equ $06         ; 2  VM call stack pointer
 prog_len    equ $08         ; 2  program length
@@ -146,15 +148,16 @@ lerr        equ $73         ; 2
 le2         equ $75         ; 2
 buf         equ $77         ; 7  number text
 leds        equ $7E         ; 1  LED Thing: the LEDs to light, b0-b7 (LEDS)
-QUEUE       equ $0340       ; 16 event queue: 8 entries of event, value (below the CPU stack)
+QUEUE       equ VMISC       ; 16 event queue: 8 entries of event, value
 QUEUE_SIZE  equ 8
-latch_cfg   equ $0350       ; 5  LATCH settings per pin (0 = no handler), see docs/Bytecode.md
-box_save    equ $0355       ; 8  rectangle saved while drawing a box
-HANDLED     equ $035D       ; 22 one byte per event: non-zero when the program handles it
-vbase       equ $0373       ; 2  VM fetch window (Vm.inc): program address of its start
-vlen        equ $0375       ; 2  its length (0: none yet)
-vphys       equ $0377       ; 2  flash address of its start
-                            ;    the CPU stack grows down from $03FF to $0379
+latch_cfg   equ VMISC+16    ; 5  LATCH settings per pin (0 = no handler), see docs/Bytecode.md
+                            ; 8  spare
+HANDLED     equ VMISC+29    ; 22 one byte per event: non-zero when the program handles it
+vbase       equ VMISC+51    ; 2  VM fetch window (Vm.inc): program address of its start
+vlen        equ VMISC+53    ; 2  its length (0: none yet)
+vphys       equ VMISC+55    ; 2  flash address of its start
+vip         equ VMISC+57    ; 2  flash address of the next program byte (vpc's, in the window)
+vend        equ VMISC+59    ; 2  flash address of the window's end
 
 ; ---- Events ----
 
@@ -259,21 +262,16 @@ start:
 clear_ram:
         clr (x)
         incw x
-        cpw x,#CSTACK_TOP+QUEUE_SIZE*2
+        cpw x,#VARS_END
         jrne clear_ram
 
         ; pull-ups on b0-b7 (PC3-PC7, PD4-PD6), as Digicool's firmware has them, so inputs
         ; left open read 1; on the mode and spare pins (PA1-PA3, PD2, PD3); and on PD1 (SWIM,
-        ; its reset state). Padded to the 16 bytes this code always took, so that the code
-        ; after it does not move and a kernel update rewrites only this flash block.
+        ; its reset state).
         IF BOARD <> BOARD_LED
         mov PA_CR1,#$0E
         mov PC_CR1,#$F8
         mov PD_CR1,#$7E
-        nop
-        nop
-        nop
-        nop
         ELSE
         ; LED Thing: pull-ups on b0 (PD2), b1-b5 (PC7-PC3), the mode pins (PA1-PA3) and PD1;
         ; b6 and b7 (PB4, PB5) are true open-drain pins with no pull-up. The LEDs' pins,
@@ -285,8 +283,6 @@ clear_ram:
 
         ldw x,#$ACE1
         ldw rnd,x
-        ldw x,#VSTACK_TOP
-        ldw vsp,x
         ldw x,#CSTACK_TOP
         ldw csp,x
 
@@ -1007,6 +1003,8 @@ isr_restore:
 
 ; Stops the program with fault A and shows it.
 vm_error:
+        call vm_where               ; vpc: the program address after the faulting instruction's opcode
+vm_fault_at:
         ld vm_fault,a
         ldw x,#CPU_STACK
         ldw sp,x
@@ -1038,9 +1036,11 @@ vm_error:
         include "Vm.inc"
         IF BOARD <> BOARD_LED
         include "Graphics.inc"
+        include "Views.inc"
         include "Oled.inc"
         ELSE
         include "Leds.inc"
+        include "Loops.inc"         ; the OLED board and Wren 24 keep it after their fonts
         ENDIF
 
 ; ---- Kept at the end, so that the code before them did not move ----
@@ -1148,6 +1148,9 @@ kernel_end:
         include "Fonts.inc"
         include "KernelGlyphs.inc"
 fonts_end:
+        include "Loops.inc"         ; kernel code in the font blocks' spare bytes
+        include "Panel.inc"
+fonts_code_end:
         ENDIF
 
 ; ---- Wren 24's serial code, in the program store's first 12 blocks ----
