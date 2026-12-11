@@ -170,12 +170,15 @@ public partial class MainView
         var open = usb ? OpenWren24 : OpenThing;
         var lines = session?.Breakpoints.ToList() ?? new List<int>();
         var firmware = usb ? null : firmwareView;
+        var released = firmwareReleasing;
         messages.Add(debug ? $"Starting the program on {RealBoard}, with the debugger…" : $"Starting the program on {RealBoard}…");
         SetMode(debug ? Mode.Debugging : Mode.Design);
         thingView = null;
         ThingQueue(async () =>
         {
-            if (firmware != null) await Dispatcher.UIThread.InvokeAsync(firmware.ReleaseThingAsync);     // the Firmware window lets go of the programmer first
+            // The Firmware window lets go of the programmer first, or finishes letting go as it closed.
+            if (firmware != null) await Dispatcher.UIThread.InvokeAsync(firmware.ReleaseThingAsync);
+            if (!usb) await released;
             var d = await open(k, last);
             try
             {

@@ -32,7 +32,7 @@ public sealed class WinUsbPipe : IUsbPipe
     /// <summary>GUID_DEVINTERFACE_USB_DEVICE: every USB device has it.</summary>
     public static readonly Guid UsbDeviceInterface = new("A5DCBF10-6530-11D2-901F-00C04FB951ED");
 
-    public static readonly int[] ProductIds = { 0x3748, 0x374B, 0x374F, 0x3752, 0x3753 };
+    public static IReadOnlyList<int> ProductIds => StLink.ProductIds;
 
     private readonly SafeFileHandle file;
     private readonly IntPtr winUsb;

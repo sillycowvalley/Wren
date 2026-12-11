@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Wren.Emu;
 using Wren.Link;
 using Wren.Script;
@@ -133,7 +134,9 @@ public partial class MainView : UserControl
     {
         InitializeComponent();
         bits = new[] { B0, B1, B2, B3, B4, B5, B6, B7 };
-        AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
+        // The shortcuts are caught on the window (or the page), so they work with nothing focused too.
+        AttachedToVisualTree += (_, _) => TopLevel.GetTopLevel(this)?.AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
+        DetachedFromVisualTree += (_, e) => (e.Root as TopLevel)?.RemoveHandler(KeyDownEvent, OnWindowKeyDown);
         SetUpEditor();
 
         var settings = SavedSettings.Current;
@@ -218,11 +221,21 @@ public partial class MainView : UserControl
     public Task<bool> MayCloseAsync() => MayDiscardChanges();
 
     /// <summary>
-    /// The host closes: lets a Thing under the debugger go, and keeps the column width in the
-    /// settings. Touches no control, so a host may run it on a worker thread.
+    /// The host closes: the Firmware window lets its Thing go, work queued for the Thing ends, a
+    /// Thing under the debugger is let go, and the column width is kept in the settings. Run it on
+    /// the UI thread without blocking it (the work it waits for reports back there), and close only
+    /// once it has ended.
     /// </summary>
     public async Task ShutdownAsync()
     {
+        timer.Stop();
+        if (firmwareView != null) await firmwareView.ReleaseThingAsync();
+        await firmwareReleasing;
+        try
+        {
+            await thingWork;
+        }
+        catch (Exception ex) when (Expected(ex)) { }
         if (thing != null)
         {
             var d = thing;
@@ -535,6 +548,8 @@ public partial class MainView : UserControl
     /// </summary>
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
+        // Not keys meant for a panel over the page (the browser's Firmware window, a dialog).
+        if (e.Source is Visual source && source != sender && !this.IsVisualAncestorOf(source)) return;
         var m = e.KeyModifiers;
         if (DiagnosticLog.Enabled && (e.Key is >= Key.F1 and <= Key.F12 || (m & (KeyModifiers.Control | KeyModifiers.Alt)) != 0) &&
             e.Key is not (Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt))
@@ -655,6 +670,9 @@ public partial class MainView : UserControl
 
     private FirmwareView? firmwareView;
 
+    /// <summary>The letting go of the Thing that the last Firmware window started as it closed.</summary>
+    private Task firmwareReleasing = Task.CompletedTask;
+
     private void OnOpenLink(object? sender, RoutedEventArgs e)
     {
         if (firmwareView != null)
@@ -663,7 +681,12 @@ public partial class MainView : UserControl
             return;
         }
         firmwareView = new FirmwareView(oledKernel, ledKernel, OfferedBoards.IsOffered(Board.Wren24) ? wren24Kernel : null, () => boardChoice == BoardChoice.Wren24);
-        firmwareView.Closed += () => firmwareView = null;
+        var opened = firmwareView;
+        opened.Closed += () =>
+        {
+            firmwareReleasing = opened.Releasing;
+            firmwareView = null;
+        };
         Platform.Windows.Show(firmwareView);
         TellProgrammerWindow();
     }
