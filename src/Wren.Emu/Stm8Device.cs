@@ -270,10 +270,24 @@ public sealed class Stm8Device : IBus
         // Counted as time passed, not up to a clock reading: a reset sets the clock back to 0.
         long remaining = (long)(seconds * ClockController.HsiFrequency);
         bool first = true;
+        // The breakpoints do not change during a run: with one or two (the debugger's vm_next and
+        // vm_done), comparing addresses is much quicker than asking the set before every instruction.
+        int count = Breakpoints.Count, bp1 = -1, bp2 = -1;
+        if (count is 1 or 2)
+        {
+            using var e = Breakpoints.GetEnumerator();
+            e.MoveNext();
+            bp1 = e.Current;
+            bp2 = e.MoveNext() ? e.Current : bp1;
+        }
         while (remaining > 0)
         {
-            if (!first && Breakpoints.Count > 0 && Cpu.State == CpuState.Running && Breakpoints.Contains(Cpu.PC)
-                && (BreakpointFilter?.Invoke(Cpu.PC) ?? true)) return StopReason.Breakpoint;
+            if (!first && count > 0 && Cpu.State == CpuState.Running)
+            {
+                int pc = Cpu.PC;
+                bool at = count > 2 ? Breakpoints.Contains(pc) : pc == bp1 || pc == bp2;
+                if (at && (BreakpointFilter?.Invoke(pc) ?? true)) return StopReason.Breakpoint;
+            }
             first = false;
             long before = HsiTicks;
             Step();
