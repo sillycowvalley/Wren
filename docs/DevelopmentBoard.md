@@ -84,6 +84,6 @@ there and on the bench.
 1. **FLIP after a stuck bus.** If a transfer to the OLED fails, the kernel sets the OLED up
    again with the Thing's orientation, and the picture turns upside down until the program
    runs FLIP again.
-2. **S103 or S003?** These boards are sold with either chip (the maintainer's bag says
-   "003F3P6"); read the chip's top marking. Both run the same kernel, but an S003's flash
-   is rated for about 100 writes, an S103's for far more.
+2. **S103 or S003?** These boards are sold with either chip; read the chip's top marking.
+   The maintainer's reads STM8S103F3 (despite a bag saying "003F3P6"): flash rated for
+   far more writes than an S003's ~100, and 640 B of EEPROM. Both run the same kernel.
