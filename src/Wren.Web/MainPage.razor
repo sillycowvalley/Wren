@@ -127,9 +127,10 @@
         <section class="messages">
             <div class="caption">Messages</div>
             <ul>
-                @foreach (var m in messages)
+                @* Newest first in the markup, shown oldest first (column-reverse): the list stays scrolled to the newest. *@
+                @for (int i = messages.Count - 1; i >= 0; i--)
                 {
-                    <li>@m</li>
+                    <li>@messages[i]</li>
                 }
             </ul>
         </section>
