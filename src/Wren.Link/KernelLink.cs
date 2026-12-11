@@ -195,7 +195,7 @@ public sealed class KernelLink : IDisposable
 
     /// <summary>
     /// Resets the chip with a DTR pulse and waits for the kernel's R. The kernel then answers
-    /// for 75 ms before it starts the program: then is the time for <paramref name="before"/>
+    /// for 100 ms before it starts the program: then is the time for <paramref name="before"/>
     /// (a stop, breakpoints). False when no R came.
     /// </summary>
     public bool Reset(Action? before = null)

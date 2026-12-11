@@ -18,8 +18,11 @@ public sealed class Adc : Peripheral
     private int result;
 
     /// <param name="channelLevel">The 10-bit level on a channel (AINn), 0-1023.</param>
+    private readonly InterruptController itc;
+
     public Adc(InterruptController itc, Func<int, int> channelLevel) : base("ADC1", Address, 8)
     {
+        this.itc = itc;
         this.channelLevel = channelLevel;
         itc.Connect(Irq.Adc1, () => (regs[0] & 0xA0) == 0xA0);
         Reset();
@@ -69,6 +72,8 @@ public sealed class Adc : Peripheral
 
     private void Start() => remaining = 14 * Prescalers[(regs[1] >> 4) & 7];
 
+    public override int CyclesUntilEvent => remaining > 0 ? remaining : int.MaxValue;
+
     public override void Tick(int masterCycles)
     {
         if (remaining <= 0) return;
@@ -77,6 +82,7 @@ public sealed class Adc : Peripheral
         remaining = 0;
         result = Math.Clamp(channelLevel(regs[0] & 0x0F), 0, 1023);
         regs[0] |= 0x80;
+        itc.Invalidate();
         if ((regs[1] & 0x02) != 0) Start(); // continuous
     }
 

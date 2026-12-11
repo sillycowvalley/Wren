@@ -24,7 +24,7 @@ public enum CpuState { Running, Waiting, Halted }
 
 /// <summary>
 /// The STM8 core. Instruction set and flags follow ST's PM0044; the tests compare it with ucsim.
-/// Cycle counts are approximate: speed is not a goal, only the order of events.
+/// Each instruction takes the cycles PM0044 gives it (InstructionTiming).
 /// </summary>
 public sealed class Cpu
 {
@@ -55,6 +55,9 @@ public sealed class Cpu
     public CpuState State { get; private set; }
     public long Cycles { get; private set; }
 
+    /// <summary>Counts cycles the device ran without stepping (a loop it fast-forwarded).</summary>
+    public void AddCycles(long cycles) => Cycles += cycles;
+
     /// <summary>Set when a BREAK instruction runs. The caller clears it.</summary>
     public bool BreakHit { get; set; }
 
@@ -69,6 +72,7 @@ public sealed class Cpu
         SP = (ushort)InitialStackPointer;
         CC = FlagI1 | FlagI0;
         PC = ResetVector; // The reset vector holds INT addr, which jumps to the program.
+        fetchedTo = PC;
         State = CpuState.Running;
         BreakHit = false;
         Fault = null;
@@ -100,6 +104,7 @@ public sealed class Cpu
             Interrupts.Taken(irq);
             State = CpuState.Running;
             Cycles += 9;
+            fetchedTo = PC & ~3;
         }
         else if (State != CpuState.Running)
         {
@@ -107,9 +112,45 @@ public sealed class Cpu
         }
         else
         {
+            int pc = PC;
             Execute();
+            int cycles = InstructionTiming.Cycles(prefixRun, opRun, pc, PC);
+            Cycles += cycles + Prefetch(pc, fetchEnd, cycles);
         }
         return (int)(Cycles - before);
+    }
+
+    // ---- The prefetch ----
+    // The core fetches program memory a 32-bit word a cycle into a buffer of three words, while
+    // instructions run; PM0044's counts assume an instruction's bytes are already there. A jump
+    // empties the buffer, and fetching at the target starts once the jump has finished, so the
+    // next instruction waits a cycle, or two when it runs into the next word. This rule, with
+    // PM0044's counts, matches a real OLED Thing's Timing.bas within 2% (LOOP 128 against 125 ms,
+    // DRAW 68 against 69); without it the emulator was 9-11% fast.
+
+    private int fetchedTo;      // the end of the bytes in the buffer, a word boundary
+    private int fetchEnd;       // the byte after the last one fetched
+
+    /// <summary>The cycles the last instruction waited for its bytes to be fetched.</summary>
+    public int LastStall { get; private set; }
+
+    /// <summary>
+    /// Waits for the bytes of the instruction run from pc to end, lets the buffer fill while it
+    /// runs for cycles, and empties it if it jumped. Returns the cycles waited.
+    /// </summary>
+    private int Prefetch(int pc, int end, int cycles)
+    {
+        if (pc < fetchedTo - 16 || pc > fetchedTo + 16) fetchedTo = pc & ~3;   // PC set from outside
+        int wait = 0;
+        while (fetchedTo < end)
+        {
+            wait++;
+            fetchedTo += 4;
+        }
+        if (fetchedTo - end < 12) fetchedTo += 4 * Math.Min(cycles, (end + 12 - fetchedTo + 3) / 4);
+        if (PC != end) fetchedTo = PC & ~3;
+        LastStall = wait;
+        return wait;
     }
 
     private void EnterInterrupt(int vector, int level)
@@ -150,7 +191,7 @@ public sealed class Cpu
     {
         byte b = bus.Read(PC);
         PC = (PC + 1) & 0xFFFFFF;
-        Cycles++;
+        fetchEnd = PC;
         return b;
     }
 
@@ -176,7 +217,6 @@ public sealed class Cpu
         Push((byte)PC);
         Push((byte)(PC >> 8));
         JumpNear(address);
-        Cycles += 2;
     }
 
     private void Branch(bool condition)
@@ -185,7 +225,6 @@ public sealed class Cpu
         if (condition)
         {
             PC = (PC + offset) & 0xFFFFFF;
-            Cycles++;
         }
     }
 
@@ -211,6 +250,9 @@ public sealed class Cpu
 
     // ---- Execution ----
 
+    // The prefix (0 for none) and opcode of the instruction being run, for its timing.
+    private int prefixRun, opRun;
+
     private void Execute()
     {
         int prefix = 0;
@@ -220,6 +262,8 @@ public sealed class Cpu
             prefix = op;
             op = Fetch();
         }
+        prefixRun = prefix;
+        opRun = op;
         int hi = op >> 4;
         int lo = op & 0xF;
 
@@ -467,7 +511,6 @@ public sealed class Cpu
         byte v = Read(address);
         byte r = ModifyByte(v, lo);
         if (lo != 0xD) Write(address, r); // TNZ only reads
-        Cycles++;
     }
 
     private byte ModifyByte(byte v, int lo)
@@ -593,12 +636,10 @@ public sealed class Cpu
         if (y) Y = r; else X = r;
         SetFlag(FlagH, false);
         SetFlag(FlagC, false);
-        Cycles += 3;
     }
 
     private void Divide(bool y)
     {
-        Cycles += 10;
         if (A == 0)
         {
             SetFlag(FlagC, true);
@@ -618,7 +659,6 @@ public sealed class Cpu
 
     private void DivideWord()
     {
-        Cycles += 10;
         if (Y == 0)
         {
             SetFlag(FlagC, true);
@@ -670,25 +710,21 @@ public sealed class Cpu
                 X = (ushort)((Pop() << 8) | Pop());
                 Y = (ushort)((Pop() << 8) | Pop());
                 PC = (Pop() << 16) | (Pop() << 8) | Pop();
-                Cycles += 10;
                 return true;
             case 0x1: // RET
                 JumpNear((Pop() << 8) | Pop());
-                Cycles += 3;
                 return true;
             case 0x2: // INT ext
                 PC = Fetch24();
                 return true;
             case 0x3: // TRAP
                 EnterInterrupt(TrapVector, 3);
-                Cycles += 9;
                 return true;
             case 0x4: A = Pop(); return true;
             case 0x5: X = (ushort)((Pop() << 8) | Pop()); return true;
             case 0x6: CC = Pop(); return true;
             case 0x7: // RETF
                 PC = (Pop() << 16) | (Pop() << 8) | Pop();
-                Cycles += 4;
                 return true;
             case 0x8: Push(A); return true;
             case 0x9: Push((byte)X); Push((byte)(X >> 8)); return true;
@@ -708,7 +744,6 @@ public sealed class Cpu
         Push((byte)(PC >> 8));
         Push((byte)(PC >> 16));
         PC = target & 0xFFFFFF;
-        Cycles += 3;
     }
 
     // 9x: register transfers and flag operations

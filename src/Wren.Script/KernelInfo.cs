@@ -23,11 +23,12 @@ public sealed record KernelInfo(int Format, int KernelVersion, Board Board, int 
     public const int Size = 16;
 
     /// <summary>
-    /// The kernel version this Wren builds for a board (KERNEL_VERSION in Kernel.asm): 4 on the
-    /// OLED board and Wren 24, whose programs carry their glyphs; 2 on the LED board. A kernel of
-    /// another version runs another program format, so Wren uploads only to this one.
+    /// The kernel version this Wren builds for a board (KERNEL_VERSION in Kernel.asm): 6 on the
+    /// OLED board and Wren 24, whose programs carry their glyphs; 3 on the LED board. A kernel of
+    /// another version runs another program format or has its debugger symbols elsewhere, so Wren
+    /// uploads only to this one.
     /// </summary>
-    public static int CurrentVersion(Board board) => board == Board.LedThing ? 2 : 5;
+    public static int CurrentVersion(Board board) => board == Board.LedThing ? 3 : 6;
 
     /// <summary>True when this is the kernel version this Wren uploads programs to.</summary>
     public bool IsCurrent => KernelVersion == CurrentVersion(Board);

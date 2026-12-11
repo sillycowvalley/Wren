@@ -37,7 +37,7 @@ Facts from RM0016 for the STM8S003 (low density):
 | Blocks | Address | Size | Use |
 |---|---|---|---|
 | 0-1 | $8000-$807F | 128 B | Interrupt vectors (locked) |
-| 2-73 | $8080-$926F | 4.1 KB | Kernel code, locked by the UBC option byte; on the OLED board 262 bytes free before the info block |
+| 2-73 | $8080-$926F | 4.1 KB | Kernel code, locked by the UBC option byte; on the OLED board 118 bytes free before the info block |
 | 73 | $9270-$927F | 16 B | The kernel info block (Bytecode.md), at the end of block 73 on every board |
 | 74-89 | $9280-$967F | 1 KB | OLED board and Wren 24: the font tables (667 bytes, 357 spare), locked with the kernel |
 | 90-127 | $9680-$9FFF | 2,432 B | OLED board: the program store, 38 blocks; on Wren 24 the first 12 hold its serial code, locked too, and programs get 26 (`docs/Wren24.md`) |
@@ -133,8 +133,14 @@ n is version 2's block n + 7, at the same address.
   or two bytes of operand where needed. Roughly 60 opcodes: constants, load and store of
   globals, locals and array elements, arithmetic and logic, comparisons, jumps, calls
   and returns, and `SYS n`, which calls kernel service n (drawing, timers, pins).
-- Speed: about 100-200 thousand operations a second at 16 MHz, far more than a 64x32
-  display needs.
+- Speed: about 250 thousand operations a second at 16 MHz (a `FOR` loop adding to a
+  global, 1,000 times round, takes 47 ms), far more than a 64x32 display needs.
+- Fetching: the VM reads the program through a window, a run of its blocks that sit one
+  after another in flash (`vbase`, `vlen`, `vphys`). A byte inside the window is read
+  straight from flash; one outside it (a jump, or the next block) moves the window to its
+  block, grown over the blocks stored right after it, and a program address at or past the
+  program's end is fault 7. So a program uploaded to a new Thing, its blocks in a row, is
+  one window; a scattered one moves the window at each block it crosses.
 - Power: the CPU runs at 16 MHz and never sleeps (no WFI: SWIM cannot reach a chip in
   WFI, so the debugger could not read or pause it). Once a program is loaded, only the
   peripherals the board's kernel uses keep their clocks (`setup_exti`): TIM4 and, on the
@@ -177,8 +183,8 @@ RAM budget (1 KB):
 | 128 | VM value stack (88 on Wren 24, whose serial code takes $0080-$00A7) |
 | 64 | VM call stack |
 | 16 | Event queue (8 slots of event and value; 7 can wait) |
-| 96 | Kernel variables (timers, latches, debounce) |
-| 160 | CPU stack and RAM routine for flash writes |
+| 169 | Kernel variables (timers, latches, debounce, the VM's fetch window): $0000-$007F and $0350-$0378 |
+| 135 | CPU stack, down from $03FF to $0379 (the example programs reach about 55 bytes deep) |
 
 ## Events
 
@@ -189,7 +195,7 @@ nothing.
 | Handler | When it runs |
 |---|---|
 | `ON START` | Once, after reset |
-| `ON LATCH pin [FALLING\|RISING\|BOTH] [WHILE pin LOW\|HIGH]` | An edge on PA1-PA3, PD2 or PD3 (falling unless stated), optionally only while another of those pins is at a level, e.g. `ON LATCH PD3 RISING WHILE PD2 LOW` for a clock and /WE. The interrupt reads b0-b7 first; the handler gets them as `VALUE`. The host must hold b0-b7 for 3 µs after the edge (2.7 µs worst case from PM0044's cycle counts: an instruction finishing and the interrupt entry), and about 3 µs more when the program has `EVERY`, `CHANGE`, `PINS`, `PRESS` or `RELEASE` handlers: the 1 ms tick queues their events with interrupts off (4.6 µs in the emulator, which counts cycles high). A LATCH alone on port D (PD2 or PD3, one edge, no `WHILE`) is caught from a strobe of any length, since port D's interrupt is set to that edge and is the edge itself. Any other LATCH reads the pins back to find which pin moved, and which way, so its strobe must last about 5 µs. The port interrupts outrank the 1 ms tick, so a LATCH never waits for it; edges closer together than one interrupt's run (about 7 µs) can merge into one |
+| `ON LATCH pin [FALLING\|RISING\|BOTH] [WHILE pin LOW\|HIGH]` | An edge on PA1-PA3, PD2 or PD3 (falling unless stated), optionally only while another of those pins is at a level, e.g. `ON LATCH PD3 RISING WHILE PD2 LOW` for a clock and /WE. The interrupt reads b0-b7 first; the handler gets them as `VALUE`. The host must hold b0-b7 for 3 µs after the edge (2.7 µs worst case from PM0044's cycle counts: an instruction finishing and the interrupt entry), and about 3 µs more when the program has `EVERY`, `CHANGE`, `PINS`, `PRESS` or `RELEASE` handlers: the 1 ms tick queues their events with interrupts off (the emulator counts the same). A LATCH alone on port D (PD2 or PD3, one edge, no `WHILE`) is caught from a strobe of any length, since port D's interrupt is set to that edge and is the edge itself. Any other LATCH reads the pins back to find which pin moved, and which way, so its strobe must last about 5 µs. The port interrupts outrank the 1 ms tick, so a LATCH never waits for it; edges closer together than one interrupt's run (about 7 µs) can merge into one |
 | `ON PRESS pin` / `ON RELEASE pin` | A button on PA1-PA3, PD2 or PD3, debounced (20 ms) |
 | `ON PINS` | Any of PA1-PA3, PD2 or PD3 changes, debounced (20 ms), and once after `ON START` |
 | `ON CHANGE` | b0-b7 differ from their last value (checked every millisecond), and once after `ON START`; `VALUE` holds the byte |
@@ -371,6 +377,6 @@ image fetched or found in the folder is added, its board taken from Digicool's f
 
 ## Open questions
 
-- **Kernel space.** On the OLED board 262 bytes of code room are free below the info block,
+- **Kernel space.** On the OLED board 118 bytes of code room are free below the info block,
   and 292 bytes in the font tables' blocks (TINY 192, SMALL 475 and the start screen's
   "Wren" 65 use 732 of 1,024).

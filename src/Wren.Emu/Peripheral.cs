@@ -23,6 +23,13 @@ public abstract class Peripheral
 
     /// <summary>Advances the peripheral by a number of master clock cycles.</summary>
     public virtual void Tick(int masterCycles) { }
+
+    /// <summary>
+    /// Master clock cycles before time passing next changes anything the CPU or the interrupt
+    /// controller can see (a flag set, a transfer done), or int.MaxValue for never: up to then
+    /// one long Tick does what many short ones would.
+    /// </summary>
+    public virtual int CyclesUntilEvent => int.MaxValue;
 }
 
 /// <summary>Registers that only hold what is written to them. Used for peripherals that are not modelled.</summary>

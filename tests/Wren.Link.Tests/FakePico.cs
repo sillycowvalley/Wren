@@ -105,6 +105,7 @@ public sealed class FakePico : Stream
                 return;
             case PicoLink.Read:
             {
+                PeripheralsRun();
                 int n = r[1], address = (r[2] << 16) | (r[3] << 8) | r[4];
                 LargestTransfer = Math.Max(LargestTransfer, n);
                 if (n < 1 || n > PicoLink.MaxChunk) { Reply(r[0], PicoLink.StatusBadCommand); return; }
@@ -114,6 +115,7 @@ public sealed class FakePico : Stream
             }
             case PicoLink.Write:
             {
+                PeripheralsRun();
                 int n = r[1], address = (r[2] << 16) | (r[3] << 8) | r[4];
                 LargestTransfer = Math.Max(LargestTransfer, n);
                 if (n < 1 || n > PicoLink.MaxChunk) { Reply(r[0], PicoLink.StatusBadCommand); return; }
@@ -137,6 +139,12 @@ public sealed class FakePico : Stream
 
     /// <summary>What read-out protection withholds: memory (RAM, EEPROM, option bytes, flash), not registers.</summary>
     private static bool Withheld(int address) => address < 0x5000 || address >= 0x8000;
+
+    /// <summary>
+    /// The chip's peripherals run on between the programmer's accesses, which take a USB round
+    /// trip of about a millisecond: an I2C transfer started over SWIM has finished by the next.
+    /// </summary>
+    private void PeripheralsRun() => Device.I2c.Tick(16_000);
 
     private byte ReadTarget(int address) => address switch
     {

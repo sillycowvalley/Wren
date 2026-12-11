@@ -173,7 +173,10 @@ public class OledThingProgramTests
     public void DiceRollsWhileHeldThenSlowsToAResult()
     {
         var run = Start(0xFF, t => { t.HexLow = true; t.BarLow = true; });
-        int Shown() => FaceShown(run.Panel);
+        // A SHOW takes 6 ms on the wire, as on the Thing: a look in the middle of one sees half
+        // the old face and half the new, so it looks again once the frame is through.
+        string Settled() { string p = run.Panel; if (p != Blank && FaceShown(p) == 0) { run.For(0.007); p = run.Panel; } return p; }
+        int Shown() => FaceShown(Settled());
 
         // Held: a new face every 117 ms, never the same twice in a row.
         run.Thing.SetInputs(0xFE);
@@ -194,8 +197,9 @@ public class OledThingProgramTests
         for (int i = 0; i < 125; i++)               // 2.5 s
         {
             run.For(0.02);
-            if (run.Panel == Blank) blank = true;
-            else Assert.InRange(Shown(), 1, 6);
+            string panel = Settled();
+            if (panel == Blank) blank = true;
+            else Assert.InRange(FaceShown(panel), 1, 6);
         }
         Assert.True(blank);
         int result = Shown();

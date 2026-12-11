@@ -29,8 +29,11 @@ public sealed class Uart1 : Peripheral
     private bool srReadSinceOverrun;
     private readonly Queue<byte> incoming = new();
 
+    private readonly InterruptController itc;
+
     public Uart1(InterruptController itc) : base("UART1", Address, 11)
     {
+        this.itc = itc;
         itc.Connect(Irq.Uart1Tx, () => ((regs[5] & Tien) != 0 && (sr & Txe) != 0) || ((regs[5] & Tcien) != 0 && (sr & Tc) != 0));
         itc.Connect(Irq.Uart1Rx, () => (regs[5] & Rien) != 0 && (sr & (Rxne | Or)) != 0);
         Reset();
@@ -110,6 +113,8 @@ public sealed class Uart1 : Peripheral
         sr |= Txe;
     }
 
+    public override int CyclesUntilEvent => Math.Min(txShifting >= 0 ? txRemaining : int.MaxValue, rxRemaining > 0 ? rxRemaining : int.MaxValue);
+
     public override void Tick(int masterCycles)
     {
         if (txShifting >= 0)
@@ -121,6 +126,7 @@ public sealed class Uart1 : Peripheral
                 txShifting = -1;
                 if ((sr & Txe) == 0) StartShift(txHolding);
                 else sr |= Tc;
+                itc.Invalidate();
                 Transmitted?.Invoke(sent);
             }
         }
@@ -140,6 +146,7 @@ public sealed class Uart1 : Peripheral
                     }
                 }
                 rxRemaining = incoming.Count > 0 ? ByteTime : 0;
+                itc.Invalidate();
             }
         }
     }

@@ -12,8 +12,11 @@ public sealed class Tim4 : Peripheral
     private byte cr1, ier, sr, cntr, pscr, arr;
     private int prescaleCount;
 
+    private readonly InterruptController itc;
+
     public Tim4(InterruptController itc) : base("TIM4", Address, 9)
     {
+        this.itc = itc;
         itc.Connect(Irq.Tim4Update, () => (sr & ier & 1) != 0);
         Reset();
     }
@@ -50,6 +53,16 @@ public sealed class Tim4 : Peripheral
         }
     }
 
+    public override int CyclesUntilEvent
+    {
+        get
+        {
+            if ((cr1 & 1) == 0) return int.MaxValue;
+            int ticks = cntr >= arr ? 1 : arr - cntr + 1;   // prescaled ticks to the overflow
+            return ticks * (1 << pscr) - prescaleCount;
+        }
+    }
+
     public override void Tick(int masterCycles)
     {
         if ((cr1 & 1) == 0) return;
@@ -61,7 +74,7 @@ public sealed class Tim4 : Peripheral
             if (cntr >= arr)
             {
                 cntr = 0;
-                if ((cr1 & 0x02) == 0) sr |= 1;
+                if ((cr1 & 0x02) == 0) { sr |= 1; itc.Invalidate(); }
                 if ((cr1 & 0x08) != 0) { cr1 &= 0xFE; return; } // one-pulse mode stops
             }
             else

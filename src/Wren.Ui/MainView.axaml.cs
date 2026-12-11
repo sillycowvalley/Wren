@@ -30,6 +30,15 @@ public partial class MainView : UserControl
 
     private readonly DispatcherTimer timer;
     private readonly Stopwatch clock = new();
+
+    // The emulator's speed against the Thing's: emulated time over real time, about a second at a time.
+    private double speedEmulated, speedReal;
+    private int speedPercent = 100;
+
+    // While a program runs the window is brought up to date about 25 times a second, not on
+    // every tick: on a slow computer (or in the browser, on its one thread) the time goes to
+    // the emulator instead.
+    private readonly Stopwatch viewClock = Stopwatch.StartNew();
     private readonly List<string> messages = new();
     private ToggleButton[] bits = Array.Empty<ToggleButton>();
     private Kernel? oledKernel, ledKernel, wren24Kernel;
@@ -907,9 +916,21 @@ public partial class MainView : UserControl
             return;
         }
 
-        // Run as much emulated time as real time has passed, at most 50 ms per tick.
-        double seconds = Math.Min(clock.Elapsed.TotalSeconds, 0.05);
+        // Run as much emulated time as real time has passed, at most 100 ms per tick: a slow
+        // computer falls behind the Thing, and the status bar says by how much.
+        double real = clock.Elapsed.TotalSeconds;
+        double seconds = Math.Min(real, 0.1);
         clock.Restart();
+        if (mode is Mode.Debugging or Mode.RunningFree or Mode.Stepping)
+        {
+            speedEmulated += seconds;
+            speedReal += real;
+            if (speedReal >= 1)
+            {
+                speedPercent = (int)Math.Round(100 * speedEmulated / speedReal);
+                speedEmulated = speedReal = 0;
+            }
+        }
 
         var s = session;
         switch (mode)
@@ -935,7 +956,10 @@ public partial class MainView : UserControl
         }
 
         if (session.Fault != 0 && (running || stepping)) SetMode(Mode.Paused);
-        if (session.Leds != null && mode is Mode.Debugging or Mode.RunningFree or Mode.Stepping) ledLevels = session.Leds.TakeBrightness();
+        bool runs = mode is Mode.Debugging or Mode.RunningFree or Mode.Stepping;
+        if (runs && viewClock.ElapsedMilliseconds < 40) return;
+        viewClock.Restart();
+        if (session.Leds != null && runs) ledLevels = session.Leds.TakeBrightness();
         UpdateView();
     }
 
@@ -1151,7 +1175,7 @@ public partial class MainView : UserControl
         };
         StatusText.Text = board == null ? "" :
             $"{state}   {target}" + (OutOfDate && (Editor.Text ?? "").Length > 0 ? "   Edited since the last build" : "") +
-            (mode == Mode.Design || OnThingTarget ? "" : $"   {board.Mcu.Seconds:F2} s since reset" + (board.Oled is { } o ? $"   OLED {(o.Oled.Lit ? "on" : "off")}" : ""));
+            (mode == Mode.Design || OnThingTarget ? "" : $"   {board.Mcu.Seconds:F2} s since reset   Speed {Math.Min(speedPercent, 100)}%" + (board.Oled is { } o ? $"   OLED {(o.Oled.Lit ? "on" : "off")}" : ""));
         if (BoardColumn.IsVisible == OnThingTarget)
         {
             BoardColumn.IsVisible = !OnThingTarget;           // the Thing's own OLED and pins show what it does

@@ -20,6 +20,10 @@ public sealed class InterruptController : Peripheral, IInterruptSource
     private readonly byte[] spr = new byte[8];
     private readonly Func<bool>?[] lines = new Func<bool>?[Irq.Count];
     private readonly bool[] latched = new bool[Irq.Count];
+    private int connected;          // a bit for each IRQ with a level line
+    private int raised;             // a bit for each latched IRQ
+    private int asking;             // a bit for each line that was asking when last looked at
+    private bool stale = true;      // a line may have changed since
 
     public InterruptController() : base("ITC", SprBase, 8)
     {
@@ -27,19 +31,47 @@ public sealed class InterruptController : Peripheral, IInterruptSource
     }
 
     /// <summary>Connects a level request: the peripheral's flags decide whether it is asking.</summary>
-    public void Connect(int irq, Func<bool> line) => lines[irq] = line;
+    public void Connect(int irq, Func<bool> line)
+    {
+        lines[irq] = line;
+        connected |= 1 << irq;
+    }
 
     /// <summary>An edge request (external interrupts). Held until the CPU takes it.</summary>
-    public void Raise(int irq) => latched[irq] = true;
+    public void Raise(int irq)
+    {
+        latched[irq] = true;
+        raised |= 1 << irq;
+    }
+
+    /// <summary>
+    /// A peripheral's state changed in a way that may change its request lines. The device
+    /// calls this on every register access and reset, and a peripheral when its own time
+    /// passing sets a flag; the lines are then looked at again before the next instruction.
+    /// </summary>
+    public void Invalidate() => stale = true;
 
     public bool IsPending(int irq) => latched[irq] || (lines[irq]?.Invoke() ?? false);
 
     public int Next(int currentLevel)
     {
         if (currentLevel >= 3) return -1;
-        for (int irq = 0; irq < Irq.Count; irq++)
+        // This runs before every instruction: the lines are asked again only after a change
+        // (Invalidate), and only IRQs with a line or a latched request are looked at, the lowest first.
+        if (stale)
         {
-            if (IsPending(irq) && LevelOf(irq) > currentLevel) return irq;
+            asking = 0;
+            for (int lineBits = connected; lineBits != 0; lineBits &= lineBits - 1)
+            {
+                int irq = System.Numerics.BitOperations.TrailingZeroCount(lineBits);
+                if (lines[irq]!()) asking |= 1 << irq;
+            }
+            stale = false;
+        }
+        for (int candidates = asking | raised; candidates != 0; candidates &= candidates - 1)
+        {
+            int irq = System.Numerics.BitOperations.TrailingZeroCount(candidates);
+            if (LevelOf(irq) > currentLevel) return irq;
         }
         return -1;
     }
@@ -50,7 +82,11 @@ public sealed class InterruptController : Peripheral, IInterruptSource
         return bits switch { 1 => 1, 0 => 2, _ => 3 }; // 10 is reserved; treat it as level 3.
     }
 
-    public void Taken(int irq) => latched[irq] = false;
+    public void Taken(int irq)
+    {
+        latched[irq] = false;
+        raised &= ~(1 << irq);
+    }
 
     public override byte Read(int offset) => spr[offset];
 
@@ -60,5 +96,7 @@ public sealed class InterruptController : Peripheral, IInterruptSource
     {
         Array.Fill(spr, (byte)0xFF);
         Array.Clear(latched);
+        raised = 0;
+        stale = true;
     }
 }

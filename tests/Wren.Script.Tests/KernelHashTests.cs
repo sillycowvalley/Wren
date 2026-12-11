@@ -6,14 +6,13 @@ namespace Wren.Script.Tests;
 /// <summary>
 /// The OLED Thing's and LED Thing's kernels stay byte for byte as they were last meant to be:
 /// Wren 24's parts live in IF BOARD = BOARD_WREN24 blocks, and a change that moves either
-/// Thing's bytes has to be meant (docs/Wren24.md, The kernel source). The OLED kernel's last
-/// such change was its kernel version, 4; the LED kernel's was switching off the clocks of
-/// the peripherals it does not use.
+/// Thing's bytes has to be meant (docs/Wren24.md, The kernel source). Both kernels' last
+/// such change was the VM's fetch window (OLED kernel version 6, LED kernel version 3).
 /// </summary>
 public class KernelHashTests
 {
-    private const string OledThingHash = "1CA5520A24576F6BE57B3D7CA9F54594871B05BAE161B115A9F7C9525FFC1DBC";
-    private const string LedThingHash = "447EBA0AEC6B20E120E65DFA39C25A8909FC57FB49CE9BB292641FC24B99FE1A";
+    private const string OledThingHash = "77D215BB2BBF8E5E13A20360433D210032AE0743B1D3256F426C14E44E35FE6C";
+    private const string LedThingHash = "784E674E80A21E1E36FDB826872031444D35414917D5123BD9044CCEE98182CC";
 
     /// <summary>SHA-256 over every byte of the image, each as its address (4 bytes, little-endian) then its value.</summary>
     public static string HashOf(Wren.Asm.MemoryImage image)

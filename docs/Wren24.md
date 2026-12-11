@@ -339,9 +339,9 @@ the info block and the store ($9280-$967F):
 
 | Kernel | Code ends at | Free below the info block ($9270) | Store |
 |---|---|---|---|
-| OLED board | $916A | 262 | $9680, 38 blocks |
-| Wren 24 | $917A | 246 | $9680, 38 blocks, the first 12 its serial code |
-| LED board | $89D3 | 2,205 | $9280, 54 blocks |
+| OLED board | $91FA | 118 | $9680, 38 blocks |
+| Wren 24 | $920A | 102 | $9680, 38 blocks, the first 12 its serial code |
+| LED board | $8A63 | 2,061 | $9280, 54 blocks |
 
 The OLED kernels' code includes drawing the hand-drawn glyphs programs carry
 (`docs/Bytecode.md`), so the serial code lives outside the code room: **the Wren 24 kernel
@@ -385,7 +385,7 @@ of the same shape. Wren sends one frame and waits for its answer before the next
 | `g` go | | Runs on |
 | `x` reset | | Then the chip restarts (the window watchdog); RAM is cleared by the kernel's start-up |
 | (kernel to Wren) `B` | the program address | Sent when a stop, step or breakpoint stops the program |
-| (kernel to Wren) `R` | | Sent as the kernel starts (after a reset or power-on); it answers frames for the next 75 ms, then loads and starts the program |
+| (kernel to Wren) `R` | | Sent as the kernel starts (after a reset or power-on); it answers frames for the next 100 ms, then loads and starts the program |
 | (kernel to Wren) `!` | error: 1 checksum, 2 unknown command, 3 length, 4 write refused | |
 
 - **Stopping** is at `vm_next`, before an instruction, as Wren's SWIM debugger stops. While
@@ -395,7 +395,7 @@ of the same shape. Wren sends one frame and waits for its answer before the next
 - **An upload**: Wren writes `vm_fault` (with `w`) to park the dispatcher, plans the upload
   around the 12 kernel blocks (`ProgramStore.Plan`'s `reserved`), writes the blocks and the
   FAT 4 bytes at a time, then a reset. The kernel says R as it starts, answers frames for
-  75 ms (a debugger sets its breakpoints and stop then, since the reset cleared them), then
+  100 ms (a debugger sets its breakpoints and stop then, since the reset cleared them), then
   starts the program with interrupts off for a few milliseconds: a frame lost then is sent
   again after a resync.
 - **Out of step**: a lost byte leaves the kernel mid-frame. Three zero bytes are a frame
@@ -507,7 +507,7 @@ Bring-up is not yet planned. Phases 4-6 need no board and stay here for when the
 <!-- 1 retired -->
 
 2. **Store blocks for the serial code.** Wren 24 keeps 12 of its 38 store blocks for its
-   serial code (FAT value $FD), leaving programs 26. The code room (246 bytes free on Wren
+   serial code (FAT value $FD), leaving programs 26. The code room (102 bytes free on Wren
    24) is too small to hold the serial code instead.
 
 <!-- 3 retired -->

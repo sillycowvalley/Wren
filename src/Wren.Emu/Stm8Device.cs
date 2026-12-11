@@ -256,11 +256,12 @@ public sealed class Stm8Device : IBus
             Cpu.Step();
         }
         int master = cpuCycles * Clock.CpuDivider;
-        // Only TIM4, the ADC and UART1 count time; the others act when their registers are written.
+        // Only TIM4, the ADC, UART1 and I2C count time; the others act when their registers are written.
         if (!Debug.FreezesTim4 && Clock.Tim4Clocked) Tim4.Tick(master);
         if (Clock.AdcClocked) Adc.Tick(master);
         if (Clock.Uart1Clocked) Uart1.Tick(master);
-        HsiTicks += (long)master * (ClockController.HsiFrequency / Clock.MasterFrequency);
+        if (Clock.I2cClocked) I2c.Tick(master);
+        HsiTicks += (long)master << Clock.MasterShift;   // HSI ticks per master cycle: 16 MHz / fMASTER
     }
 
     /// <summary>Runs until the given time has passed, a BREAK, a breakpoint or a fault.</summary>
@@ -269,10 +270,28 @@ public sealed class Stm8Device : IBus
         // Counted as time passed, not up to a clock reading: a reset sets the clock back to 0.
         long remaining = (long)(seconds * ClockController.HsiFrequency);
         bool first = true;
+        // The breakpoints do not change during a run: with one or two (the debugger's vm_next and
+        // vm_done), comparing addresses is much quicker than asking the set before every instruction.
+        int count = Breakpoints.Count, bp1 = -1, bp2 = -1;
+        bool skipping = FastForward && !Debug.SwimActive;
+        int lastPc = Cpu.PC, head = -1, low = 0, high = 0;
+        long headCycles = 0;
+        (byte, ushort, ushort, ushort, byte) headRegisters = default;
+        if (count is 1 or 2)
+        {
+            using var e = Breakpoints.GetEnumerator();
+            e.MoveNext();
+            bp1 = e.Current;
+            bp2 = e.MoveNext() ? e.Current : bp1;
+        }
         while (remaining > 0)
         {
-            if (!first && Breakpoints.Count > 0 && Cpu.State == CpuState.Running && Breakpoints.Contains(Cpu.PC)
-                && (BreakpointFilter?.Invoke(Cpu.PC) ?? true)) return StopReason.Breakpoint;
+            if (!first && count > 0 && Cpu.State == CpuState.Running)
+            {
+                int at = Cpu.PC;
+                bool hit = count > 2 ? Breakpoints.Contains(at) : at == bp1 || at == bp2;
+                if (hit && (BreakpointFilter?.Invoke(at) ?? true)) return StopReason.Breakpoint;
+            }
             first = false;
             long before = HsiTicks;
             Step();
@@ -283,8 +302,75 @@ public sealed class Stm8Device : IBus
                 Cpu.BreakHit = false;
                 return StopReason.Break;
             }
+            if (!skipping) continue;
+
+            // A loop that comes back to where it began with the registers as they were, having
+            // written no RAM and touched no peripheral, will go round the same way until a
+            // peripheral's time brings an event: its passes up to then are counted, not run.
+            int pc = Cpu.PC;
+            if (pc < low) low = pc;
+            if (pc > high) high = pc;
+            if (pc < lastPc)
+            {
+                var registers = (Cpu.A, Cpu.X, Cpu.Y, Cpu.SP, Cpu.CC);
+                if (pc == head && !touched && !written && registers == headRegisters && Cpu.State == CpuState.Running
+                    && !BreakpointIn(low, high, count, bp1, bp2) && Itc.Next(0) < 0)
+                    remaining -= SkipPasses(Cpu.Cycles - headCycles, remaining);
+                head = pc;
+                headRegisters = registers;
+                headCycles = Cpu.Cycles;
+                touched = written = false;
+                low = high = pc;
+            }
+            lastPc = pc;
         }
         return StopReason.TimeUp;
+    }
+
+    /// <summary>
+    /// Whether Run may count the passes of a loop that cannot change anything instead of running
+    /// them (the kernel's idle loop, waiting for its next tick). The result is the same to the
+    /// cycle; tests turn it off to compare.
+    /// </summary>
+    public bool FastForward { get; set; } = true;
+
+    private bool touched;   // a peripheral, EEPROM or option byte was read or written
+    private bool written;   // RAM was written
+
+    private bool BreakpointIn(int low, int high, int count, int bp1, int bp2)
+    {
+        if (count == 0) return false;
+        if (count <= 2) return bp1 >= low && bp1 <= high || bp2 >= low && bp2 <= high;
+        foreach (int b in Breakpoints) if (b >= low && b <= high) return true;
+        return false;
+    }
+
+    /// <summary>
+    /// Counts whole passes of a loop of passCycles CPU cycles, as many as end before any
+    /// peripheral's next event (one pass to spare) and within the time left; returns the HSI
+    /// ticks they took.
+    /// </summary>
+    private long SkipPasses(long passCycles, long remaining)
+    {
+        if (passCycles <= 0) return 0;
+        long passMaster = passCycles * Clock.CpuDivider;
+        long passHsi = passMaster << Clock.MasterShift;
+        long until = int.MaxValue;
+        if (Clock.Tim4Clocked) until = Math.Min(until, Tim4.CyclesUntilEvent);
+        if (Clock.AdcClocked) until = Math.Min(until, Adc.CyclesUntilEvent);
+        if (Clock.Uart1Clocked) until = Math.Min(until, Uart1.CyclesUntilEvent);
+        if (Clock.I2cClocked) until = Math.Min(until, I2c.CyclesUntilEvent);
+        long passes = Math.Min((until - 1) / passMaster - 1, remaining / passHsi - 1);
+        if (passes < 1) return 0;
+        Cpu.AddCycles(passes * passCycles);
+        int master = (int)(passes * passMaster);
+        if (Clock.Tim4Clocked) Tim4.Tick(master);
+        if (Clock.AdcClocked) Adc.Tick(master);
+        if (Clock.Uart1Clocked) Uart1.Tick(master);
+        if (Clock.I2cClocked) I2c.Tick(master);
+        long hsi = (long)master << Clock.MasterShift;
+        HsiTicks += hsi;
+        return hsi;
     }
 
     // ---- The bus ----
@@ -293,6 +379,8 @@ public sealed class Stm8Device : IBus
     {
         if (address < ram.Length) return ram[address];
         if (address >= FlashStart && address < FlashStart + flash.Length) return flash[address - FlashStart];
+        Itc.Invalidate();   // a register read can clear a flag
+        touched = true;
         if (address >= EepromStart && address < EepromStart + eeprom.Length) return eeprom[address - EepromStart];
         if (address >= OptionStart && address < OptionStart + OptionSize) return options[address - OptionStart];
         if (address >= RegisterStart && address <= RegisterEnd)
@@ -315,8 +403,11 @@ public sealed class Stm8Device : IBus
         if (address < ram.Length)
         {
             ram[address] = value;
+            written = true;
             return;
         }
+        Itc.Invalidate();   // a register or flash controller write can change an interrupt request
+        touched = true;
         if (address >= FlashStart && address < FlashStart + flash.Length)
         {
             WriteFlash(address - FlashStart, value);

@@ -37,7 +37,10 @@ public sealed class ClockController : Peripheral
     public int Ckdivr => values[6];
 
     /// <summary>Master clock in Hz, which the peripherals run from.</summary>
-    public int MasterFrequency => HsiFrequency >> ((Ckdivr >> 3) & 3);
+    public int MasterFrequency => HsiFrequency >> MasterShift;
+
+    /// <summary>The HSI divider for the master clock, as a shift (HSIDIV: 1, 2, 4 or 8).</summary>
+    public int MasterShift => (Ckdivr >> 3) & 3;
 
     /// <summary>Master clock cycles per CPU cycle.</summary>
     public int CpuDivider => 1 << (Ckdivr & 7);
