@@ -10,20 +10,24 @@ program in `programs/OledThing` unchanged: same screen, same fonts, same pins.
 
 ## The core board's pins
 
-Silk as on the board, the USB-C end at breadboard row 1.
+Silk as on the board. It sits in breadboard columns 1 to 10, USB-C at column 1; one row of
+pins in row H (left of the channel), the other in row D.
 
-| Row | Left side | Wren's name | Right side | Wren's name |
+| Column | Row H | Wren's name | Row D | Wren's name |
 |---|---|---|---|---|
-| 1 | D4 | b7 | D3 | PD3 (latch) |
-| 2 | D5 | b6 | D2 | PD2 (hold) |
-| 3 | D6 | b5 | D1 | SWIM |
-| 4 | RST | NRST | C7 | b0 |
-| 5 | A1 | HEX | C6 | b1 |
-| 6 | A2 | BAR | C5 | b2 |
-| 7 | GND | | C4 | b3 |
-| 8 | 5V | USB 5 V, in to the regulator | C3 | b4 |
-| 9 | 3V3 | the chip's supply | B4 | SCL |
-| 10 | A3 | INV | B5 | SDA |
+| 1 | D3 | PD3 (latch) | D4 | b7 |
+| 2 | D2 | PD2 (hold) | D5 | b6 |
+| 3 | D1 | SWIM | D6 | b5 |
+| 4 | C7 | b0 | RST | NRST |
+| 5 | C6 | b1 | A1 | HEX |
+| 6 | C5 | b2 | A2 | BAR |
+| 7 | C4 | b3 | GND | |
+| 8 | C3 | b4 | 5V | USB 5 V, in to the regulator |
+| 9 | B4 | SCL | 3V3 | the chip's supply |
+| 10 | B5 | SDA | A3 | INV |
+
+At the board's far end (beyond column 10) a 4-pin right-angle header carries 3V3, SWIM, GND
+and NRST: the programmer plugs onto it.
 
 - **USB-C gives power only.** It feeds a 3.3 V regulator; there is no USB serial chip.
 - **TEST LED** sits on B5 (SDA): it flickers while the screen updates. Harmless; if I2C
@@ -38,16 +42,17 @@ Everything runs at 3.3 V. Use one power source: the ST-LINK's 3.3 V, with USB-C 
 
 | From | To | Wire |
 |---|---|---|
-| Core board 3V3 (row 9, left) | Left + rail (red line) | Red |
-| Core board GND (row 7, left) | Left − rail (black line) | Black |
-| OLED VCC | + rail | Red |
-| OLED GND | − rail | Black |
-| Core board B4 (row 9, right) | OLED SCL | Green |
-| Core board B5 (row 10, right) | OLED SDA | Violet |
-| ST-LINK pin 5 SWIM | Core board D1 (row 3, right) | Yellow |
-| ST-LINK pin 1 RST | Core board RST (row 4, left) | Blue |
-| ST-LINK pin 3 GND | − rail | Black |
-| ST-LINK pin 7 3.3V | + rail | Red |
+| Core board 3V3 (A9) | Right + rail (A+9) | Red |
+| Core board GND (A7) | Right − rail (A−7) | Black |
+| OLED VCC (J23) | Left + rail (J+23) | Red |
+| OLED GND (J22) | Left − rail (J−22) | Black |
+| Core board B4 (J9) | OLED SCL (J24) | Green |
+| Core board B5 (I10) | OLED SDA (J25) | Violet |
+| Rail bridges at the top | + to +, − to − | Red, black |
+| ST-LINK pin 1 RST | Core header NRST | Blue |
+| ST-LINK pin 3 GND | Core header GND | Black |
+| ST-LINK pin 5 SWIM | Core header SWIM | Yellow |
+| ST-LINK pin 7 3.3V | Core header 3V3 | Red |
 
 The OLED module carries its own I2C pull-ups. The maintainer's module reads SDA SCL VCC GND
 from the pin furthest from the USB-C end; other makers' differ, so read the silk.
