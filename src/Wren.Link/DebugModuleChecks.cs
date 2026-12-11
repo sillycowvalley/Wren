@@ -52,30 +52,30 @@ public sealed class DebugModuleChecks
     /// With hasProgram false the breakpoint check is skipped: the kernel reads the store only
     /// when there is a program to load.
     /// </summary>
-    public DebugModuleFindings Run(bool hasProgram)
+    public async Task<DebugModuleFindings> RunAsync(bool hasProgram)
     {
         bool? breakpoint = null, live = null, stall = null, freeze = null;
-        log($"After Connect: DM_CSR1 = ${target.ReadByte(DmCsr1):X2}, DM_CSR2 = ${target.ReadByte(DmCsr2):X2} (UM0470 4.3.1: the CPU waits at the reset vector).");
+        log($"After Connect: DM_CSR1 = ${await target.ReadByteAsync(DmCsr1):X2}, DM_CSR2 = ${await target.ReadByteAsync(DmCsr2):X2} (UM0470 4.3.1: the CPU waits at the reset vector).");
 
-        if (hasProgram) breakpoint = Attempt("1. A data-read breakpoint on the program store", CheckReadBreakpoint);
+        if (hasProgram) breakpoint = await AttemptAsync("1. A data-read breakpoint on the program store", CheckReadBreakpointAsync);
         else log("1. Skipped: the Thing holds no program, so the kernel never reads the program store.");
 
-        live = Attempt("2. Reading RAM while the kernel runs and idles in WFI", CheckLiveReads);
-        stall = Attempt("3. Stopping the CPU with STALL", CheckStall);
-        freeze = Attempt("4. Freezing TIM4 while stalled (DM_ENFCTR)", CheckFreeze);
+        live = await AttemptAsync("2. Reading RAM while the kernel runs and idles in WFI", CheckLiveReadsAsync);
+        stall = await AttemptAsync("3. Stopping the CPU with STALL", CheckStallAsync);
+        freeze = await AttemptAsync("4. Freezing TIM4 while stalled (DM_ENFCTR)", CheckFreezeAsync);
 
-        target.WriteByte(DmEnfctr, 0xFF);
-        target.WriteByte(DmCr1, 0x00);
+        await target.WriteByteAsync(DmEnfctr, 0xFF);
+        await target.WriteByteAsync(DmCr1, 0x00);
         log("Done. The CPU is left stalled, the debug module's settings back as they were. Disconnect (or close this window) and the Thing runs.");
         return new DebugModuleFindings(breakpoint, live, stall, freeze);
     }
 
-    private bool? Attempt(string title, Func<bool> check)
+    private async Task<bool?> AttemptAsync(string title, Func<Task<bool>> check)
     {
         log($"--- {title}");
         try
         {
-            bool passed = check();
+            bool passed = await check();
             log(passed ? "    Result: YES." : "    Result: NO.");
             return passed;
         }
@@ -92,35 +92,35 @@ public sealed class DebugModuleChecks
     /// and lets the kernel start: loading the program reads the store, which should stall the
     /// CPU in read_program.
     /// </summary>
-    private bool CheckReadBreakpoint()
+    private async Task<bool> CheckReadBreakpointAsync()
     {
         // A reset with SWIM kept (SWIM_CSR.RST clear): the debug module's registers return to
         // their reset values and the CPU waits at the reset vector (UM0470 4.3.1), before the
         // kernel has read anything.
-        target.WriteSwimCsr(CsrNonIntrusive);
-        target.Link.GenerateReset();
-        target.Link.Sleep(20);
-        log($"    After a reset: DM_CSR1 = ${target.ReadByte(DmCsr1):X2}, DM_CSR2 = ${target.ReadByte(DmCsr2):X2}.");
-        int store = KernelInfo.Parse(target.Read(KernelInfo.Address, KernelInfo.Size))?.StoreAddress ?? StoreLayout.Version3.StoreAddress;
+        await target.WriteSwimCsrAsync(CsrNonIntrusive);
+        await target.Link.GenerateResetAsync();
+        await target.Link.Delay(20);
+        log($"    After a reset: DM_CSR1 = ${await target.ReadByteAsync(DmCsr1):X2}, DM_CSR2 = ${await target.ReadByteAsync(DmCsr2):X2}.");
+        int store = KernelInfo.Parse(await target.ReadAsync(KernelInfo.Address, KernelInfo.Size))?.StoreAddress ?? StoreLayout.Version3.StoreAddress;
         int end = ProgramStore.FlashEnd - 1;
-        WriteAddress(DmBk1, store);
-        WriteAddress(DmBk2, end);
-        target.WriteByte(DmCr1, BreakOnReadInRange);
+        await WriteAddressAsync(DmBk1, store);
+        await WriteAddressAsync(DmBk2, end);
+        await target.WriteByteAsync(DmCr1, BreakOnReadInRange);
         log($"    Breakpoint: data read in ${store:X4}-${end:X4}. Letting the kernel start.");
-        target.WriteByte(DmCsr2, 0x00);
-        target.Link.Sleep(300);
-        byte csr2 = target.ReadByte(DmCsr2);
-        byte csr1 = target.ReadByte(DmCsr1);
-        target.WriteByte(DmCr1, 0x00);
+        await target.WriteByteAsync(DmCsr2, 0x00);
+        await target.Link.Delay(300);
+        byte csr2 = await target.ReadByteAsync(DmCsr2);
+        byte csr1 = await target.ReadByteAsync(DmCsr1);
+        await target.WriteByteAsync(DmCr1, 0x00);
         log($"    DM_CSR2 = ${csr2:X2} (STALL {((csr2 & Stall) != 0 ? "set" : "clear")}), DM_CSR1 = ${csr1:X2} (BK1F {((csr1 & Bk1Flag) != 0 ? "set" : "clear")}).");
         if ((csr2 & Stall) == 0)
         {
             log("    The CPU ran on: the breakpoint did not fire. Stopping it for the next checks.");
-            target.WriteByte(DmCsr2, Stall);
+            await target.WriteByteAsync(DmCsr2, Stall);
             return false;
         }
-        byte[] pc = target.Read(CpuPc, 3);
-        byte[] x = target.Read(CpuX, 2);
+        byte[] pc = await target.ReadAsync(CpuPc, 3);
+        byte[] x = await target.ReadAsync(CpuX, 2);
         int pcValue = (pc[0] << 16) | (pc[1] << 8) | pc[2];
         int xValue = (x[0] << 8) | x[1];
         int readProgram = kernel.Symbol("read_program");
@@ -134,24 +134,24 @@ public sealed class DebugModuleChecks
     }
 
     /// <summary>Lets the kernel run, then reads its millisecond count and SWIM_CSR over SWIM five times.</summary>
-    private bool CheckLiveReads()
+    private async Task<bool> CheckLiveReadsAsync()
     {
-        target.WriteByte(DmCr1, 0x00);
-        target.WriteSwimCsr(CsrNonIntrusive);
-        target.WriteByte(DmCsr2, 0x00);
+        await target.WriteByteAsync(DmCr1, 0x00);
+        await target.WriteSwimCsrAsync(CsrNonIntrusive);
+        await target.WriteByteAsync(DmCsr2, 0x00);
         log("    The CPU runs. Waiting half a second for the kernel to settle into its idle WFI.");
-        target.Link.Sleep(500);
+        await target.Link.Delay(500);
         int millis = kernel.Symbol("millis");
         var counts = new List<int>();
         int noAccess = 0;
         for (int i = 0; i < 5; i++)
         {
-            byte csr = target.ReadByte(SwimTarget.SwimCsr);
+            byte csr = await target.ReadByteAsync(SwimTarget.SwimCsr);
             if ((csr & NoAccessBit) != 0) noAccess++;
-            byte[] m = target.Read(millis, 2);
+            byte[] m = await target.ReadAsync(millis, 2);
             counts.Add((m[0] << 8) | m[1]);
             log($"    SWIM_CSR = ${csr:X2} (NO_ACCESS {((csr & NoAccessBit) != 0 ? "set" : "clear")}), millis = {counts[^1]}");
-            target.Link.Sleep(100);
+            await target.Link.Delay(100);
         }
         bool advancing = counts.Zip(counts.Skip(1), (a, b) => (ushort)(b - a)).All(d => d is >= 50 and <= 400);
         log(advancing
@@ -161,47 +161,47 @@ public sealed class DebugModuleChecks
     }
 
     /// <summary>Sets STALL and checks the kernel's millisecond count stops.</summary>
-    private bool CheckStall()
+    private async Task<bool> CheckStallAsync()
     {
-        target.WriteByte(DmCsr2, Stall);
+        await target.WriteByteAsync(DmCsr2, Stall);
         int millis = kernel.Symbol("millis");
-        byte[] a = target.Read(millis, 2);
-        target.Link.Sleep(200);
-        byte[] b = target.Read(millis, 2);
+        byte[] a = await target.ReadAsync(millis, 2);
+        await target.Link.Delay(200);
+        byte[] b = await target.ReadAsync(millis, 2);
         int first = (a[0] << 8) | a[1], second = (b[0] << 8) | b[1];
         log($"    millis = {first}, 200 ms later {second}.");
         return first == second;
     }
 
     /// <summary>With the CPU stalled, reads TIM4's counter with DM_ENFCTR at its reset value, then with TIM4 frozen.</summary>
-    private bool CheckFreeze()
+    private async Task<bool> CheckFreezeAsync()
     {
-        target.WriteByte(DmEnfctr, 0xFF);
-        var running = ReadCounter();
+        await target.WriteByteAsync(DmEnfctr, 0xFF);
+        var running = await ReadCounterAsync();
         log($"    TIM4_CNTR, everything running: {string.Join(" ", running)}");
-        target.WriteByte(DmEnfctr, FreezeTim4AndI2c);
-        var frozen = ReadCounter();
+        await target.WriteByteAsync(DmEnfctr, FreezeTim4AndI2c);
+        var frozen = await ReadCounterAsync();
         log($"    TIM4_CNTR, TIM4 and I2C frozen: {string.Join(" ", frozen)}");
         bool runs = running.Distinct().Count() > 1, holds = frozen.Distinct().Count() == 1;
         if (!runs) log("    The counter held still even unfrozen: TIM4 may be stopped some other way, so this proves little.");
         return runs && holds;
     }
 
-    private List<int> ReadCounter()
+    private async Task<List<int>> ReadCounterAsync()
     {
         var values = new List<int>();
         for (int i = 0; i < 5; i++)
         {
-            values.Add(target.ReadByte(Tim4Cntr));
-            target.Link.Sleep(7);
+            values.Add(await target.ReadByteAsync(Tim4Cntr));
+            await target.Link.Delay(7);
         }
         return values;
     }
 
-    private void WriteAddress(int register, int address)
+    private async Task WriteAddressAsync(int register, int address)
     {
-        target.WriteByte(register, (byte)(address >> 16));
-        target.WriteByte(register + 1, (byte)(address >> 8));
-        target.WriteByte(register + 2, (byte)address);
+        await target.WriteByteAsync(register, (byte)(address >> 16));
+        await target.WriteByteAsync(register + 1, (byte)(address >> 8));
+        await target.WriteByteAsync(register + 2, (byte)address);
     }
 }

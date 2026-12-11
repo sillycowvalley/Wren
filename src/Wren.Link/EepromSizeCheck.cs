@@ -17,26 +17,26 @@ public static class EepromSizeCheck
     /// untouched (putting them back if not: the extra area could wrap onto them), and restores
     /// the block. True when the extra EEPROM is there. Touches no flash.
     /// </summary>
-    public static bool HasExtraEeprom(SwimTarget target)
+    public static async Task<bool> HasExtraEepromAsync(SwimTarget target)
     {
-        byte[] wren = target.Read(WrenEeprom, WrenSize);
-        byte[] original = target.Read(ExtraStart, SwimTarget.BlockSize);
+        byte[] wren = await target.ReadAsync(WrenEeprom, WrenSize);
+        byte[] original = await target.ReadAsync(ExtraStart, SwimTarget.BlockSize);
         byte[] pattern = Pattern()[..SwimTarget.BlockSize];
         try
         {
-            target.WriteBlocks(ExtraStart, pattern, TargetMemory.Eeprom);
+            await target.WriteBlocksAsync(ExtraStart, pattern, TargetMemory.Eeprom);
         }
         catch (LinkException)
         {
             return false;
         }
-        bool held = target.Read(ExtraStart, SwimTarget.BlockSize).AsSpan().SequenceEqual(pattern);
-        if (!target.Read(WrenEeprom, WrenSize).AsSpan().SequenceEqual(wren))
+        bool held = (await target.ReadAsync(ExtraStart, SwimTarget.BlockSize)).AsSpan().SequenceEqual(pattern);
+        if (!(await target.ReadAsync(WrenEeprom, WrenSize)).AsSpan().SequenceEqual(wren))
         {
-            target.WriteBlocks(WrenEeprom, wren, TargetMemory.Eeprom);
+            await target.WriteBlocksAsync(WrenEeprom, wren, TargetMemory.Eeprom);
             return false;
         }
-        if (held) target.WriteBlocks(ExtraStart, original, TargetMemory.Eeprom);
+        if (held) await target.WriteBlocksAsync(ExtraStart, original, TargetMemory.Eeprom);
         return held;
     }
 

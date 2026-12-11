@@ -92,7 +92,26 @@ public sealed class WinUsbPipe : IUsbPipe
         return new WinUsbPipe(file, handle, device.Model);
     }
 
-    public void Write(ReadOnlySpan<byte> data)
+    /// <summary>WinUSB's calls block until done: the async methods do the work at once, on the caller's (worker) thread.</summary>
+    public Task WriteAsync(ReadOnlyMemory<byte> data)
+    {
+        Write(data.Span);
+        return Task.CompletedTask;
+    }
+
+    public Task ReadAsync(Memory<byte> buffer)
+    {
+        Read(buffer.Span);
+        return Task.CompletedTask;
+    }
+
+    public Task ResetAsync()
+    {
+        Reset();
+        return Task.CompletedTask;
+    }
+
+    private void Write(ReadOnlySpan<byte> data)
     {
         byte[] buffer = data.ToArray();
         if (!WinUsb_WritePipe(winUsb, outPipe, buffer, (uint)buffer.Length, out uint sent, IntPtr.Zero))
@@ -101,7 +120,7 @@ public sealed class WinUsbPipe : IUsbPipe
             throw new LinkException($"writing {buffer.Length} bytes to pipe {outPipe:X2}: only {sent} were sent");
     }
 
-    public void Read(Span<byte> buffer)
+    private void Read(Span<byte> buffer)
     {
         var chunk = new byte[buffer.Length];
         int done = 0;
@@ -116,7 +135,7 @@ public sealed class WinUsbPipe : IUsbPipe
     }
 
     /// <summary>Clears a stall on both pipes and drops anything left waiting in them.</summary>
-    public void Reset()
+    private void Reset()
     {
         foreach (byte pipe in new[] { outPipe, inPipe })
         {
