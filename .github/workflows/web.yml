@@ -52,6 +52,8 @@ jobs:
         run: |
           version=$(ls docs/ReleaseNotes/*.md | xargs -n1 basename | sed 's/^v//; s/\.md$//' | sort -V | tail -1)
           dotnet publish src/Wren.Browser -c Release -o publish -p:RunAOTCompilation=true -p:Version="${version:-1.0.0}"
+          # The loading screen's bar measures against this: the size of Wren's files.
+          find publish/wwwroot/_framework -type f ! -name '*.br' ! -name '*.gz' -printf '%s\n' | awk '{ s += $1 } END { print s }' > publish/wwwroot/size.txt
 
       - uses: actions/upload-pages-artifact@v3
         with:

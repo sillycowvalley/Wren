@@ -7,7 +7,7 @@ using Wren.Script;
 namespace Wren;
 
 /// <summary>
-/// File → Open and Save As in the browser: the programs kept in this browser in a list, as the
+/// File → Open and Save As in the browser: the programs kept in this browser's cache in a list, as the
 /// Windows dialogs show a folder. Open can delete one too.
 /// </summary>
 public sealed class ProgramPicker : HostedView
@@ -51,7 +51,7 @@ public sealed class ProgramPicker : HostedView
         list.DoubleTapped += (_, _) => Finish();
 
         var panel = new DockPanel { Margin = new Thickness(12) };
-        var top = new TextBlock { Text = "Programs kept in this browser:", Margin = new Thickness(0, 0, 0, 6) };
+        var top = new TextBlock { Text = "Programs kept in this browser's cache:", Margin = new Thickness(0, 0, 0, 6) };
         DockPanel.SetDock(top, Dock.Top);
         DockPanel.SetDock(buttons, Dock.Bottom);
         var bottom = new StackPanel { Spacing = 6, Margin = new Thickness(0, 8, 0, 8) };
@@ -94,13 +94,13 @@ public sealed class ProgramPicker : HostedView
     private void Delete()
     {
         if (list.SelectedItem is not string selected) return;
-        if (problem.Text != $"Click Delete again to delete {selected} from this browser.")
+        if (problem.Text != $"Click Delete again to delete {selected} from this browser's cache.")
         {
-            problem.Text = $"Click Delete again to delete {selected} from this browser.";
+            problem.Text = $"Click Delete again to delete {selected} from this browser's cache.";
             return;
         }
         files.Programs.Remove(selected);
-        problem.Text = files.Save() is { } why ? $"The browser would not keep the change: {why}" : $"Deleted {selected}.";
+        problem.Text = files.Save() is { } why ? $"This browser's cache would not keep the change: {why}" : $"Deleted {selected}.";
         Fill();
     }
 

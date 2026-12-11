@@ -90,32 +90,28 @@ public sealed class PanelFrame : Border
     {
         this.layer = layer;
         BorderThickness = new Thickness(1);
-        BorderBrush = new SolidColorBrush(Color.FromRgb(0x5A, 0x7E, 0xB0));
+        this[!BorderBrushProperty] = Theme("Win7Border");
         CornerRadius = new CornerRadius(6);
         BoxShadow = BoxShadows.Parse("0 4 16 0 #60000000");
-        this[!BackgroundProperty] = new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("Win7Window");
+        this[!BackgroundProperty] = Theme("Win7Window");
         ClipToBounds = true;
 
         var caption = new Border
         {
-            Background = new LinearGradientBrush
-            {
-                StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
-                EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
-                GradientStops = { new GradientStop(Color.FromRgb(0xDB, 0xE9, 0xF9), 0), new GradientStop(Color.FromRgb(0xB9, 0xD1, 0xEE), 1) },
-            },
-            BorderBrush = new SolidColorBrush(Color.FromRgb(0x9D, 0xB7, 0xDB)),
             BorderThickness = new Thickness(0, 0, 0, 1),
             Height = 28,
             Cursor = new Cursor(StandardCursorType.SizeAll),
         };
+        // The theme's own colours, so the caption reads in Dark Mode too.
+        caption[!BackgroundProperty] = Theme("Win7MenuBar");
+        caption[!BorderBrushProperty] = Theme("Win7Border");
         var close = new Button
         {
             // A cross drawn, not a character: the page's font has no ✕.
             Content = new Avalonia.Controls.Shapes.Path
             {
                 Data = Geometry.Parse("M0,0 L8,8 M8,0 L0,8"),
-                Stroke = new SolidColorBrush(Color.FromRgb(0x20, 0x30, 0x48)),
+
                 StrokeThickness = 1.6,
             },
             Width = 30,
@@ -130,7 +126,10 @@ public sealed class PanelFrame : Border
         var captionRow = new DockPanel { LastChildFill = true };
         DockPanel.SetDock(close, Dock.Right);
         captionRow.Children.Add(close);
-        captionRow.Children.Add(new TextBlock { Text = content.Title, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) });
+        var title = new TextBlock { Text = content.Title, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 0, 0) };
+        title[!TextBlock.ForegroundProperty] = Theme("Win7Text");
+        captionRow.Children.Add(title);
+        if (close.Content is Avalonia.Controls.Shapes.Path cross) cross[!Avalonia.Controls.Shapes.Shape.StrokeProperty] = Theme("Win7Text");
         caption.Child = captionRow;
         caption.PointerPressed += (_, e) =>
         {
@@ -215,4 +214,6 @@ public sealed class PanelFrame : Border
         Canvas.SetLeft(this, Math.Max(10, (layer.Bounds.Width - width) / 2));
         Canvas.SetTop(this, Math.Max(10, (layer.Bounds.Height - (double.IsNaN(Height) ? 200 : Height)) / 2.5));
     }
+
+    private static Avalonia.Data.IBinding Theme(string key) => new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension(key);
 }

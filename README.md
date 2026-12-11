@@ -25,7 +25,7 @@ Wren also runs in the browser, with nothing to install and no account:
 - **Wren**: the app. You edit a Wren BASIC program in it (File and Edit menus, Notepad
   style) and build, run and debug it with Visual Studio's keys: F7 builds, F5
   starts debugging (building first if the program changed), Ctrl+F5 runs without
-  debugging, Shift+F5 stops, F9 toggles a breakpoint, and while it is paused F11, F10
+  debugging, Shift+F5 stops, F9 toggles a breakpoint, Ctrl+Shift+F9 deletes them all, and while it is paused F11, F10
   and Shift+F11 step into, over and out and Ctrl+F10 runs to the cursor. **Debug → Target** chooses where: the
   emulated Thing chosen in **Board** (its OLED or LEDs, the inputs and pins, the current line,
   variables and the flash write counts), or a real Thing on the programmer, where the same keys upload the
@@ -78,13 +78,13 @@ WebAssembly), at https://sillycowvalley.github.io/Wren/. Nothing to install, no 
 
 What differs is only around the File menu:
 
-- Programs are kept in the browser (its local storage, for that site only). **Open…** and
-  **Save As…** list the programs kept there; Open can delete one.
+- Programs are kept in this browser's cache (its local storage, for that site only). **Open…** and
+  **Save As…** list the programs kept in this browser's cache; Open can delete one.
 - **Examples ▸ OLED Thing ▸ / LED Thing ▸** opens a copy of any program from `programs/`, as
   the Arduino IDE does.
 - **Open from this computer…** takes .bas files, or a zip of them; **Download this
   program…** and **Download all programs (zip)…** save to the computer. Clearing the
-  browser's site data clears the programs kept there, so download a zip to keep.
+  browser's site data clears the programs kept in this browser's cache, so download a zip to keep.
 - No Exit (the browser closes the tab) and no log folder (Tools → Copy diagnostic log works).
 
 Also:

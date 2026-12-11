@@ -80,8 +80,8 @@ public sealed class AppSettings
     /// <summary>The serial port Wren 24 answered on last.</summary>
     public string? LastWren24Port { get; set; }
 
-    /// <summary>View → Dark Mode: the dark version of the Windows 7 look.</summary>
-    public bool DarkMode { get; set; }
+    /// <summary>View → Dark Mode: the dark version of the Windows 7 look, which Wren starts in.</summary>
+    public bool DarkMode { get; set; } = true;
 
     /// <summary>View → Large Emulator: the emulated board at its large size (the OLED 7 screen pixels to a pixel); otherwise compact (5).</summary>
     public bool LargeBoard { get; set; }

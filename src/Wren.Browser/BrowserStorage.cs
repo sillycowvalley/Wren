@@ -41,7 +41,7 @@ public static partial class LocalStorage
 }
 
 /// <summary>
-/// The programs kept in this browser, by name: there is no account, so clearing the browser's
+/// The programs kept in this browser's cache, by name: there is no account, so clearing the browser's
 /// site data clears them, and File → Download all programs makes a zip to keep.
 /// </summary>
 public sealed class BrowserFiles : IProgramFiles
@@ -78,7 +78,7 @@ public sealed class BrowserFiles : IProgramFiles
         }
     }
 
-    /// <summary>Keeps the programs in the browser; the reason it could not, or null.</summary>
+    /// <summary>Keeps the programs in this browser's cache; the reason it could not, or null.</summary>
     public string? Save() => LocalStorage.Set(Key, JsonSerializer.Serialize(Programs));
 
     public Task<string?> PickToOpenAsync(TopLevel from, string? current) => ProgramPicker.OpenAsync(this, current);
@@ -86,13 +86,13 @@ public sealed class BrowserFiles : IProgramFiles
     public Task<string?> PickToSaveAsync(TopLevel from, string? current) => ProgramPicker.SaveAsAsync(this, current);
 
     public string Read(string id) =>
-        Programs.TryGetValue(id, out var text) ? text : throw new IOException($"{id} is not among the programs in this browser.");
+        Programs.TryGetValue(id, out var text) ? text : throw new IOException($"{id} is not among the programs in this browser's cache.");
 
     public void Write(string id, string text)
     {
         Programs[id] = text;
         if (Save() is { } problem)
-            throw new IOException($"the browser would not keep it ({problem}). Download your programs with File → Download all programs.");
+            throw new IOException($"this browser's cache would not keep it ({problem}). Download your programs with File → Download all programs.");
     }
 
     public void Watch(string? id, Action changed) { }
