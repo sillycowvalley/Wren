@@ -1,9 +1,11 @@
 # Wren
 
-<img src="src/Wren/Assets/wren.png" alt="Wren, a small brown bird with its tail cocked up" width="160" align="right" />
+<img src="src/Wren.Ui/Assets/wren.png" alt="Wren, a small brown bird with its tail cocked up" width="160" align="right" />
 
-A development environment for STM8S003F3-class microcontrollers, in C# / .NET 8.
-Its targets are the Digicool Things "8-bit OLED Thing" and "8-bit LED Thing".
+A development environment for STM8S003F3-class microcontrollers, in C#: a Windows app
+on .NET 8, and the same screens in the browser on .NET 10. Its targets are the Digicool
+Things "8-bit OLED Thing" and "8-bit LED Thing"; a development board (an S103 core board
+and an OLED module) is supported but hidden in the app for now.
 
 Wren is not affiliated with STMicroelectronics or Digicool Things. STM8, ST-LINK and
 SWIM are ST's names, used here to describe compatibility.
