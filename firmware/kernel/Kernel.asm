@@ -151,7 +151,7 @@ leds        equ $7E         ; 1  LED Thing: the LEDs to light, b0-b7 (LEDS)
 QUEUE       equ VMISC       ; 16 event queue: 8 entries of event, value
 QUEUE_SIZE  equ 8
 latch_cfg   equ VMISC+16    ; 5  LATCH settings per pin (0 = no handler), see docs/Bytecode.md
-box_save    equ VMISC+21    ; 8  rectangle saved while drawing a box
+                            ; 8  spare
 HANDLED     equ VMISC+29    ; 22 one byte per event: non-zero when the program handles it
 vbase       equ VMISC+51    ; 2  VM fetch window (Vm.inc): program address of its start
 vlen        equ VMISC+53    ; 2  its length (0: none yet)
@@ -267,16 +267,11 @@ clear_ram:
 
         ; pull-ups on b0-b7 (PC3-PC7, PD4-PD6), as Digicool's firmware has them, so inputs
         ; left open read 1; on the mode and spare pins (PA1-PA3, PD2, PD3); and on PD1 (SWIM,
-        ; its reset state). Padded to the 16 bytes this code always took, so that the code
-        ; after it does not move and a kernel update rewrites only this flash block.
+        ; its reset state).
         IF BOARD <> BOARD_LED
         mov PA_CR1,#$0E
         mov PC_CR1,#$F8
         mov PD_CR1,#$7E
-        nop
-        nop
-        nop
-        nop
         ELSE
         ; LED Thing: pull-ups on b0 (PD2), b1-b5 (PC7-PC3), the mode pins (PA1-PA3) and PD1;
         ; b6 and b7 (PB4, PB5) are true open-drain pins with no pull-up. The LEDs' pins,
