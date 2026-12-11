@@ -1347,7 +1347,7 @@ public partial class MainView : UserControl
     {
         var use = KernelUse.Of(k);
         return $"Kernel: {use.CodeBytes:N0} of {use.CodeRoom:N0} bytes of code, {use.CodeRoom - use.CodeBytes:N0} free" +
-               (use.FontRoom > 0 ? $"; font tables {use.FontBytes:N0} of {use.FontRoom:N0} bytes." : ".") + "\n";
+               (use.FontRoom > 0 ? $"; font tables {use.FontBytes:N0} bytes, in font blocks of {use.FontRoom:N0} that hold code too." : ".") + "\n";
     }
 
     /// <summary>The program's size and parts, and its variables.</summary>
