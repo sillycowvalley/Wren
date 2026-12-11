@@ -273,9 +273,11 @@ public partial class MainView : UserControl
     {
         if (kernel == null) return;
         byte inputs = session?.Inputs ?? 0;
+        var breakpoints = path != null ? SavedSettings.Current.BreakpointsFor(path).ToList() : session?.Breakpoints.ToList() ?? new List<int>();
         session = new ThingSession(kernel, chip, wren24Board: boardChoice == BoardChoice.Wren24Inputs,
             developmentBoard: boardChoice == BoardChoice.DevelopmentBoard);
         session.SetInputs(inputs);
+        session.Breakpoints.UnionWith(breakpoints);
         ApplyPins();
         if (session.Oled != null) Oled.Oled = session.Oled.Oled;
         ledLevels = new double[8];
@@ -336,6 +338,7 @@ public partial class MainView : UserControl
         built = null;
         builtText = "";
         StopForAnotherProgram();
+        RestoreBreakpoints();
         messages.Add("A new program. Press F5 to build it and run it.");
         UpdateTitle();
         shownLine = -1;
@@ -373,6 +376,7 @@ public partial class MainView : UserControl
         if (chosen == null) return false;
         path = chosen;
         SavedSettings.Current.LastFile = chosen;
+        RememberBreakpoints();
         bool saved = await Save();
         Watch(chosen);
         return saved;
@@ -466,10 +470,27 @@ public partial class MainView : UserControl
         built = null;
         builtText = "";
         StopForAnotherProgram();
+        RestoreBreakpoints();
         messages.Clear();
         messages.Add($"Opened {FileName}. F5 builds it and runs it with the debugger, Ctrl+F5 without.");
         shownLine = -1;
         UpdateView();
+    }
+
+    /// <summary>The program in the editor gets its file's saved breakpoints (an untitled one none).</summary>
+    private void RestoreBreakpoints()
+    {
+        if (session == null) return;
+        session.Breakpoints.Clear();
+        session.Breakpoints.UnionWith(SavedSettings.Current.BreakpointsFor(path));
+        session.UpdateBreakpoints();
+        breakpointMargin.InvalidateVisual();
+    }
+
+    /// <summary>Saves the breakpoints under the program's file, so opening it again brings them back.</summary>
+    private void RememberBreakpoints()
+    {
+        if (session != null) SavedSettings.Current.RememberBreakpoints(path, session.Breakpoints);
     }
 
     /// <summary>
@@ -1040,6 +1061,7 @@ public partial class MainView : UserControl
         if (session == null || session.Breakpoints.Count == 0) return;
         int count = session.Breakpoints.Count;
         session.Breakpoints.Clear();
+        RememberBreakpoints();
         DiagnosticLog.Write("Breakpoints: all deleted");
         session.UpdateBreakpoints();
         ThingBreakpointsChanged();
@@ -1052,6 +1074,7 @@ public partial class MainView : UserControl
     {
         if (session == null) return;
         if (!session.Breakpoints.Remove(line)) session.Breakpoints.Add(line);
+        RememberBreakpoints();
         DiagnosticLog.Write($"Breakpoint {(session.Breakpoints.Contains(line) ? "set" : "removed")} at line {line}: now [{string.Join(", ", session.Breakpoints.OrderBy(l => l))}]");
         session.UpdateBreakpoints();
         ThingBreakpointsChanged();
