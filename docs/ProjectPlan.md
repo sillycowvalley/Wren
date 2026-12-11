@@ -172,5 +172,4 @@ The design is in [Design.md](Design.md) and the bytecode and FAT in [Bytecode.md
    $9440). If no board with it is left, `MigrateVersion1` can go.
 8. **Wren in the browser: what is left to try.** Kernel install and F5 debugging work through an
    ST-LINK in Chrome. Not yet tried from the browser: Write image… with Digicool's firmware,
-   the Wear report, the debug module checks. The emulator runs at about a quarter of the
-   Windows app's speed (AOT build): is that real time on the maintainer's computer?
+   the Wear report, the debug module checks.
