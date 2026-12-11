@@ -13,7 +13,12 @@ public partial class App : Application
     /// <summary>The shortest time the splash screen stays up, so it does not flash.</summary>
     private static readonly TimeSpan SplashTime = TimeSpan.FromMilliseconds(1200);
 
-    public override void Initialize() => AvaloniaXamlLoader.Load(this);
+    public override void Initialize()
+    {
+        Host.Platform = new DesktopPlatform();
+        SplashView.Version = SplashView.VersionOf(typeof(App).Assembly);
+        AvaloniaXamlLoader.Load(this);
+    }
 
     public override void OnFrameworkInitializationCompleted()
     {
@@ -27,7 +32,7 @@ public partial class App : Application
                 or Wren.Link.LinkException)) return;
             Wren.Script.DiagnosticLog.Write($"Unhandled: {e.Exception}");
             if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime { MainWindow: MainWindow main })
-                main.Report($"The programmer: {e.Exception.Message}");
+                main.View.Report($"The programmer: {e.Exception.Message}");
             e.Handled = true;
         };
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)

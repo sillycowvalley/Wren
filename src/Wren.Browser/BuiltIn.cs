@@ -1,7 +1,7 @@
 using System.Reflection;
 using Wren.Script;
 
-namespace Wren.Web;
+namespace Wren;
 
 /// <summary>
 /// What Wren on the web carries inside itself: the kernel's sources, assembled in the browser

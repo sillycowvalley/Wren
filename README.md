@@ -18,7 +18,7 @@ Windows, checks it starts, and creates the release and its tag with the zip. A v
 a suffix makes a pre-release. Pushing a version tag by hand makes one too.
 
 Wren also runs in the browser, with nothing to install and no account:
-**https://sillycowvalley.github.io/wren/**. See [Wren on the web](#wren-on-the-web).
+**https://sillycowvalley.github.io/Wren/**. See [Wren on the web](#wren-on-the-web).
 
 ## What is in it
 
@@ -63,35 +63,47 @@ Wren also runs in the browser, with nothing to install and no account:
   the kernel, upload programs through the FAT, read the wear history. Only blocks that
   change are written. In Wren: **Tools → Firmware…**.
 
-- **Wren.Web**: Wren on the web (below).
+- **Wren.Ui**: Wren's screens (the main window, the Firmware and Wear windows, the dialogs,
+  the Windows 7 look), shared by the Windows app (**Wren**) and the browser (**Wren.Browser**).
+  What differs between the two (files, settings, windows, how a Thing is reached) is behind
+  `IWrenPlatform`.
+- **Wren.Browser**: Wren on the web (below).
 
 See [docs/ProjectPlan.md](docs/ProjectPlan.md).
 
 ## Wren on the web
 
-The same compiler and emulator, in C# compiled to WebAssembly, at
-https://sillycowvalley.github.io/wren/.
+The same app, menus and dialogs as on Windows, in the browser (Avalonia drawn by
+WebAssembly), at https://sillycowvalley.github.io/Wren/. Nothing to install, no account.
 
-- Programs are kept in the browser (its local storage, for that site only). There is no
-  account. **File → Download all programs** saves them as a zip; **File → Open from this
-  computer…** takes .bas files or such a zip back.
-- **Examples** opens a copy of any program from `programs/`. **Board** chooses the OLED Thing
-  or the LED Thing.
-- F7 builds, F8 runs on the emulated Thing, Shift+F8 stops (F5 is the browser's reload).
-- **Thing** reaches a real Thing through an ST-LINK V2 on USB, in Chrome or Edge (WebUSB;
-  Firefox and Safari have none): **Connect to the ST-LINK…** (the browser asks which device,
-  once), **Upload and run on the Thing**, **Install kernel…**. On Windows the ST-LINK needs
-  ST's ST-LINK driver, as for the Windows app; close the Windows app first, since only one
-  program can hold the ST-LINK. `src/Wren.Web/wwwroot/stlink.js` is the only JavaScript:
-  browsers give USB to JavaScript alone, so it passes the bytes; the protocols are Wren.Link's C#.
-- The emulator runs at about a quarter of the Windows app's speed; on a slow computer a
-  program can run slower than on the Thing, and the page says so.
-- Not yet: debugging (breakpoints, stepping, variables), syntax colours, the Pico programmer,
-  and the Windows app's Firmware window (Digicool's firmware, read-out protection, wear).
+What differs is only around the File menu:
+
+- Programs are kept in the browser (its local storage, for that site only). **Open…** and
+  **Save As…** list the programs kept there; Open can delete one.
+- **Examples ▸ OLED Thing ▸ / LED Thing ▸** opens a copy of any program from `programs/`, as
+  the Arduino IDE does.
+- **Open from this computer…** takes .bas files, or a zip of them; **Download this
+  program…** and **Download all programs (zip)…** save to the computer. Clearing the
+  browser's site data clears the programs kept there, so download a zip to keep.
+- No Exit (the browser closes the tab) and no log folder (Tools → Copy diagnostic log works).
+
+Also:
+
+- The other windows (Firmware, Wear, the dialogs) are panels over the page: drag them by the
+  caption, resize them from the corner.
+- Ctrl+N is the browser's own (a new window): use File → New.
+- A real Thing is reached through an ST-LINK V2 on USB, in Chrome or Edge (WebUSB; Firefox
+  and Safari have none): Debug → Target → Thing on the programmer, and Tools → Firmware…, as on
+  Windows. The browser asks which ST-LINK the first time. On Windows the ST-LINK needs ST's
+  ST-LINK driver, as for the Windows app; close the Windows app first, since only one program
+  can hold the ST-LINK. Wren 24 on USB and the Pico programmer need the Windows app.
+- The emulator runs at about a quarter of the Windows app's speed (AOT build).
+- JavaScript: `src/Wren.Browser/wwwroot/main.js` starts .NET, and `stlink.js` passes the
+  ST-LINK's bytes, as browsers give USB to JavaScript alone. The protocols are Wren.Link's C#.
 
 `.github/workflows/web.yml` publishes it to GitHub Pages whenever main changes what it is
-built from (once only: Settings → Pages → Source: GitHub Actions). To try it in Visual
-Studio, set **Wren.Web** as the startup project and run it (it needs the .NET 10 SDK).
+built from. To try it in Visual Studio, set **Wren.Browser** as the startup project and run
+it (it needs the .NET 10 SDK and Visual Studio's ".NET WebAssembly build tools").
 
 ## Building
 

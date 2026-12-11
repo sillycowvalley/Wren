@@ -40,7 +40,8 @@ A Thing's flash is rated for only ~100 writes, so firmware reaches it last:
 | **Wren.Emu** | An STM8 emulator, the SSD1315 model and the OLED and LED boards. | Done for the boards' needs. CPU checked against ucsim. |
 | **Wren.Link** | SWIM through an ST-LINK V2 (USB) or a Pico (serial), replacing STVP. | With Wren's PicoLink sketch on a Pico it installs both kernels, uploads, runs and debugs programs, and writes Digicool's firmware back, on real OLED and LED boards. Through an ST-LINK V2 it does the same on an OLED board, except writing Digicool's firmware back, not yet tried (open question 1). See [PicoLink.md](PicoLink.md). |
 | **Wren.Script** | The Wren BASIC compiler, the FAT planner and the debugging session. | Done. Tested against the kernel on the emulator. |
-| **Wren.Web** | Wren in the browser (Blazor WebAssembly, .NET 10), at sillycowvalley.github.io/wren. | Edits, builds and runs programs on the emulated OLED and LED Things; keeps programs in the browser, with a zip to download and take back. Through an ST-LINK over WebUSB (Chrome, Edge) it connects, installs the kernel and uploads and runs a program: on the bench, through a real ST-LINK V2 in Chrome on Windows, it installed the kernel and ran OledThing.bas on an OLED Thing (open question 8: speed). No debugging yet. |
+| **Wren.Ui** | Wren's screens: the main window's content, the Firmware and Wear windows, the dialogs, the Windows 7 look. | Shared by the Windows app and the browser; `IWrenPlatform` holds what differs (files, settings, windows, reaching a Thing). |
+| **Wren.Browser** | Wren in the browser (Avalonia on WebAssembly, .NET 10), at sillycowvalley.github.io/Wren. | The Windows app's menus and dialogs, with programs kept in the browser (Open, Save As, Examples, downloads in the File menu) and a Thing reached through an ST-LINK over WebUSB (Chrome, Edge). The emulator, the debugger's view and the Firmware window run as on Windows; reaching a Thing is tested against a simulated ST-LINK in the browser. Through the earlier Blazor page a real ST-LINK V2 installed the kernel and ran OledThing.bas (open question 8). |
 
 Each library has its own test project (`Wren.Asm.Tests` and so on) and stays UI-free.
 Wren.Link's SWIM path is asynchronous (`ITargetLink`, `IUsbPipe`, `SwimTarget`,
@@ -169,8 +170,10 @@ The design is in [Design.md](Design.md) and the bytecode and FAT in [Bytecode.md
    code and the emulator assume.
 7. **Version 1 boards.** Install kernel still reads a version 1 FAT (the 47-block store at
    $9440). If no board with it is left, `MigrateVersion1` can go.
-8. **Wren on the web: speed.** Through a real ST-LINK V2, Install kernel and Upload and run
-   work on an OLED Thing. Installing the kernel was slow: the browser's shortest timer is
+8. **Wren in the browser on the bench.** Through the earlier Blazor page a real ST-LINK V2
+   installed the kernel and ran OledThing.bas on an OLED Thing. To try with this version:
+   Tools → Firmware… (Connect, Install kernel, Write image… with Digicool's firmware, Wear
+   report), and F5 debugging on the Thing (breakpoints, stepping). Installing the kernel was slow: the browser's shortest timer is
    several milliseconds and the ST-LINK is polled with 1 ms waits, so those waits now only
    yield. Messages ends each action with the seconds it took: compare with the Windows app.
    The emulator in the browser runs at about a quarter of the Windows app's speed (AOT

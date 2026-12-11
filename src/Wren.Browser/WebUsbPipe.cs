@@ -1,61 +1,76 @@
-using Microsoft.JSInterop;
+using System.Runtime.InteropServices.JavaScript;
 using Wren.Link;
 
-namespace Wren.Web;
+namespace Wren;
 
 /// <summary>
-/// An ST-LINK through the browser's WebUSB, the web's <see cref="IUsbPipe"/>: what WinUsbPipe
-/// is on Windows. The bytes pass through wwwroot/stlink.js, since browsers give USB only to
-/// JavaScript; the ST-LINK and SWIM protocols stay in Wren.Link. WebUSB needs Chrome or Edge,
-/// and a page served over HTTPS (or from localhost). On Windows the ST-LINK needs a WinUSB
+/// An ST-LINK through the browser's WebUSB, the browser's <see cref="IUsbPipe"/>: what
+/// WinUsbPipe is on Windows. The bytes pass through wwwroot/stlink.js, since browsers give USB
+/// only to JavaScript; the ST-LINK and SWIM protocols stay in Wren.Link. WebUSB needs Chrome or
+/// Edge, and a page served over HTTPS (or from localhost). On Windows the ST-LINK needs a WinUSB
 /// driver, as for the Windows app: ST's ST-LINK driver is one.
 /// </summary>
-public sealed class WebUsbPipe : IUsbPipe
+public sealed partial class WebUsbPipe : IUsbPipe
 {
     /// <summary>How long a transfer may take before the ST-LINK counts as silent.</summary>
     private const int TimeoutMs = 2000;
 
-    private readonly IJSObjectReference module;
-    private readonly IJSObjectReference device;
-    private readonly int outEndpoint;
     private const int InEndpoint = 1;
+    private readonly JSObject device;
+    private readonly int outEndpoint;
 
-    private WebUsbPipe(IJSObjectReference module, IJSObjectReference device, int productId)
+    private WebUsbPipe(JSObject device, int productId)
     {
-        this.module = module;
         this.device = device;
         // ST-LINK V2 (product 3748) sends commands on endpoint 2; V2-1 and V3 on endpoint 1.
         outEndpoint = productId == 0x3748 ? 2 : 1;
     }
 
-    /// <summary>The shim, loaded once.</summary>
-    private static async Task<IJSObjectReference> ShimAsync(IJSRuntime js) => await js.InvokeAsync<IJSObjectReference>("import", "./stlink.js");
+    private static Task? loaded;
+
+    /// <summary>Loads stlink.js, once.</summary>
+    private static Task LoadAsync() => loaded ??= JSHost.ImportAsync("stlink", "../stlink.js");
+
+    [JSImport("supported", "stlink")] private static partial bool JsSupported();
+    [JSImport("known", "stlink")] private static partial Task<JSObject?> JsKnown();
+    [JSImport("choose", "stlink")] private static partial Task<JSObject> JsChoose();
+    [JSImport("open", "stlink")] private static partial Task JsOpen(JSObject device);
+    [JSImport("productId", "stlink")] private static partial int JsProductId(JSObject device);
+    [JSImport("write", "stlink")] private static partial Task<int> JsWrite(JSObject device, int endpoint, string base64);
+    [JSImport("read", "stlink")] private static partial Task<string?> JsRead(JSObject device, int endpoint, int length);
+    [JSImport("clear", "stlink")] private static partial Task JsClear(JSObject device, string direction, int endpoint);
+    [JSImport("close", "stlink")] private static partial Task JsClose(JSObject device);
 
     /// <summary>True when this browser has WebUSB.</summary>
-    public static async Task<bool> SupportedAsync(IJSRuntime js) => await (await ShimAsync(js)).InvokeAsync<bool>("supported");
+    public static async Task<bool> SupportedAsync()
+    {
+        await LoadAsync();
+        return JsSupported();
+    }
 
     /// <summary>
     /// Opens the ST-LINK this site may already use; with ask, or when there is none, the
     /// browser first asks the person to pick one. Throws a LinkException saying why it failed.
     /// </summary>
-    public static async Task<WebUsbPipe> OpenAsync(IJSRuntime js, bool ask)
+    public static async Task<WebUsbPipe> OpenAsync(bool ask)
     {
-        var module = await ShimAsync(js);
-        IJSObjectReference? device = null;
+        await LoadAsync();
+        if (!JsSupported())
+            throw new LinkException("This browser cannot reach USB: open Wren in Chrome or Edge to use the ST-LINK.");
+        JSObject? device = null;
         try
         {
-            if (!ask) device = await module.InvokeAsync<IJSObjectReference?>("known");
-            device ??= await module.InvokeAsync<IJSObjectReference>("choose");
-            await module.InvokeVoidAsync("open", device);
-            int productId = await module.InvokeAsync<int>("productId", device);
-            var pipe = new WebUsbPipe(module, device, productId);
+            if (!ask) device = await JsKnown();
+            device ??= await JsChoose();
+            await JsOpen(device);
+            var pipe = new WebUsbPipe(device, JsProductId(device));
             // A pipe left stalled, or holding a stale reply, would fail the first command.
             await pipe.ResetAsync();
             return pipe;
         }
         catch (JSException ex)
         {
-            if (device != null) await module.InvokeVoidAsync("close", device);
+            if (device != null) await JsClose(device);
             string first = ex.Message.Split('\n')[0];
             throw new LinkException(first.Contains("NotFoundError") || first.Contains("No device selected")
                 ? "No ST-LINK was chosen."
@@ -67,7 +82,7 @@ public sealed class WebUsbPipe : IUsbPipe
 
     public async Task WriteAsync(ReadOnlyMemory<byte> data)
     {
-        int sent = await Within(module.InvokeAsync<int>("write", device, outEndpoint, data.ToArray()).AsTask(), $"writing {data.Length} bytes");
+        int sent = await Within(JsWrite(device, outEndpoint, Convert.ToBase64String(data.Span)), $"writing {data.Length} bytes");
         if (sent != data.Length)
             throw new LinkException(sent < 0 ? $"writing {data.Length} bytes: the ST-LINK stalled" : $"writing {data.Length} bytes: only {sent} were sent");
     }
@@ -77,12 +92,13 @@ public sealed class WebUsbPipe : IUsbPipe
         int done = 0;
         while (done < buffer.Length)
         {
-            byte[]? chunk = await Within(module.InvokeAsync<byte[]?>("read", device, InEndpoint, buffer.Length - done).AsTask(),
-                $"reading {buffer.Length} bytes");
-            if (chunk == null) throw new LinkException($"reading {buffer.Length} bytes: the ST-LINK stalled");
+            string? text = await Within(JsRead(device, InEndpoint, buffer.Length - done), $"reading {buffer.Length} bytes");
+            if (text == null) throw new LinkException($"reading {buffer.Length} bytes: the ST-LINK stalled");
+            byte[] chunk = Convert.FromBase64String(text);
             if (chunk.Length == 0) throw new LinkException($"reading {buffer.Length} bytes: the ST-LINK sent nothing");
-            chunk.AsMemory(0, Math.Min(chunk.Length, buffer.Length - done)).CopyTo(buffer[done..]);
-            done += chunk.Length;
+            int take = Math.Min(chunk.Length, buffer.Length - done);
+            chunk.AsMemory(0, take).CopyTo(buffer[done..]);
+            done += take;
         }
     }
 
@@ -92,7 +108,7 @@ public sealed class WebUsbPipe : IUsbPipe
         {
             try
             {
-                await module.InvokeVoidAsync("clear", device, direction, endpoint);
+                await JsClear(device, direction, endpoint);
             }
             catch (JSException)
             {
@@ -117,5 +133,5 @@ public sealed class WebUsbPipe : IUsbPipe
     }
 
     /// <summary>Lets the ST-LINK go; the browser cancels any transfer still waiting.</summary>
-    public void Dispose() => module.InvokeVoidAsync("close", device).AsTask().ContinueWith(closed => device.DisposeAsync());
+    public void Dispose() => JsClose(device).ContinueWith(closed => device.Dispose());
 }

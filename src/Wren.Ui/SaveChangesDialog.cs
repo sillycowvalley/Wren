@@ -6,26 +6,20 @@ namespace Wren;
 public enum SaveChangesAnswer { Save, DontSave, Cancel }
 
 /// <summary>The "save your changes?" question, as Notepad asks it.</summary>
-public static class SaveChangesDialog
+public sealed class SaveChangesDialog : HostedView
 {
-    /// <summary>Asks about unsaved edits to the named program. With discardOnly, offers only to throw them away.</summary>
-    public static async Task<SaveChangesAnswer> Ask(Window owner, string name, bool discardOnly = false)
+    private SaveChangesAnswer answer = SaveChangesAnswer.Cancel;
+
+    private SaveChangesDialog(string name, bool discardOnly)
     {
-        var answer = SaveChangesAnswer.Cancel;
-        var dialog = new Window
-        {
-            Title = "Wren",
-            Width = 380,
-            SizeToContent = SizeToContent.Height,
-            CanResize = false,
-            WindowStartupLocation = WindowStartupLocation.CenterOwner,
-            ShowInTaskbar = false,
-        };
+        Title = "Wren";
+        OpenSize = new Avalonia.Size(380, double.NaN);
+        Resizable = false;
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, HorizontalAlignment = HorizontalAlignment.Right };
         void Add(string text, SaveChangesAnswer result, bool isDefault = false)
         {
             var b = new Button { Content = text, MinWidth = 80, IsDefault = isDefault, IsCancel = result == SaveChangesAnswer.Cancel };
-            b.Click += (_, _) => { answer = result; dialog.Close(); };
+            b.Click += (_, _) => { answer = result; RequestClose(); };
             buttons.Children.Add(b);
         }
         if (discardOnly)
@@ -38,7 +32,7 @@ public static class SaveChangesDialog
             Add("Don't save", SaveChangesAnswer.DontSave);
         }
         Add("Cancel", SaveChangesAnswer.Cancel);
-        dialog.Content = new StackPanel
+        Content = new StackPanel
         {
             Margin = new Avalonia.Thickness(16),
             Spacing = 16,
@@ -54,7 +48,13 @@ public static class SaveChangesDialog
                 buttons,
             },
         };
-        await dialog.ShowDialog(owner);
-        return answer;
+    }
+
+    /// <summary>Asks about unsaved edits to the named program. With discardOnly, offers only to throw them away.</summary>
+    public static async Task<SaveChangesAnswer> Ask(string name, bool discardOnly = false)
+    {
+        var dialog = new SaveChangesDialog(name, discardOnly);
+        await Host.Platform.Windows.ShowDialogAsync(dialog);
+        return dialog.answer;
     }
 }

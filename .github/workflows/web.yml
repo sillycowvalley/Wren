@@ -1,7 +1,8 @@
-# Publishes Wren on the web (src/Wren.Web) to GitHub Pages, at
-# https://sillycowvalley.github.io/wren/, whenever main changes something it is built from.
+# Publishes Wren in the browser (src/Wren.Browser) to GitHub Pages, at
+# https://sillycowvalley.github.io/Wren/, whenever main changes something it is built from.
 # It runs the Wren.Script tests first, then publishes with AOT compilation (the emulator runs
-# about four times faster than without), which needs the wasm-tools workload.
+# about four times faster than without), which needs the wasm-tools workload. Help → About
+# shows the version of the newest release notes (docs/ReleaseNotes).
 #
 # Once only, in the repository on github.com: Settings → Pages → Build and deployment →
 # Source: GitHub Actions.
@@ -10,7 +11,7 @@ name: Web
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'firmware/kernel/**', 'firmware/include/**', 'programs/**', '.github/workflows/web.yml']
+    paths: ['src/**', 'firmware/kernel/**', 'firmware/include/**', 'programs/**', 'docs/ReleaseNotes/**', '.github/workflows/web.yml']
   workflow_dispatch:
 
 permissions:
@@ -48,7 +49,9 @@ jobs:
           dotnet workload install wasm-tools
 
       - name: Publish
-        run: dotnet publish src/Wren.Web -c Release -o publish -p:RunAOTCompilation=true
+        run: |
+          version=$(ls docs/ReleaseNotes/*.md | xargs -n1 basename | sed 's/^v//; s/\.md$//' | sort -V | tail -1)
+          dotnet publish src/Wren.Browser -c Release -o publish -p:RunAOTCompilation=true -p:Version="${version:-1.0.0}"
 
       - uses: actions/upload-pages-artifact@v3
         with:
