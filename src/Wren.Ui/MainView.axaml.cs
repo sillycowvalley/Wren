@@ -134,7 +134,7 @@ public partial class MainView : UserControl
     {
         InitializeComponent();
         bits = new[] { B0, B1, B2, B3, B4, B5, B6, B7 };
-        // The shortcuts are caught on the window (or the page), so they work with nothing focused too.
+        // The shortcuts are caught at the window, so they work whatever has the focus (or nothing).
         AttachedToVisualTree += (_, _) => TopLevel.GetTopLevel(this)?.AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
         DetachedFromVisualTree += (_, e) => (e.Root as TopLevel)?.RemoveHandler(KeyDownEvent, OnWindowKeyDown);
         SetUpEditor();
@@ -220,29 +220,12 @@ public partial class MainView : UserControl
     /// </summary>
     public Task<bool> MayCloseAsync() => MayDiscardChanges();
 
-    /// <summary>True when the editor holds edits not saved (the browser asks before its tab closes).</summary>
-    public bool HasChanges => Changed;
-
     /// <summary>
-    /// The host closes: the Firmware window lets its Thing go, work queued for the Thing ends, a
-    /// Thing under the debugger is let go, and the column width is kept in the settings. Run it on
-    /// the UI thread without blocking it (the work it waits for reports back there), and close only
-    /// once it has ended.
+    /// The host closes: lets a Thing under the debugger go, and keeps the column width in the
+    /// settings. Touches no control, so a host may run it on a worker thread.
     /// </summary>
-    private bool shuttingDown;
-
     public async Task ShutdownAsync()
     {
-        shuttingDown = true;
-        IsEnabled = false;
-        timer.Stop();
-        if (firmwareView != null) await firmwareView.ReleaseThingAsync();
-        await firmwareReleasing;
-        try
-        {
-            await thingWork;
-        }
-        catch (Exception ex) when (Expected(ex)) { }
         if (thing != null)
         {
             var d = thing;
@@ -272,10 +255,10 @@ public partial class MainView : UserControl
     /// <summary>The board programs are built for, for the host's own File menu items (the browser's Examples).</summary>
     public Board ProgramBoard => BuildBoard;
 
-    /// <summary>Opens a program by its id, as File → Open does, asking first about unsaved edits unless the host asked already (MayCloseAsync).</summary>
-    public async Task OpenAsync(string id, bool ask = true)
+    /// <summary>Opens a program by its id, as File → Open does, asking first about unsaved edits.</summary>
+    public async Task OpenAsync(string id)
     {
-        if (ask && !await MayDiscardChanges()) return;
+        if (!await MayDiscardChanges()) return;
         Open(id);
     }
 
@@ -555,7 +538,7 @@ public partial class MainView : UserControl
     /// </summary>
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
-        // Not keys meant for a panel over the page (the browser's Firmware window, a dialog).
+        // In the browser the other windows are panels in the same page: keys typed in one are its own.
         if (e.Source is Visual source && source != sender && !this.IsVisualAncestorOf(source)) return;
         var m = e.KeyModifiers;
         if (DiagnosticLog.Enabled && (e.Key is >= Key.F1 and <= Key.F12 || (m & (KeyModifiers.Control | KeyModifiers.Alt)) != 0) &&
@@ -677,9 +660,6 @@ public partial class MainView : UserControl
 
     private FirmwareView? firmwareView;
 
-    /// <summary>The letting go of the Thing that the last Firmware window started as it closed.</summary>
-    private Task firmwareReleasing = Task.CompletedTask;
-
     private void OnOpenLink(object? sender, RoutedEventArgs e)
     {
         if (firmwareView != null)
@@ -688,12 +668,7 @@ public partial class MainView : UserControl
             return;
         }
         firmwareView = new FirmwareView(oledKernel, ledKernel, OfferedBoards.IsOffered(Board.Wren24) ? wren24Kernel : null, () => boardChoice == BoardChoice.Wren24);
-        var opened = firmwareView;
-        opened.Closed += () =>
-        {
-            firmwareReleasing = opened.Releasing;
-            firmwareView = null;
-        };
+        firmwareView.Closed += () => firmwareView = null;
         Platform.Windows.Show(firmwareView);
         TellProgrammerWindow();
     }

@@ -48,7 +48,7 @@
           <Button Content="Clear" Click="OnClearLog" ToolTip.Tip="Empties the log" />
         </StackPanel>
         <TextBox Name="LogBox" IsReadOnly="True" AcceptsReturn="True" TextWrapping="Wrap"
-                 FontFamily="Consolas, Cascadia Mono, Menlo, monospace" FontSize="12" />
+                 FontFamily="{DynamicResource WrenCodeFont}" FontSize="12" />
       </DockPanel>
     </HeaderedContentControl>
   </DockPanel>

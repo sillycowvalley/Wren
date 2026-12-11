@@ -53,7 +53,8 @@ Digicool Things "8-bit OLED Thing" and "8-bit LED Thing". See `docs/ProjectPlan.
   (`wren.png`, `wren-oled.png`) and `src/Wren/Assets` the Windows icon (`wren.ico`).
 - `docs/ProjectPlan.md` (plan, state), `docs/Design.md` (firmware design),
   `docs/Bytecode.md` (VM and FAT formats), `docs/OledThing.md` and `docs/LedThing.md`
-  (the two Digicool boards' pins), `docs/Touchstone.md` (the Touchstone-86 chip tester's
+  (the two Digicool boards' pins), `docs/DevelopmentBoard.md` (the hidden development board: an
+  S103 core board and an OLED module on a breadboard), `docs/Touchstone.md` (the Touchstone-86 chip tester's
   display code, `Touchstone.bas` and its testbenches), `docs/Testbench.md` (testbench
   files, played into the emulator's pins).
 - `programs/OledThing/Testbench` holds the Touchstone-86's testbenches. TTLSim writes them

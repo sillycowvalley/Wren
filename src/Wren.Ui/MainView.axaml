@@ -11,7 +11,7 @@
       <Setter Property="Padding" Value="0,3" />
     </Style>
     <Style Selector="TextBlock.code">
-      <Setter Property="FontFamily" Value="Consolas, Cascadia Mono, Menlo, monospace" />
+      <Setter Property="FontFamily" Value="{DynamicResource WrenCodeFont}" />
       <Setter Property="FontSize" Value="13" />
     </Style>
     <Style Selector="TextBlock.note">
@@ -227,7 +227,7 @@
       <HeaderedContentControl Classes="group" Header="Program (F9, or click left of a line number, for a breakpoint)">
         <Border Classes="view">
           <edit:TextEditor Name="Editor" ShowLineNumbers="True"
-                           FontFamily="Consolas, Cascadia Mono, Menlo, monospace" FontSize="13"
+                           FontFamily="{DynamicResource WrenCodeFont}" FontSize="13"
                            HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto"
                            LineNumbersForeground="#2B91AF" Background="{DynamicResource Win7ViewBack}"
                            Foreground="{DynamicResource Win7Text}" />

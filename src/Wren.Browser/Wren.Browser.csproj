@@ -23,8 +23,20 @@
     <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.3" />
   </ItemGroup>
 
+  <!-- Selawik (made to match Segoe UI) and Cascadia Mono (for code), both Microsoft's, under
+       the SIL Open Font License (their licences are beside them). -->
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\Fonts\*.ttf" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Wren.Ui\Wren.Ui.csproj" />
+  </ItemGroup>
+
+  <!-- The sheets Help and the Firmware window open, published beside the page. -->
+  <ItemGroup>
+    <Content Include="..\..\docs\Infographics\Wren_BASIC_Quick_Reference.png;..\..\docs\Infographics\Pico_Programmer_Wiring.png;..\..\docs\Infographics\StLink_Programmer_Wiring.png"
+             Link="wwwroot\docs\Infographics\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <!-- The kernel's sources (assembled in the browser) and the example programs, by name. -->
