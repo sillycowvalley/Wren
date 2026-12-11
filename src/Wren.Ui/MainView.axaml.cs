@@ -273,7 +273,8 @@ public partial class MainView : UserControl
     {
         if (kernel == null) return;
         byte inputs = session?.Inputs ?? 0;
-        session = new ThingSession(kernel, chip, wren24Board: boardChoice == BoardChoice.Wren24Inputs);
+        session = new ThingSession(kernel, chip, wren24Board: boardChoice == BoardChoice.Wren24Inputs,
+            developmentBoard: boardChoice == BoardChoice.DevelopmentBoard);
         session.SetInputs(inputs);
         ApplyPins();
         if (session.Oled != null) Oled.Oled = session.Oled.Oled;

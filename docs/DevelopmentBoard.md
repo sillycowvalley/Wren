@@ -58,6 +58,20 @@ Everything runs at 3.3 V. Use one power source: the ST-LINK's 3.3 V, with USB-C 
 The OLED module carries its own I2C pull-ups. The maintainer's module reads SDA SCL VCC GND
 from the pin furthest from the USB-C end; other makers' differ, so read the silk.
 
+## Which way up
+
+The module sits the other way up from the OLED Thing's, so the kernel's picture shows upside
+down. A program for this board turns it upright first:
+
+```
+ON START
+  FLIP 1
+END ON
+```
+
+The emulator shows the development board's module the same way, so a program looks the same
+there and on the bench.
+
 ## Bench check
 
 1. Board → Development board. Tools → Firmware… → Install kernel.
@@ -67,9 +81,9 @@ from the pin furthest from the USB-C end; other makers' differ, so read the silk
 
 ## Open items
 
-1. **Which way up.** The OLED Thing's kernel turns the picture 180° (its module is
-   mounted rotated). On the breadboard the picture may come out upside down; then a
-   flipped kernel build for this board is the fix, decided at the bench.
+1. **FLIP after a stuck bus.** If a transfer to the OLED fails, the kernel sets the OLED up
+   again with the Thing's orientation, and the picture turns upside down until the program
+   runs FLIP again.
 2. **S103 or S003?** These boards are sold with either chip (the maintainer's bag says
    "003F3P6"); read the chip's top marking. Both run the same kernel, but an S003's flash
    is rated for about 100 writes, an S103's for far more.
