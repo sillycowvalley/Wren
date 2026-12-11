@@ -11,7 +11,7 @@ name: Web
 on:
   push:
     branches: [main]
-    paths: ['src/**', 'firmware/kernel/**', 'firmware/include/**', 'programs/**', 'docs/ReleaseNotes/**', '.github/workflows/web.yml']
+    paths: ['src/**', 'firmware/kernel/**', 'firmware/include/**', 'programs/**', 'art/Glyphs/**', 'docs/ReleaseNotes/**', '.github/workflows/web.yml']
   workflow_dispatch:
 
 permissions:
@@ -29,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # The runner may carry a newer SDK; Wren.Web is built with .NET 10's, as its workload is.
+      # The runner may carry a newer SDK; Wren.Browser is built with .NET 10's, as its workload is.
       - name: Use the .NET 10 SDK
         run: |
           echo '{ "sdk": { "version": "10.0.100", "rollForward": "latestFeature" } }' > global.json
@@ -50,10 +50,10 @@ jobs:
 
       - name: Publish
         run: |
-          version=$(ls docs/ReleaseNotes/*.md | xargs -n1 basename | sed 's/^v//; s/\.md$//' | sort -V | tail -1)
+          # The newest version; a release beats its own pre-releases (1.2.0 after 1.2.0-beta.N), as
+          # sort -V ranks a '~' below the end of a version.
+          version=$(ls docs/ReleaseNotes/*.md | xargs -n1 basename | sed 's/^v//; s/\.md$//' | tr '-' '~' | sort -V | tail -1 | tr '~' '-')
           dotnet publish src/Wren.Browser -c Release -o publish -p:RunAOTCompilation=true -p:Version="${version:-1.0.0}"
-          # The loading screen's bar measures against this: the size of Wren's files.
-          find publish/wwwroot/_framework -type f ! -name '*.br' ! -name '*.gz' -printf '%s\n' | awk '{ s += $1 } END { print s }' > publish/wwwroot/size.txt
 
       - uses: actions/upload-pages-artifact@v3
         with:

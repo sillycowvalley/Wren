@@ -18,7 +18,7 @@ public static class BrowserFileMenu
     public static void Extend(MenuItem file, MainView view, BrowserFiles files)
     {
         var examples = new MenuItem { Header = "E_xamples" };
-        foreach (var (board, name) in new[] { (Board.OledThing, "_OLED Thing"), (Board.LedThing, "_LED Thing") })
+        foreach (var (board, name) in new[] { (Board.OledThing, "_OLED board"), (Board.LedThing, "_LED board") })
         {
             var folder = new MenuItem { Header = name };
             foreach (string example in BuiltIn.Examples(board))

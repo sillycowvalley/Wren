@@ -2,7 +2,7 @@
 
   <!--
     Wren in the browser: the same screens as the Windows app (src/Wren.Ui, in Avalonia, drawn
-    by WebAssembly), with programs kept in the browser and a Thing reached through an ST-LINK
+    by WebAssembly), with programs kept in the browser and a board reached through an ST-LINK
     over WebUSB. The GitHub Pages workflow (web.yml) publishes it with AOT compilation.
   -->
   <PropertyGroup>
