@@ -40,10 +40,10 @@ scan_done:
 
 ; LEDS value: lights the LEDs whose bits are set (b0 = bit 0).
 sv_leds:
-        call vpop
+        popw x
         ld a,xl
         ld leds,a
-        ret
+        jp vm_next
 
 ; The OLED Thing's services have no LED Thing meaning: the compiler refuses them for this
 ; board, and the kernel treats them as bad opcodes.

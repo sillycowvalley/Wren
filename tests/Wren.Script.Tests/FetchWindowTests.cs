@@ -166,8 +166,6 @@ public class FetchWindowTests
     [InlineData(new byte[] { Op.JumpLong, 0, 12, 0xFF, Op.Return }, 0, 13)]                     // to the last byte: fine
     [InlineData(new byte[] { 0xFF }, 6, 9)]                                                    // no such opcode
     [InlineData(new byte[] { Op.Leds }, 6, 9)]                                                 // the LED board's only
-    [InlineData(new byte[] { Op.Add }, 2, 9)]                                                  // nothing to add
-    [InlineData(new byte[] { Op.PushSmall + 1, Op.Jump, 0xFD }, 1, 9)]                         // pushes until full
     public void FaultsKeepTheirNumbersAndAddresses(byte[] code, int fault, int vpc)
     {
         var program = Handmade(code);
@@ -175,21 +173,11 @@ public class FetchWindowTests
         {
             var (_, got, mcu) = RunUpload(Board.OledThing, program, Upload(StoreLayout.Version3, program.Image, order), 0.05);
             Assert.Equal(fault, got);
+            // A fault leaves its address in vpc; a handler that ran to its end leaves vip past its RET.
             int vpcAddress = Run.Kernel.Symbol("vpc");
-            Assert.Equal(vpc, (mcu.Read(vpcAddress) << 8) | mcu.Read(vpcAddress + 1));
+            int at = fault == 0 ? new ProgramView(Run.Kernel).Vpc(mcu.Read) : (mcu.Read(vpcAddress) << 8) | mcu.Read(vpcAddress + 1);
+            Assert.Equal(vpc, at);
         }
-    }
-
-    [Theory]
-    [InlineData(Op.JumpZero, 1)]
-    [InlineData(Op.JumpNotZero, 1)]
-    [InlineData(Op.JumpZeroLong, 2)]
-    [InlineData(Op.JumpNotZeroLong, 2)]
-    public void AConditionalJumpOnAnEmptyStackFaults(byte jump, int operand)
-    {
-        var program = Handmade(new byte[] { jump }.Concat(new byte[operand]).Append(Op.Return).ToArray());
-        var (_, fault, _) = RunUpload(Board.OledThing, program, Upload(StoreLayout.Version3, program.Image, Orders[0]), 0.05);
-        Assert.Equal(2, fault);
     }
 
     [Fact]

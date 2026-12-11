@@ -11,11 +11,13 @@ public sealed record Variable(string Name, string Value);
 /// </summary>
 public sealed class ProgramView
 {
-    private readonly int vpcAddress, fpAddress, cspAddress, cstackTop, varsAddress, faultAddress, eventValueAddress;
+    private readonly int vipAddress, vphysAddress, vbaseAddress, fpAddress, cspAddress, cstackTop, varsAddress, faultAddress, eventValueAddress;
 
     public ProgramView(Kernel kernel)
     {
-        vpcAddress = kernel.Symbol("vpc");
+        vipAddress = kernel.Symbol("vip");
+        vphysAddress = kernel.Symbol("vphys");
+        vbaseAddress = kernel.Symbol("vbase");
         fpAddress = kernel.Symbol("fp");
         cspAddress = kernel.Symbol("csp");
         cstackTop = kernel.Symbol("CSTACK_TOP");
@@ -24,7 +26,12 @@ public sealed class ProgramView
         eventValueAddress = kernel.Symbol("evt_value");
     }
 
-    public int Vpc(Func<int, byte> read) => (ushort)Word(read, vpcAddress);
+    /// <summary>
+    /// The program address of the VM's next byte. The kernel keeps its flash address (vip) in
+    /// the fetch window, flash vphys onwards holding the program from vbase.
+    /// </summary>
+    public int Vpc(Func<int, byte> read) =>
+        (ushort)(Word(read, vipAddress) - Word(read, vphysAddress) + Word(read, vbaseAddress));
 
     /// <summary>Calls in progress below the current routine.</summary>
     public int CallDepth(Func<int, byte> read) => (cstackTop - (ushort)Word(read, cspAddress)) / 4;

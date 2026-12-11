@@ -414,10 +414,10 @@ public sealed class ThingDebugger : IThingDebugger
 
     private byte Read(int address) => address >= 0 && address < ram.Length ? ram[address] : (byte)0;
 
-    /// <summary>Kernel variables and the value stack, the program's variables, the call stack.</summary>
+    /// <summary>Kernel variables and the call stack, the program's variables, the CPU stack with the values.</summary>
     private async Task ReadRamAsync()
     {
-        foreach (var (start, length) in new[] { (0x000, 0x100), (0x200, 0x100), (0x300, 0x60) })
+        foreach (var (start, length) in new[] { (0x000, 0x100), (0x200, 0x100), (0x300, 0x100) })
             Array.Copy(await link.Target.ReadAsync(start, length), 0, ram, start, length);
     }
 

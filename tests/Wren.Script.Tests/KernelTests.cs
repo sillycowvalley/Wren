@@ -79,7 +79,7 @@ public class KernelTests
         Assert.Equal(ProgramStore.FatAddress + StoreLayout.Version2.SettingsOffset, info.SettingsAddress);
         Assert.True(led.Symbol("kernel_end") < KernelInfo.Address);
         // The symbols the debugger reads are where the OLED kernel has them.
-        foreach (string name in new[] { "vpc", "vsp", "fp", "csp", "evt_id", "evt_value", "vm_fault", "VARS" })
+        foreach (string name in new[] { "vpc", "vip", "vphys", "vbase", "fp", "csp", "evt_id", "evt_value", "vm_fault", "VARS" })
             Assert.Equal(Run.Kernel.Symbol(name), led.Symbol(name));
         Assert.False(led.Assembly.Symbols.ContainsKey("oled_show"));
     }

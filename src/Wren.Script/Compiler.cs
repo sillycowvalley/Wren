@@ -232,6 +232,8 @@ public sealed class Compiler
             CarriedGlyphs = needs.SelectMany(n => n.Value.Where(c => Glyphs.Has(n.Key, c)).Select(c => (n.Key, c))).ToList(),
         };
 
+        StackDepth.Check(result);
+
         int storeBlocks = StoreLayout.For(board).Blocks - Kernel.ReservedBlocks(board);   // Wren 24: 26
         if (result.Blocks > storeBlocks)
             result.Errors.Add(new ScriptError(0, $"The program is {layout.Code.Length} bytes; the store holds {storeBlocks * 64}"));

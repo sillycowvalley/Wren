@@ -364,10 +364,10 @@ public sealed class KernelDebugger : IThingDebugger
 
     private int Word(int address) => (Read(address) << 8) | Read(address + 1);
 
-    /// <summary>Kernel variables and the value stack, the program's variables, the call stack.</summary>
+    /// <summary>Kernel variables and the call stack, the program's variables, the CPU stack with the values.</summary>
     private void ReadRam()
     {
-        foreach (var (start, length) in new[] { (0x000, 0x100), (0x200, 0x100), (0x300, 0x60) })
+        foreach (var (start, length) in new[] { (0x000, 0x100), (0x200, 0x100), (0x300, 0x100) })
             Array.Copy(link.Read(start, length), 0, ram, start, length);
     }
 
