@@ -126,6 +126,64 @@ public class SessionTests
         Assert.Equal(10, s.CurrentLine);
     }
 
+    private const string Loops =
+        "DIM i, j, n\n" +                     // 1
+        "ON START\n" +                        // 2
+        " FOR i = 1 TO 3\n" +                 // 3
+        "  n = n + i\n" +                     // 4
+        " NEXT\n" +                           // 5
+        " WHILE j < 2\n" +                    // 6
+        "  j = j + 1\n" +                     // 7
+        " WEND\n" +                           // 8
+        " FOR i = 3 TO 1 STEP -1\n" +         // 9
+        "  IF i = 2 THEN EXIT FOR\n" +        // 10
+        "  n = n + 1\n" +                     // 11
+        " NEXT\n" +                           // 12
+        " WHILE n > 0\n" +                    // 13
+        "  n = n - 4\n" +                     // 14
+        "  IF n < 3 THEN EXIT WHILE\n" +      // 15
+        " WEND\n" +                           // 16
+        "END ON\n";                           // 17
+
+    /// <summary>
+    /// Loops test at the bottom (docs/Bytecode.md, Code shape), yet stop as when they tested
+    /// at the top: a FOR line once, as the loop starts; a WHILE line before every test; the
+    /// body's lines every pass.
+    /// </summary>
+    [Fact]
+    public void LoopsStopAsTheyAlwaysHave()
+    {
+        var s = new ThingSession(Run.Kernel, DeviceInfo.Stm8s003f3);
+        s.Upload(Loops);
+        var lines = new List<int>();
+        while (s.Step(0.5) == SessionStop.Statement) lines.Add(s.CurrentLine);
+        Assert.Equal(new[] { 3, 4, 4, 4, 6, 7, 6, 7, 6, 9, 10, 11, 10, 10, 13, 14, 15, 13, 14, 15, 15, 17 }, lines);
+
+        foreach (var (line, stops) in new[] { (3, 1), (4, 3), (6, 3), (9, 1), (13, 2), (14, 2) })
+        {
+            var t = new ThingSession(Run.Kernel, DeviceInfo.Stm8s003f3);
+            t.Upload(Loops);
+            t.Breakpoints.Add(line);
+            t.UpdateBreakpoints();
+            int seen = 0;
+            while (t.Run(0.5) == SessionStop.Breakpoint)
+            {
+                Assert.Equal(line, t.CurrentLine);
+                seen++;
+            }
+            Assert.True(stops == seen, $"line {line}: {seen} stops, expected {stops}");
+        }
+
+        var r = new ThingSession(Run.Kernel, DeviceInfo.Stm8s003f3);
+        r.Upload(Loops);
+        Assert.Equal(SessionStop.Statement, r.RunTo(0.5, 6));
+        Assert.Equal("0", r.Globals().Single(v => v.Name == "j").Value);
+        Assert.Equal(SessionStop.Statement, r.StepOver(0.5, r.CallDepth));
+        Assert.Equal(7, r.CurrentLine);
+        Assert.Equal(SessionStop.Statement, r.StepOver(0.5, r.CallDepth));
+        Assert.Equal(6, r.CurrentLine);
+    }
+
     [Fact]
     public void RunFreeIgnoresBreakpoints()
     {

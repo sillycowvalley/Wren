@@ -188,6 +188,31 @@ Colours: 0 clear, 1 set, 2 invert. Pins: PA1 0, PA2 1, PA3 2, PD2 3, PD3 4; on t
 Thing, M2 (PA1) 0, M1 (PA2) 1, M0 (PA3) 2.
 Fonts: TINY 0, SMALL 1, NORMAL 2, LARGE 3 (4-7 are LARGE too).
 
+## Code shape
+
+What the compiler makes of the language, where the shape matters to the debugger:
+
+- Each statement's first byte is a statement start in the line table (DIM makes no code).
+  END ON, END SUB and END FUNCTION are statement starts too, where a step stops last.
+- `FOR v = a TO b STEP s`: v = a, then b into a hidden local unless it is a constant (so
+  the limit is taken once), then a `JMP` to the test, left out when a and b are constants
+  that let the first pass run. The body follows, then v = v + s and the test at the
+  bottom: `v b LE JNZ body` (`GE` for a negative step). The FOR line's statement is the
+  start (v = a); the step and the test belong to no statement, so a step goes from the
+  body's last statement to its first. v + s past 32767 wraps, and the loop goes on.
+- `WHILE c`: a `JMP` to the test, the body, then the test, `c JNZ body`. The WHILE line's
+  statement is the test, so its breakpoint stops before every test, the first included.
+  `WHILE` with a constant condition tests nothing: `WHILE 1` is the body and a `JMP` back.
+- A test against 0 is left out: `IF x = 0` is `x JNZ`, `IF x <> 0` and `IF x` are `x JZ`,
+  `NOT` turns the jump round. As a value, `x = 0` is `x NOT`.
+- Constant expressions are worked out when compiling, as the VM would (a constant division
+  by 0 is a compile error); `x + c` with a small negative c is `x -c SUB`, `x + 0` is `x`,
+  and `x * 2^k` (k 1 to 8) is `x k SHL`.
+- A jump to a `JMP` goes to its target; a `JMP` to the next instruction, and code that no
+  jump reaches after a `JMP`, `RET` or `RETV`, are left out (so a statement that can never
+  run, such as END FUNCTION after a RETURN, has no statement start). A jump is never moved
+  past a statement start.
+
 ## Calls
 
 `CALL` saves the return address and the frame pointer on the VM's call stack.

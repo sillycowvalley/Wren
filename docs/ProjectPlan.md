@@ -85,8 +85,8 @@ on the OLED Thing and the emulator, with a message. The release zip leaves out
    b0–b7, so inputs left open read 1 (`PULLUPS` changes that). Programs reach a Thing over
    SWIM (Wren.Link). Install kernel first tells the board from its firmware or by asking
    for the OLED on I2C, and installs that board's kernel.
-4. **Wren BASIC (done).** The OLED board's own behaviour is 993 bytes of BASIC with the
-   LARGE glyphs it carries, the LED board's 625.
+4. **Wren BASIC (done).** The OLED board's own behaviour is 963 bytes of BASIC with the
+   LARGE glyphs it carries, the LED board's 600.
 5. **Debugging on the Thing (built).** On **Debug → Target → Thing on the programmer** the
    main window runs and debugs a program on a real Thing with the same keys as the
    emulator, through the chip's debug module and no kernel code (`ThingDebugger`):
@@ -133,7 +133,8 @@ The design is in [Design.md](Design.md) and the bytecode and FAT in [Bytecode.md
   and the OLED's I2C takes the wire's time (a `SHOW` about 6 ms at 400 kHz), so a program
   runs at the Thing's speed. `programs/OledThing/Timing.bas` on a real OLED Thing with kernel
   version 5 showed LOOP 125, SHOW 119, DRAW 69 ms, where the emulator shows 128, 119 and 68;
-  with version 6 the Thing and the emulator both show 53, 118 and 66. The status bar shows the emulator's speed against the Thing's; below 100% the
+  with version 6 the Thing and the emulator both show 53, 118 and 66. The compiler's tighter
+  loops since then make it 51, 118 and 65 in the emulator. The status bar shows the emulator's speed against the Thing's; below 100% the
   computer cannot keep up.
 - Speed: a loop that writes no RAM and touches no peripheral (the kernel's idle loop) is
   fast-forwarded to the next timer or I2C event rather than run, with the same result to the
