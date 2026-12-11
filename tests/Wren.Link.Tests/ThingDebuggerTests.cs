@@ -242,6 +242,45 @@ public class ThingDebuggerTests
         Assert.Equal(6, Global(d, "s"));
     }
 
+    /// <summary>
+    /// A WHILE's test runs at the loop's bottom (docs/Bytecode.md, Code shape): its line's
+    /// breakpoint, on the test's first byte, still stops before every test, the first one
+    /// included, and a step still goes WHILE, body, WHILE.
+    /// </summary>
+    [Fact]
+    public async Task AWhileStopsBeforeEveryTest()
+    {
+        const string loop = "DIM j, s\nON START\n j = 0\n WHILE j < 3\n  j = j + 1\n WEND\n s = j\nEND ON\n";
+        var (thing, d) = await Ready();
+        d.Breakpoints.Add(4);
+        await d.StartAsync(Compile(loop), debug: true);
+        var seen = new List<short>();
+        for (int round = 0; round < 4; round++)
+        {
+            await UntilPaused(thing, d);
+            Assert.Equal(4, d.CurrentLine);
+            seen.Add(Global(d, "j"));
+            await d.ContinueAsync();
+        }
+        Assert.Equal(new short[] { 0, 1, 2, 3 }, seen);
+        await RunPolling(thing, d, 0.05);
+        await d.RefreshAsync();
+        Assert.Equal(ThingRunState.Running, d.State);
+        Assert.Equal(3, Global(d, "s"));
+
+        var (thing2, d2) = await Ready();
+        await d2.StartAsync(Compile(loop), debug: true, stopAtFirst: true);
+        await UntilPaused(thing2, d2);
+        var lines = new List<int> { d2.CurrentLine };
+        for (int i = 0; i < 9; i++)
+        {
+            await d2.StepIntoAsync();
+            await UntilPaused(thing2, d2);
+            lines.Add(d2.CurrentLine);
+        }
+        Assert.Equal(new[] { 3, 4, 5, 4, 5, 4, 5, 4, 7, 8 }, lines);
+    }
+
     [Fact]
     public async Task AStepThenContinueDoesNotStopAgainOnTheSameLine()
     {

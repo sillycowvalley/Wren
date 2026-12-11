@@ -351,7 +351,7 @@ to be checked against the datasheet, `docs/ProjectPlan.md` open question 6), so 
 less spare store for wear-levelling. **The Wren 24 kernel keeps its serial code in the first 12 blocks of the
 program store** ($9680-$997F, 768 bytes): its FAT marks them $FD ("kernel") and its UBC
 lock covers them (102 blocks), so programs on Wren 24 get 26 blocks (1,664 bytes; the
-OLED board's own program is 993, 16 blocks). Only a Wren that knows FAT version 3 uploads to such a
+OLED board's own program is 963, 16 blocks). Only a Wren that knows FAT version 3 uploads to such a
 board, and it plans around the $FD blocks. One thing is open: the FAT's 8-bit write counts
 stop at 255, after which wear-levelling picks the lowest blocks every time, which matters
 only on the S103.

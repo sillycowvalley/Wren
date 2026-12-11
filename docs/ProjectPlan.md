@@ -85,8 +85,8 @@ on the OLED Thing and the emulator, with a message. The release zip leaves out
    b0–b7, so inputs left open read 1 (`PULLUPS` changes that). Programs reach a Thing over
    SWIM (Wren.Link). Install kernel first tells the board from its firmware or by asking
    for the OLED on I2C, and installs that board's kernel.
-4. **Wren BASIC (done).** The OLED board's own behaviour is 993 bytes of BASIC with the
-   LARGE glyphs it carries, the LED board's 625.
+4. **Wren BASIC (done).** The OLED board's own behaviour is 963 bytes of BASIC with the
+   LARGE glyphs it carries, the LED board's 600.
 5. **Debugging on the Thing (built).** On **Debug → Target → Thing on the programmer** the
    main window runs and debugs a program on a real Thing with the same keys as the
    emulator, through the chip's debug module and no kernel code (`ThingDebugger`):
