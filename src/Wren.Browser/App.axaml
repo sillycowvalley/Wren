@@ -1,0 +1,16 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="Wren.App"
+             RequestedThemeVariant="Light">
+  <!-- The browser cannot carry Segoe UI and Consolas: Selawik and Cascadia Mono stand in (Assets/Fonts). -->
+  <Application.Resources>
+    <FontFamily x:Key="WrenUiFont">fonts:Wren#Selawik</FontFamily>
+    <FontFamily x:Key="WrenCodeFont">fonts:Wren#Cascadia Mono</FontFamily>
+  </Application.Resources>
+
+  <Application.Styles>
+    <SimpleTheme />
+    <StyleInclude Source="avares://AvaloniaEdit/Themes/Simple/AvaloniaEdit.xaml" />
+    <StyleInclude Source="avares://Wren.Ui/Styles/Win7.axaml" />
+  </Application.Styles>
+</Application>

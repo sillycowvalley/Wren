@@ -1,8 +1,7 @@
-<Window xmlns="https://github.com/avaloniaui"
+<local:HostedView xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="Wren.WearWindow"
-        Title="Wren — Program store wear"
-        Width="640" Height="600" MinWidth="520" MinHeight="420">
+        xmlns:local="using:Wren"
+        x:Class="Wren.WearView">
   <DockPanel Margin="12">
     <TextBlock Name="Summary" DockPanel.Dock="Top" TextWrapping="Wrap" FontWeight="SemiBold" Margin="0,0,0,4" />
     <TextBlock Name="Parts" DockPanel.Dock="Top" TextWrapping="Wrap" Margin="0,0,0,4" />
@@ -17,4 +16,4 @@
       </ScrollViewer>
     </HeaderedContentControl>
   </DockPanel>
-</Window>
+</local:HostedView>

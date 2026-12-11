@@ -29,27 +29,27 @@ public class ThingDebuggerTests
         " a = a + t\n" +                // 10
         "END SUB\n";                    // 11
 
-    private static (OledThing Thing, ThingDebugger Debugger) Ready()
+    private static async Task<(OledThing Thing, ThingDebugger Debugger)> Ready()
     {
         var thing = new OledThing();
-        var link = new ThingLink(new PicoLink(new FakePico(thing.Mcu)), "COM9");
-        link.Link.Sleep = _ => { };
-        link.Target.Connect();
-        link.Programmer.InstallKernel(Kernel.Image);
-        link.Target.Connect();
+        var link = await ThingLink.ConnectAsync(new PicoLink(new FakePico(thing.Mcu)), "COM9");
+        link.Link.Delay = _ => Task.CompletedTask;
+        await link.Target.ConnectAsync();
+        await link.Programmer.InstallKernelAsync(Kernel.Image);
+        await link.Target.ConnectAsync();
         return (thing, new ThingDebugger(link, Kernel));
     }
 
     /// <summary>The same, through the simulated ST-LINK, which runs SWIM at high speed.</summary>
-    private static (OledThing Thing, ThingDebugger Debugger, FakeStLink Fake) ReadyOnStLink()
+    private static async Task<(OledThing Thing, ThingDebugger Debugger, FakeStLink Fake)> ReadyOnStLink()
     {
         var thing = new OledThing();
         var fake = new FakeStLink(thing.Mcu);
-        var link = new ThingLink(fake);
-        link.Link.Sleep = _ => { };
-        link.Target.Connect();
-        link.Programmer.InstallKernel(Kernel.Image);
-        link.Target.Connect();
+        var link = await ThingLink.ConnectAsync(fake);
+        link.Link.Delay = _ => Task.CompletedTask;
+        await link.Target.ConnectAsync();
+        await link.Programmer.InstallKernelAsync(Kernel.Image);
+        await link.Target.ConnectAsync();
         Assert.True(link.Target.HighSpeed);
         return (thing, new ThingDebugger(link, Kernel), fake);
     }
@@ -62,23 +62,23 @@ public class ThingDebuggerTests
     }
 
     /// <summary>Runs the chip until the debugger reports a pause, as the IDE's tick does.</summary>
-    private static void UntilPaused(OledThing thing, ThingDebugger d, double seconds = 1)
+    private static async Task UntilPaused(OledThing thing, ThingDebugger d, double seconds = 1)
     {
         for (int i = 0; i < seconds / 0.002 && d.State != ThingRunState.Paused; i++)
         {
             thing.Mcu.Run(0.002);
-            d.Poll();
+            await d.PollAsync();
         }
         Assert.Equal(ThingRunState.Paused, d.State);
     }
 
     /// <summary>Runs the chip for a while, polling as the IDE's tick does.</summary>
-    private static void RunPolling(OledThing thing, ThingDebugger d, double seconds)
+    private static async Task RunPolling(OledThing thing, ThingDebugger d, double seconds)
     {
         for (int i = 0; i < seconds / 0.002; i++)
         {
             thing.Mcu.Run(0.002);
-            d.Poll();
+            await d.PollAsync();
         }
     }
 
@@ -86,10 +86,10 @@ public class ThingDebuggerTests
         short.Parse(d.Globals().Single(v => v.Name == name).Value.Split(' ')[0]);
 
     [Fact]
-    public void StartWithoutDebuggingUploadsAndRuns()
+    public async Task StartWithoutDebuggingUploadsAndRuns()
     {
-        var (thing, d) = Ready();
-        d.Start(Compile(Source), debug: false);
+        var (thing, d) = await Ready();
+        await d.StartAsync(Compile(Source), debug: false);
         Assert.False(thing.Mcu.Debug.SwimActive);
         thing.Mcu.Run(0.1);
         int vars = Kernel.Symbol("VARS");
@@ -97,68 +97,68 @@ public class ThingDebuggerTests
     }
 
     [Fact]
-    public void StartsUnderTheDebuggerThroughAnStLinkAtHighSpeed()
+    public async Task StartsUnderTheDebuggerThroughAnStLinkAtHighSpeed()
     {
         // The debug start rewrites SWIM_CSR; dropping its HS bit left the chip at low speed and
         // the ST-LINK at high, and the ST-LINK reported no response (seen on the bench).
-        var (thing, d, fake) = ReadyOnStLink();
+        var (thing, d, fake) = await ReadyOnStLink();
         var program = Compile(Source);
         d.Breakpoints.Add(10);
-        d.Start(program, debug: true);
+        await d.StartAsync(program, debug: true);
         Assert.True(fake.HighSpeed);
-        UntilPaused(thing, d);
+        await UntilPaused(thing, d);
         Assert.Equal(10, d.CurrentLine);
-        d.StepInto();
-        UntilPaused(thing, d);
+        await d.StepIntoAsync();
+        await UntilPaused(thing, d);
         Assert.Equal(11, d.CurrentLine);
-        d.Stop();
+        await d.StopAsync();
         Assert.False(thing.Mcu.Debug.SwimActive);
     }
 
     [Theory]
     [InlineData(StLink.ErrorPolls + 2, false)]   // the SRST answered no response for longer than its polls wait
     [InlineData(2, true)]                         // the SRST left the chip at low speed
-    public void StartsUnderTheDebuggerThroughAnStLinkWhoseResetIsSlowOrDropsHighSpeed(int noResponsePolls, bool dropsHighSpeed)
+    public async Task StartsUnderTheDebuggerThroughAnStLinkWhoseResetIsSlowOrDropsHighSpeed(int noResponsePolls, bool dropsHighSpeed)
     {
-        var (thing, d, fake) = ReadyOnStLink();
+        var (thing, d, fake) = await ReadyOnStLink();
         fake.ResetNoResponsePolls = noResponsePolls;
         fake.ResetDropsHighSpeed = dropsHighSpeed;
         d.Breakpoints.Add(10);
-        d.Start(Compile(Source), debug: true);
+        await d.StartAsync(Compile(Source), debug: true);
         Assert.True(fake.HighSpeed);
-        UntilPaused(thing, d);
+        await UntilPaused(thing, d);
         Assert.Equal(10, d.CurrentLine);
-        d.Stop();
+        await d.StopAsync();
         Assert.False(thing.Mcu.Debug.SwimActive);
     }
 
     [Fact]
-    public void ADebugStartFailsWhenTheThingNeverAnswersAfterTheReset()
+    public async Task ADebugStartFailsWhenTheThingNeverAnswersAfterTheReset()
     {
-        var (_, d, fake) = ReadyOnStLink();
+        var (_, d, fake) = await ReadyOnStLink();
         fake.SilentAfterReset = true;
-        var ex = Assert.Throws<LinkException>(() => d.Start(Compile(Source), debug: true));
+        var ex = await Assert.ThrowsAsync<LinkException>(() => d.StartAsync(Compile(Source), debug: true));
         Assert.StartsWith("SWIM: the target did not answer", ex.Message);
     }
 
     [Fact]
-    public void StartsAgainThroughAnStLinkWhenTheThingHoldsTheProgram()
+    public async Task StartsAgainThroughAnStLinkWhenTheThingHoldsTheProgram()
     {
-        var (thing, d, _) = ReadyOnStLink();
+        var (thing, d, _) = await ReadyOnStLink();
         var program = Compile(Source);
-        d.Start(program, debug: true, stopAtFirst: true);
-        UntilPaused(thing, d);
+        await d.StartAsync(program, debug: true, stopAtFirst: true);
+        await UntilPaused(thing, d);
         Assert.Equal(3, d.CurrentLine);
-        d.Start(program, debug: true, stopAtFirst: true);     // the second F5: nothing uploaded
-        UntilPaused(thing, d);
+        await d.StartAsync(program, debug: true, stopAtFirst: true);     // the second F5: nothing uploaded
+        await UntilPaused(thing, d);
         Assert.Equal(3, d.CurrentLine);
     }
 
     [Fact]
-    public void StartsWithoutDebuggingThroughAnStLink()
+    public async Task StartsWithoutDebuggingThroughAnStLink()
     {
-        var (thing, d, _) = ReadyOnStLink();
-        d.Start(Compile(Source), debug: false);
+        var (thing, d, _) = await ReadyOnStLink();
+        await d.StartAsync(Compile(Source), debug: false);
         Assert.False(thing.Mcu.Debug.SwimActive);
         thing.Mcu.Run(0.1);
         int vars = Kernel.Symbol("VARS");
@@ -166,138 +166,138 @@ public class ThingDebuggerTests
     }
 
     [Fact]
-    public void StepsStatementByStatementIntoSubs()
+    public async Task StepsStatementByStatementIntoSubs()
     {
-        var (thing, d) = Ready();
-        d.Start(Compile(Source), debug: true, stopAtFirst: true);
-        UntilPaused(thing, d);
+        var (thing, d) = await Ready();
+        await d.StartAsync(Compile(Source), debug: true, stopAtFirst: true);
+        await UntilPaused(thing, d);
         var lines = new List<int> { d.CurrentLine };
         for (int i = 0; i < 6; i++)
         {
-            d.StepInto();
-            UntilPaused(thing, d);
+            await d.StepIntoAsync();
+            await UntilPaused(thing, d);
             lines.Add(d.CurrentLine);
         }
         Assert.Equal(new[] { 3, 4, 9, 10, 11, 5, 6 }, lines);   // END SUB and END ON are stops too
     }
 
     [Fact]
-    public void StepOverAndStepOut()
+    public async Task StepOverAndStepOut()
     {
-        var (thing, d) = Ready();
-        d.Start(Compile(Source), debug: true, stopAtFirst: true);
-        UntilPaused(thing, d);                       // 3
-        d.StepOver(); UntilPaused(thing, d);         // 4
-        d.StepOver(); UntilPaused(thing, d);
+        var (thing, d) = await Ready();
+        await d.StartAsync(Compile(Source), debug: true, stopAtFirst: true);
+        await UntilPaused(thing, d);                       // 3
+        await d.StepOverAsync(); await UntilPaused(thing, d);         // 4
+        await d.StepOverAsync(); await UntilPaused(thing, d);
         Assert.Equal(5, d.CurrentLine);              // the SUB ran without stopping
         Assert.Equal(11, Global(d, "a"));
 
-        var (thing2, d2) = Ready();
-        d2.Start(Compile(Source), debug: true, stopAtFirst: true);
-        UntilPaused(thing2, d2);
-        d2.StepInto(); UntilPaused(thing2, d2);      // 4
-        d2.StepInto(); UntilPaused(thing2, d2);      // 9, in the SUB
+        var (thing2, d2) = await Ready();
+        await d2.StartAsync(Compile(Source), debug: true, stopAtFirst: true);
+        await UntilPaused(thing2, d2);
+        await d2.StepIntoAsync(); await UntilPaused(thing2, d2);      // 4
+        await d2.StepIntoAsync(); await UntilPaused(thing2, d2);      // 9, in the SUB
         Assert.Equal(1, d2.CallDepth);
-        d2.StepOut(); UntilPaused(thing2, d2);
+        await d2.StepOutAsync(); await UntilPaused(thing2, d2);
         Assert.Equal(5, d2.CurrentLine);
     }
 
     [Fact]
-    public void ABreakpointShowsLocalsAndContinueRunsOn()
+    public async Task ABreakpointShowsLocalsAndContinueRunsOn()
     {
-        var (thing, d) = Ready();
+        var (thing, d) = await Ready();
         d.Breakpoints.Add(10);
-        d.Start(Compile(Source), debug: true);
-        UntilPaused(thing, d);
+        await d.StartAsync(Compile(Source), debug: true);
+        await UntilPaused(thing, d);
         Assert.Equal(10, d.CurrentLine);
         Assert.Equal("Add", d.CurrentRoutine!.Name);
         var locals = d.Locals().ToDictionary(v => v.Name, v => v.Value);
         Assert.Equal("5", locals["n"]);
         Assert.Equal("10  ($000A)", locals["t"]);
         Assert.Equal(1, Global(d, "a"));
-        d.Continue();
+        await d.ContinueAsync();
         thing.Mcu.Run(0.05);
-        d.Refresh();
+        await d.RefreshAsync();
         Assert.Equal(ThingRunState.Running, d.State);
         Assert.Equal(11, Global(d, "b"));
     }
 
     [Fact]
-    public void ABreakpointInALoopStopsEveryTimeRound()
+    public async Task ABreakpointInALoopStopsEveryTimeRound()
     {
-        var (thing, d) = Ready();
+        var (thing, d) = await Ready();
         d.Breakpoints.Add(4);
-        d.Start(Compile("DIM i, s\nON START\n FOR i = 1 TO 3\n  s = s + i\n NEXT\nEND ON\n"), debug: true);
+        await d.StartAsync(Compile("DIM i, s\nON START\n FOR i = 1 TO 3\n  s = s + i\n NEXT\nEND ON\n"), debug: true);
         var seen = new List<short>();
         for (int round = 0; round < 3; round++)
         {
-            UntilPaused(thing, d);
+            await UntilPaused(thing, d);
             Assert.Equal(4, d.CurrentLine);
             seen.Add(Global(d, "i"));
-            d.Continue();
+            await d.ContinueAsync();
         }
         Assert.Equal(new short[] { 1, 2, 3 }, seen);
         thing.Mcu.Run(0.05);
-        d.Refresh();
+        await d.RefreshAsync();
         Assert.Equal(6, Global(d, "s"));
     }
 
     [Fact]
-    public void AStepThenContinueDoesNotStopAgainOnTheSameLine()
+    public async Task AStepThenContinueDoesNotStopAgainOnTheSameLine()
     {
-        var (thing, d) = Ready();
+        var (thing, d) = await Ready();
         d.Breakpoints.Add(4);
-        d.Start(Compile(Source), debug: true, stopAtFirst: true);
-        UntilPaused(thing, d);                       // 3, before its fetch
-        d.StepInto(); UntilPaused(thing, d);         // 4, which has the breakpoint
+        await d.StartAsync(Compile(Source), debug: true, stopAtFirst: true);
+        await UntilPaused(thing, d);                       // 3, before its fetch
+        await d.StepIntoAsync(); await UntilPaused(thing, d);         // 4, which has the breakpoint
         Assert.Equal(4, d.CurrentLine);
-        d.Continue();
-        RunPolling(thing, d, 0.05);
-        d.Refresh();
+        await d.ContinueAsync();
+        await RunPolling(thing, d, 0.05);
+        await d.RefreshAsync();
         Assert.Equal(ThingRunState.Running, d.State);
         Assert.Equal(11, Global(d, "b"));
     }
 
     [Fact]
-    public void RunToCursorAndBreakAll()
+    public async Task RunToCursorAndBreakAll()
     {
-        var (thing, d) = Ready();
-        d.Start(Compile(Source), debug: true, stopAtFirst: true);
-        UntilPaused(thing, d);
-        d.RunToCursor(10);
-        UntilPaused(thing, d);
+        var (thing, d) = await Ready();
+        await d.StartAsync(Compile(Source), debug: true, stopAtFirst: true);
+        await UntilPaused(thing, d);
+        await d.RunToCursorAsync(10);
+        await UntilPaused(thing, d);
         Assert.Equal(10, d.CurrentLine);
 
-        var (thing2, d2) = Ready();
-        d2.Start(Compile("DIM n\nON EVERY 5\n n = n + 1\nEND ON\n"), debug: true);
+        var (thing2, d2) = await Ready();
+        await d2.StartAsync(Compile("DIM n\nON EVERY 5\n n = n + 1\nEND ON\n"), debug: true);
         thing2.Mcu.Run(0.05);
-        d2.Pause();
-        UntilPaused(thing2, d2);
+        await d2.PauseAsync();
+        await UntilPaused(thing2, d2);
         Assert.Equal(3, d2.CurrentLine);
     }
 
     [Fact]
-    public void RefreshReadsAProgramWhileItRunsAndTheTickFreezesWhileStalled()
+    public async Task RefreshReadsAProgramWhileItRunsAndTheTickFreezesWhileStalled()
     {
-        var (thing, d) = Ready();
-        d.Start(Compile("DIM n\nON EVERY 10\n n = n + 1\nEND ON\n"), debug: true);
+        var (thing, d) = await Ready();
+        await d.StartAsync(Compile("DIM n\nON EVERY 10\n n = n + 1\nEND ON\n"), debug: true);
         thing.Mcu.Run(0.105);
-        d.Refresh();
+        await d.RefreshAsync();
         short first = Global(d, "n");
         Assert.InRange(first, 9, 11);
         thing.Mcu.Run(0.1);
-        d.Refresh();
+        await d.RefreshAsync();
         Assert.InRange(Global(d, "n") - first, 9, 11);
     }
 
     [Fact]
-    public void StopLeavesTheThingRunningOnItsOwn()
+    public async Task StopLeavesTheThingRunningOnItsOwn()
     {
-        var (thing, d) = Ready();
+        var (thing, d) = await Ready();
         d.Breakpoints.Add(10);
-        d.Start(Compile(Source), debug: true);
-        UntilPaused(thing, d);
-        d.Stop();
+        await d.StartAsync(Compile(Source), debug: true);
+        await UntilPaused(thing, d);
+        await d.StopAsync();
         Assert.False(thing.Mcu.Debug.SwimActive);
         thing.Mcu.Run(0.1);
         int vars = Kernel.Symbol("VARS");
@@ -305,117 +305,117 @@ public class ThingDebuggerTests
     }
 
     [Fact]
-    public void OnlyTwoBreakpointsAreArmed()
+    public async Task OnlyTwoBreakpointsAreArmed()
     {
-        var (thing, d) = Ready();
+        var (thing, d) = await Ready();
         d.Breakpoints.UnionWith(new[] { 3, 4, 5, 6 });
-        d.Start(Compile(Source), debug: true);
-        UntilPaused(thing, d);
+        await d.StartAsync(Compile(Source), debug: true);
+        await UntilPaused(thing, d);
         Assert.Equal(new[] { 3, 4 }, d.ArmedBreakpoints);   // 6 has no statement
     }
 
     [Fact]
-    public void TheKernelNeverSleepsSoAnIdleProgramCanBeReadAndPaused()
+    public async Task TheKernelNeverSleepsSoAnIdleProgramCanBeReadAndPaused()
     {
         // The program finishes ON START and waits for events; a kernel that slept in WFI
         // would be out of SWIM's reach now (the simulated Pico refuses it, as the chip does).
-        var (thing, d) = Ready();
-        d.Start(Compile("DIM n, m\nON START\n n = 42\nEND ON\nON CHANGE\n m = VALUE\nEND ON\n"), debug: true);
-        RunPolling(thing, d, 0.05);
+        var (thing, d) = await Ready();
+        await d.StartAsync(Compile("DIM n, m\nON START\n n = 42\nEND ON\nON CHANGE\n m = VALUE\nEND ON\n"), debug: true);
+        await RunPolling(thing, d, 0.05);
         Assert.Equal(CpuState.Running, thing.Mcu.Cpu.State);
-        d.Refresh();
+        await d.RefreshAsync();
         Assert.Equal(ThingRunState.Running, d.State);
         Assert.Equal(42, Global(d, "n"));
-        d.Pause();                                  // idle: it stops at the next statement to come
+        await d.PauseAsync();                                  // idle: it stops at the next statement to come
         thing.SetInputs(0x5A);
-        UntilPaused(thing, d);
+        await UntilPaused(thing, d);
         Assert.Equal(6, d.CurrentLine);
         Assert.Equal(0x5A, d.EventValue);
     }
 
     [Fact]
-    public void SteppingOverTheEndOfAHandlerRunsOn()
+    public async Task SteppingOverTheEndOfAHandlerRunsOn()
     {
-        var (thing, d) = Ready();
-        d.Start(Compile("DIM n\nON CHANGE\n n = n + 1\n n = n + 1\nEND ON\n"), debug: true, stopAtFirst: true);
-        UntilPaused(thing, d);                       // 3, in the CHANGE at start
-        d.StepOver(); UntilPaused(thing, d);
+        var (thing, d) = await Ready();
+        await d.StartAsync(Compile("DIM n\nON CHANGE\n n = n + 1\n n = n + 1\nEND ON\n"), debug: true, stopAtFirst: true);
+        await UntilPaused(thing, d);                       // 3, in the CHANGE at start
+        await d.StepOverAsync(); await UntilPaused(thing, d);
         Assert.Equal(4, d.CurrentLine);
-        d.StepOver(); UntilPaused(thing, d);
+        await d.StepOverAsync(); await UntilPaused(thing, d);
         Assert.Equal(5, d.CurrentLine);              // END ON
-        d.StepOver();                                // off the end of the handler
-        RunPolling(thing, d, 0.02);
+        await d.StepOverAsync();                                // off the end of the handler
+        await RunPolling(thing, d, 0.02);
         Assert.Equal(ThingRunState.Running, d.State);
         thing.SetInputs(0x0F);                       // the next CHANGE: it runs, no stop
-        RunPolling(thing, d, 0.05);
-        d.Refresh();
+        await RunPolling(thing, d, 0.05);
+        await d.RefreshAsync();
         Assert.Equal(ThingRunState.Running, d.State);
         Assert.Equal(4, Global(d, "n"));
     }
 
     [Fact]
-    public void ARemovedBreakpointInAHandlerStopsNoMore()
+    public async Task ARemovedBreakpointInAHandlerStopsNoMore()
     {
-        var (thing, d) = Ready();
+        var (thing, d) = await Ready();
         d.Breakpoints.Add(3);
-        d.Start(Compile("DIM n\nON CHANGE\n n = n + 1\nEND ON\n"), debug: true);
-        UntilPaused(thing, d);                       // the CHANGE at start
+        await d.StartAsync(Compile("DIM n\nON CHANGE\n n = n + 1\nEND ON\n"), debug: true);
+        await UntilPaused(thing, d);                       // the CHANGE at start
         Assert.Equal(3, d.CurrentLine);
         d.Breakpoints.Clear();                       // removed while paused
-        d.UpdateBreakpoints();
-        d.Continue();
-        RunPolling(thing, d, 0.02);
+        await d.UpdateBreakpointsAsync();
+        await d.ContinueAsync();
+        await RunPolling(thing, d, 0.02);
         thing.SetInputs(0x0F);
-        RunPolling(thing, d, 0.05);
+        await RunPolling(thing, d, 0.05);
         thing.SetInputs(0xF0);
-        RunPolling(thing, d, 0.05);
-        d.Refresh();
+        await RunPolling(thing, d, 0.05);
+        await d.RefreshAsync();
         Assert.Equal(ThingRunState.Running, d.State);
         Assert.Equal(3, Global(d, "n"));
 
         d.Breakpoints.Add(3);                        // set and removed again while running
-        d.UpdateBreakpoints();
+        await d.UpdateBreakpointsAsync();
         thing.SetInputs(0x0F);
-        UntilPaused(thing, d);
-        d.Continue();
-        RunPolling(thing, d, 0.02);
+        await UntilPaused(thing, d);
+        await d.ContinueAsync();
+        await RunPolling(thing, d, 0.02);
         d.Breakpoints.Clear();
-        d.UpdateBreakpoints();
+        await d.UpdateBreakpointsAsync();
         thing.SetInputs(0xF0);
-        RunPolling(thing, d, 0.05);
-        d.Refresh();
+        await RunPolling(thing, d, 0.05);
+        await d.RefreshAsync();
         Assert.Equal(ThingRunState.Running, d.State);
         Assert.Equal(5, Global(d, "n"));
     }
 
     [Fact]
-    public void TheDebuggerWorksOnAnLedThing()
+    public async Task TheDebuggerWorksOnAnLedThing()
     {
         var ledKernel = Kernel.Assemble(Path.Combine(AppContext.BaseDirectory, "firmware"), Board.LedThing);
         var thing = new LedThing();
         thing.Mcu.Load(DigicoolStandIn.Image(DigicoolStandIn.Led).Bytes);
-        var link = new ThingLink(new PicoLink(new FakePico(thing.Mcu)), "COM9");
-        link.Link.Sleep = _ => { };
-        link.Target.Connect();
-        link.Programmer.InstallKernel(new[] { Kernel.Image, ledKernel.Image });
-        var d = ThingDebugger.Attach(link, ledKernel);
+        var link = await ThingLink.ConnectAsync(new PicoLink(new FakePico(thing.Mcu)), "COM9");
+        link.Link.Delay = _ => Task.CompletedTask;
+        await link.Target.ConnectAsync();
+        await link.Programmer.InstallKernelAsync(new[] { Kernel.Image, ledKernel.Image });
+        var d = await ThingDebugger.AttachAsync(link, ledKernel);
         var program = Compiler.Compile("DIM n\nON START\n n = 7\n LEDS n\nEND ON\n", Board.LedThing);
         Assert.True(program.Success, string.Join("\n", program.Errors));
         d.Breakpoints.Add(4);
-        d.Start(program, debug: true);
+        await d.StartAsync(program, debug: true);
         for (int i = 0; i < 500 && d.State != ThingRunState.Paused; i++)
         {
             thing.Mcu.Run(0.002);
-            d.Poll();
+            await d.PollAsync();
         }
         Assert.Equal(ThingRunState.Paused, d.State);
         Assert.Equal(4, d.CurrentLine);
         Assert.Equal("7", d.Globals().Single(v => v.Name == "n").Value.ToString());
-        d.Continue();
+        await d.ContinueAsync();
         for (int i = 0; i < 20; i++)
         {
             thing.Mcu.Run(0.002);
-            d.Poll();
+            await d.PollAsync();
         }
         thing.TakeBrightness();
         thing.Mcu.Run(0.02);

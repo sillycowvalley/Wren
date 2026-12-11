@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wren</title>
+    <link rel="icon" type="image/png" href="wren.png" />
+    <!-- Chrome and Edge offer to install Wren as an app (its own window) from this. -->
+    <link rel="manifest" href="manifest.webmanifest" />
+    <style>
+        html, body { margin: 0; padding: 0; height: 100%; overflow: hidden; background: #DCE8F6; }
+        #out { height: 100%; }
+        .loading { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+                   font: 14px "Segoe UI", Tahoma, sans-serif; color: #1E3966; }
+        .track { width: 260px; height: 14px; border: 1px solid #7A96BC; border-radius: 3px; background: #FFFFFF; overflow: hidden; }
+        #bar { width: 0; height: 100%; background: linear-gradient(#9FE07F, #4CB82E); transition: width 0.2s; }
+    </style>
+</head>
+<body>
+    <div id="out"><div class="loading"><img src="wren.png" alt="" width="96" /><div class="track"><div id="bar"></div></div><div id="note">Loading Wren…</div></div></div>
+    <script type="module" src="./main.js"></script>
+</body>
+</html>

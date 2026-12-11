@@ -63,7 +63,7 @@ public class KernelDebuggerTests
     }
 
     [Fact]
-    public void AttachChecksTheBoardAndKernel()
+    public async Task AttachChecksTheBoardAndKernel()
     {
         var link = new KernelLink(new FakeWren24());
         var hello = link.Hello();
@@ -74,7 +74,7 @@ public class KernelDebuggerTests
     }
 
     [Fact]
-    public void StartWithoutDebuggingUploadsAndRuns()
+    public async Task StartWithoutDebuggingUploadsAndRuns()
     {
         var (fake, d) = Ready();
         d.Start(Compile(Source), debug: false);
@@ -87,7 +87,7 @@ public class KernelDebuggerTests
     }
 
     [Fact]
-    public void StartingTheSameProgramAgainWritesNothing()
+    public async Task StartingTheSameProgramAgainWritesNothing()
     {
         var program = Compile(Source);
         var (fake, d) = Ready(program);
@@ -97,7 +97,7 @@ public class KernelDebuggerTests
     }
 
     [Fact]
-    public void StepsStatementByStatementIntoSubs()
+    public async Task StepsStatementByStatementIntoSubs()
     {
         var (fake, d) = Ready();
         d.Start(Compile(Source), debug: true, stopAtFirst: true);
@@ -113,7 +113,7 @@ public class KernelDebuggerTests
     }
 
     [Fact]
-    public void StepOverAndStepOut()
+    public async Task StepOverAndStepOut()
     {
         var (fake, d) = Ready();
         d.Start(Compile(Source), debug: true, stopAtFirst: true);
@@ -134,7 +134,7 @@ public class KernelDebuggerTests
     }
 
     [Fact]
-    public void ABreakpointShowsLocalsAndContinueRunsOn()
+    public async Task ABreakpointShowsLocalsAndContinueRunsOn()
     {
         var (fake, d) = Ready();
         d.Breakpoints.Add(10);
@@ -154,7 +154,7 @@ public class KernelDebuggerTests
     }
 
     [Fact]
-    public void ABreakpointInALoopStopsEveryTimeRound()
+    public async Task ABreakpointInALoopStopsEveryTimeRound()
     {
         var (fake, d) = Ready();
         d.Breakpoints.Add(4);
@@ -174,7 +174,7 @@ public class KernelDebuggerTests
     }
 
     [Fact]
-    public void RunToCursorAndBreakAll()
+    public async Task RunToCursorAndBreakAll()
     {
         var (fake, d) = Ready();
         d.Start(Compile(Source), debug: true, stopAtFirst: true);
@@ -192,7 +192,7 @@ public class KernelDebuggerTests
     }
 
     [Fact]
-    public void RefreshReadsAProgramWhileItRuns()
+    public async Task RefreshReadsAProgramWhileItRuns()
     {
         var (fake, d) = Ready();
         d.Start(Compile("DIM n\nON EVERY 10\n n = n + 1\nEND ON\n"), debug: true);
@@ -209,7 +209,7 @@ public class KernelDebuggerTests
     }
 
     [Fact]
-    public void ABreakpointAddedWhileRunningStops()
+    public async Task ABreakpointAddedWhileRunningStops()
     {
         var (fake, d) = Ready();
         d.Start(Compile("DIM n\nON EVERY 5\n n = n + 1\nEND ON\n"), debug: true);
@@ -227,7 +227,7 @@ public class KernelDebuggerTests
     }
 
     [Fact]
-    public void StopLeavesTheProgramRunningOnItsOwn()
+    public async Task StopLeavesTheProgramRunningOnItsOwn()
     {
         var (fake, d) = Ready();
         d.Breakpoints.Add(3);
@@ -242,7 +242,7 @@ public class KernelDebuggerTests
     }
 
     [Fact]
-    public void EightBreakpointsAreArmed()
+    public async Task EightBreakpointsAreArmed()
     {
         var program = Compile(string.Concat(Enumerable.Range(0, 12).Select(i => $"DIM v{i}\n")) + "ON START\n" +
             string.Concat(Enumerable.Range(0, 12).Select(i => $" v{i} = {i}\n")) + "END ON\n");
@@ -255,7 +255,7 @@ public class KernelDebuggerTests
     }
 
     [Fact]
-    public void ALostByteIsGotOverByAResync()
+    public async Task ALostByteIsGotOverByAResync()
     {
         var fake = new FakeWren24();
         var link = new KernelLink(fake);
@@ -267,35 +267,35 @@ public class KernelDebuggerTests
 public class Wren24InstallTests
 {
     [Fact]
-    public void InstallKernelPutsWren24sKernelOnAnOledBoardAndKeepsItsBlocks()
+    public async Task InstallKernelPutsWren24sKernelOnAnOledBoardAndKeepsItsBlocks()
     {
         var board = new Wren.Emu.OledThing(Wren.Emu.DeviceInfo.Stm8s103f3);
-        var link = new ThingLink(new PicoLink(new FakePico(board.Mcu)), "COM9");
-        link.Link.Sleep = _ => { };
-        link.Target.Connect();
+        var link = await ThingLink.ConnectAsync(new PicoLink(new FakePico(board.Mcu)), "COM9");
+        link.Link.Delay = _ => Task.CompletedTask;
+        await link.Target.ConnectAsync();
         string firmware = Path.Combine(AppContext.BaseDirectory, "firmware");
         var kernels = new[] { Board.OledThing, Board.LedThing, Board.Wren24 }.Select(b => Kernel.Assemble(firmware, b).Image).ToList();
-        link.Programmer.InstallKernel(kernels, wren24: true);
-        var info = link.Programmer.ReadInfo()!;
+        await link.Programmer.InstallKernelAsync(kernels, wren24: true);
+        var info = (await link.Programmer.ReadInfoAsync())!;
         Assert.Equal(Board.Wren24, info.Board);
         Assert.Equal(640, info.EepromSize);
-        var fat = link.Target.Read(ProgramStore.FatAddress, ProgramStore.FatSize);
+        var fat = await link.Target.ReadAsync(ProgramStore.FatAddress, ProgramStore.FatSize);
         Assert.All(Enumerable.Range(0, 12), b => Assert.Equal(ProgramStore.KernelBlock, fat[ProgramStore.ChainOffset + b]));
-        Assert.Equal(102, link.Target.ReadByte(ThingProgrammer.OptionUbc));
+        Assert.Equal(102, await link.Target.ReadByteAsync(ThingProgrammer.OptionUbc));
     }
 
     [Fact]
-    public void InstallKernelPutsTheOledKernelBackForEightInputs()
+    public async Task InstallKernelPutsTheOledKernelBackForEightInputs()
     {
         var board = new Wren.Emu.OledThing(Wren.Emu.DeviceInfo.Stm8s103f3);
-        var link = new ThingLink(new PicoLink(new FakePico(board.Mcu)), "COM9");
-        link.Link.Sleep = _ => { };
-        link.Target.Connect();
+        var link = await ThingLink.ConnectAsync(new PicoLink(new FakePico(board.Mcu)), "COM9");
+        link.Link.Delay = _ => Task.CompletedTask;
+        await link.Target.ConnectAsync();
         string firmware = Path.Combine(AppContext.BaseDirectory, "firmware");
         var kernels = new[] { Board.OledThing, Board.LedThing, Board.Wren24 }.Select(b => Kernel.Assemble(firmware, b).Image).ToList();
-        link.Programmer.InstallKernel(kernels, wren24: true);
-        Assert.Equal(Board.Wren24, link.Programmer.ReadInfo()!.Board);
-        link.Programmer.InstallKernel(kernels, wren24: false);
-        Assert.Equal(Board.OledThing, link.Programmer.ReadInfo()!.Board);
+        await link.Programmer.InstallKernelAsync(kernels, wren24: true);
+        Assert.Equal(Board.Wren24, (await link.Programmer.ReadInfoAsync())!.Board);
+        await link.Programmer.InstallKernelAsync(kernels, wren24: false);
+        Assert.Equal(Board.OledThing, (await link.Programmer.ReadInfoAsync())!.Board);
     }
 }

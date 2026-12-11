@@ -67,6 +67,24 @@ public sealed class FakeStLink : IUsbPipe
 
     private bool silent;
 
+    public Task WriteAsync(ReadOnlyMemory<byte> data)
+    {
+        Write(data.Span);
+        return Task.CompletedTask;
+    }
+
+    public Task ReadAsync(Memory<byte> buffer)
+    {
+        Read(buffer.Span);
+        return Task.CompletedTask;
+    }
+
+    public Task ResetAsync()
+    {
+        Reset();
+        return Task.CompletedTask;
+    }
+
     public void Write(ReadOnlySpan<byte> data)
     {
         if (Stalled) throw new LinkException($"writing {data.Length} bytes to pipe 02: {StallMessage}");

@@ -29,7 +29,9 @@ Digicool Things "8-bit OLED Thing" and "8-bit LED Thing". See `docs/ProjectPlan.
   describe compatibility is fine.
 
 ## Layout
-- `src/Wren` (Avalonia app), `src/Wren.Asm`, `src/Wren.Emu`, `src/Wren.Script` (BASIC
+- `src/Wren.Ui` (the app's screens, shared), `src/Wren` (the Windows app around them),
+  `src/Wren.Browser` (the same screens in the browser, published to GitHub Pages by
+  `web.yml`; what differs is behind `IWrenPlatform`), `src/Wren.Asm`, `src/Wren.Emu`, `src/Wren.Script` (BASIC
   compiler, FAT, debugging session), `src/Wren.Link` (ST-LINK V2 over WinUSB or a Pico
   over serial, SWIM, kernel install and program upload); tests in `tests/`.
   `tests/Wren.Link.Tests` has a simulated ST-LINK (`FakeStLink`) and PicoLink sketch
@@ -47,8 +49,8 @@ Digicool Things "8-bit OLED Thing" and "8-bit LED Thing". See `docs/ProjectPlan.
   LED Thing's parts are in `IF` blocks and `Leds.inc`); a change to it must leave the
   other board's kernel bytes unchanged unless that is the point.
 - `art/` holds the SVG sources for the wren and `art/Glyphs`, the hand-drawn NORMAL and LARGE
-  glyphs (built into Wren.Script; a program carries the ones it draws); `src/Wren/Assets` holds what the app uses
-  (`wren.ico`, `wren.png`, `wren-oled.png`).
+  glyphs (built into Wren.Script; a program carries the ones it draws); `src/Wren.Ui/Assets` holds the pictures the app uses
+  (`wren.png`, `wren-oled.png`) and `src/Wren/Assets` the Windows icon (`wren.ico`).
 - `docs/ProjectPlan.md` (plan, state), `docs/Design.md` (firmware design),
   `docs/Bytecode.md` (VM and FAT formats), `docs/OledThing.md` and `docs/LedThing.md`
   (the two Digicool boards' pins), `docs/DevelopmentBoard.md` (the hidden development board: an
@@ -71,7 +73,7 @@ Digicool Things "8-bit OLED Thing" and "8-bit LED Thing". See `docs/ProjectPlan.
 - Regenerating needs `sdcc` and `sdcc-ucsim` in a Linux container; the maintainer never needs them.
 
 ## Code rules
-- Avalonia UI for the app, in a Windows 7 look: the Simple theme with `src/Wren/Styles/Win7.axaml`
+- Avalonia UI for the app, in a Windows 7 look: the Simple theme with `src/Wren.Ui/Styles/Win7.axaml`
   (Segoe UI 9 pt, Aero light blues, glossy buttons, gradient menu bar, captioned group boxes). Commands
   live in a standard menu bar with the usual shortcuts, not in toolbars. Each library is
   UI-free and has its own test project, so it can be tested headless.

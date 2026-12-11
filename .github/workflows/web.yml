@@ -1,0 +1,70 @@
+# Publishes Wren in the browser (src/Wren.Browser) to GitHub Pages, at
+# https://sillycowvalley.github.io/Wren/, whenever main changes something it is built from.
+# It runs the Wren.Script tests first, then publishes with AOT compilation (the emulator runs
+# about four times faster than without), which needs the wasm-tools workload. Help → About
+# shows the version of the newest release notes (docs/ReleaseNotes).
+#
+# Once only, in the repository on github.com: Settings → Pages → Build and deployment →
+# Source: GitHub Actions.
+name: Web
+
+on:
+  push:
+    branches: [main]
+    paths: ['src/**', 'firmware/kernel/**', 'firmware/include/**', 'programs/**', 'docs/ReleaseNotes/**', '.github/workflows/web.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The runner may carry a newer SDK; Wren.Web is built with .NET 10's, as its workload is.
+      - name: Use the .NET 10 SDK
+        run: |
+          echo '{ "sdk": { "version": "10.0.100", "rollForward": "latestFeature" } }' > global.json
+
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: |
+            8.0.x
+            10.0.x
+
+      - name: Test the compiler and emulator
+        run: dotnet test tests/Wren.Script.Tests -c Release
+
+      - name: Install the WebAssembly build tools
+        run: |
+          dotnet --version
+          dotnet workload install wasm-tools
+
+      - name: Publish
+        run: |
+          version=$(ls docs/ReleaseNotes/*.md | xargs -n1 basename | sed 's/^v//; s/\.md$//' | sort -V | tail -1)
+          dotnet publish src/Wren.Browser -c Release -o publish -p:RunAOTCompilation=true -p:Version="${version:-1.0.0}"
+          # The loading screen's bar measures against this: the size of Wren's files.
+          find publish/wwwroot/_framework -type f ! -name '*.br' ! -name '*.gz' -printf '%s\n' | awk '{ s += $1 } END { print s }' > publish/wwwroot/size.txt
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: publish/wwwroot
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

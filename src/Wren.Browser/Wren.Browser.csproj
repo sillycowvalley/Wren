@@ -1,0 +1,49 @@
+<Project Sdk="Microsoft.NET.Sdk.WebAssembly">
+
+  <!--
+    Wren in the browser: the same screens as the Windows app (src/Wren.Ui, in Avalonia, drawn
+    by WebAssembly), with programs kept in the browser and a Thing reached through an ST-LINK
+    over WebUSB. The GitHub Pages workflow (web.yml) publishes it with AOT compilation.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0-browser</TargetFramework>
+    <OutputType>Exe</OutputType>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
+    <RootNamespace>Wren</RootNamespace>
+    <!-- The settings and the programs are kept as JSON through reflection, as on Windows. -->
+    <JsonSerializerIsReflectionEnabledByDefault>true</JsonSerializerIsReflectionEnabledByDefault>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Avalonia.Browser" Version="11.2.3" />
+    <PackageReference Include="Avalonia.Fonts.Inter" Version="11.2.3" />
+  </ItemGroup>
+
+  <!-- Selawik (made to match Segoe UI) and Cascadia Mono (for code), both Microsoft's, under
+       the SIL Open Font License (their licences are beside them). -->
+  <ItemGroup>
+    <AvaloniaResource Include="Assets\Fonts\*.ttf" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Wren.Ui\Wren.Ui.csproj" />
+  </ItemGroup>
+
+  <!-- The sheets Help and the Firmware window open, published beside the page. -->
+  <ItemGroup>
+    <Content Include="..\..\docs\Infographics\Wren_BASIC_Quick_Reference.png;..\..\docs\Infographics\Pico_Programmer_Wiring.png;..\..\docs\Infographics\StLink_Programmer_Wiring.png"
+             Link="wwwroot\docs\Infographics\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <!-- The kernel's sources (assembled in the browser) and the example programs, by name. -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\firmware\kernel\*.*;..\..\firmware\include\*.*" LogicalName="firmware/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\programs\OledThing\*.bas" LogicalName="programs/OledThing/%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\..\programs\LedThing\*.bas" LogicalName="programs/LedThing/%(Filename)%(Extension)" />
+  </ItemGroup>
+
+</Project>

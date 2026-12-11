@@ -5,14 +5,6 @@ using Wren.Script;
 
 namespace Wren;
 
-/// <summary>The settings for this run: read once at start, written when a window closes.</summary>
-internal static class SavedSettings
-{
-    public static AppSettings Current { get; } = AppSettings.Load(AppSettings.DefaultPath);
-
-    public static void Save() => Current.Save(AppSettings.DefaultPath);
-}
-
 /// <summary>
 /// Puts a window back where it was and keeps track of its normal (not maximised) bounds, which
 /// Avalonia does not expose, so they can be saved when it closes.

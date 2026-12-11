@@ -11,7 +11,7 @@ namespace Wren;
 /// serial port. Its calls take milliseconds, so they run one after another on a background
 /// thread; what the debugger last read is kept in a <see cref="ThingView"/> for the window to show.
 /// </summary>
-public partial class MainWindow
+public partial class MainView
 {
     private IThingDebugger? thing;
     private Task thingWork = Task.CompletedTask;
@@ -28,23 +28,21 @@ public partial class MainWindow
 
     /// <summary>
     /// How the window reaches the Thing, all on its own: the programmer that worked last if it
-    /// is there, else the first one found that answers. A headless check of the window
-    /// replaces it with one on the emulated Thing.
+    /// is there, else the first one found that answers (Platform.OpenThingAsync). A headless
+    /// check of the window replaces it with one on the emulated Thing.
     /// </summary>
-    internal static Func<Kernel, string?, IThingDebugger> OpenThing = (k, last) =>
+    internal static Func<Kernel, string?, Task<IThingDebugger>> OpenThing = async (k, last) =>
     {
-        var d = ThingDebugger.Find(k, last, out var found);
-        string name = found.ToString()!;
-        Dispatcher.UIThread.Post(() => SavedSettings.Current.LastProgrammer = name);
+        var (d, through) = await Host.Platform.OpenThingAsync(k, last);
+        Dispatcher.UIThread.Post(() => SavedSettings.Current.LastProgrammer = through);
         return d;
     };
 
     /// <summary>How the window reaches Wren 24: the serial port that answered last, else the first whose kernel answers.</summary>
-    internal static Func<Kernel, string?, IThingDebugger> OpenWren24 = (k, last) =>
+    internal static Func<Kernel, string?, Task<IThingDebugger>> OpenWren24 = async (k, last) =>
     {
-        var d = KernelDebugger.Find(k, last, out var found);
-        string port = found.Port;
-        Dispatcher.UIThread.Post(() => SavedSettings.Current.LastWren24Port = port);
+        var (d, through) = await Host.Platform.OpenWren24Async(k, last);
+        Dispatcher.UIThread.Post(() => SavedSettings.Current.LastWren24Port = through);
         return d;
     };
 
@@ -61,17 +59,17 @@ public partial class MainWindow
         ex is LinkException or IOException or InvalidOperationException or UnauthorizedAccessException or TimeoutException;
 
     /// <summary>Queues work for the Thing; done runs on the UI thread with what the work returned.</summary>
-    private void ThingQueue(Func<IThingDebugger?> work, Action<IThingDebugger?>? done = null)
+    private void ThingQueue(Func<Task<IThingDebugger?>> work, Action<IThingDebugger?>? done = null)
     {
         thingPending++;
-        thingWork = thingWork.ContinueWith(_ =>
+        thingWork = thingWork.ContinueWith(async _ =>
         {
             IThingDebugger? result = null;
             ThingView? view = null;
             string? error = null;
             try
             {
-                result = work();
+                result = await work();
                 if (result != null) view = Snapshot(result);
             }
             catch (Exception ex) when (Expected(ex))
@@ -91,22 +89,22 @@ public partial class MainWindow
                 shownLine = -1;
                 UpdateView();
             });
-        }, TaskScheduler.Default);
+        }, TaskScheduler.Default).Unwrap();
     }
 
-    private void ThingDo(Action<IThingDebugger> action, Action? done = null)
+    private void ThingDo(Func<IThingDebugger, Task> action, Action? done = null)
     {
         var d = thing;
         if (d == null) return;
-        ThingQueue(() =>
+        ThingQueue(async () =>
         {
-            action(d);
+            await action(d);
             return d;
         }, _ => done?.Invoke());
     }
 
     /// <summary>A failure the app caught at its last line of defence (App), shown in the Messages pane.</summary>
-    internal void Report(string text) => Say(text);
+    public void Report(string text) => Say(text);
 
     private void Say(string text) => Dispatcher.UIThread.Post(() =>
     {
@@ -130,7 +128,7 @@ public partial class MainWindow
     }
 
     /// <summary>Tells the Firmware window whether this window holds the Thing.</summary>
-    private void TellProgrammerWindow() => linkWindow?.HeldByMainWindow(thing is ThingDebugger, () =>
+    private void TellProgrammerWindow() => firmwareView?.HeldByMainWindow(thing is ThingDebugger, () =>
     {
         ThingStop();
         UpdateView();
@@ -171,18 +169,19 @@ public partial class MainWindow
         string? last = usb ? SavedSettings.Current.LastWren24Port : SavedSettings.Current.LastProgrammer;
         var open = usb ? OpenWren24 : OpenThing;
         var lines = session?.Breakpoints.ToList() ?? new List<int>();
-        if (!usb) linkWindow?.ReleaseThing();
+        var firmware = usb ? null : firmwareView;
         messages.Add(debug ? $"Starting the program on {RealBoard}, with the debugger…" : $"Starting the program on {RealBoard}…");
         SetMode(debug ? Mode.Debugging : Mode.Design);
         thingView = null;
-        ThingQueue(() =>
+        ThingQueue(async () =>
         {
-            var d = open(k, last);
+            if (firmware != null) await Dispatcher.UIThread.InvokeAsync(firmware.ReleaseThingAsync);     // the Firmware window lets go of the programmer first
+            var d = await open(k, last);
             try
             {
                 d.Progress += Say;
                 d.Breakpoints.UnionWith(lines);
-                d.Start(program, debug);
+                await d.StartAsync(program, debug);
             }
             catch
             {
@@ -213,11 +212,11 @@ public partial class MainWindow
             return;
         }
         thing = null;
-        ThingQueue(() =>
+        ThingQueue(async () =>
         {
             try
             {
-                d.Stop();
+                await d.StopAsync();
             }
             finally
             {
@@ -253,9 +252,9 @@ public partial class MainWindow
         if (mode == Mode.Debugging && DateTime.Now - thingRefreshed > TimeSpan.FromMilliseconds(250))
         {
             thingRefreshed = DateTime.Now;
-            ThingDo(d => d.Refresh());
+            ThingDo(d => d.RefreshAsync());
         }
-        else if (mode is Mode.Debugging or Mode.Stepping) ThingDo(d => d.Poll());
+        else if (mode is Mode.Debugging or Mode.Stepping) ThingDo(d => d.PollAsync());
     }
 
     private void ThingBreakpointsChanged()
@@ -266,7 +265,7 @@ public partial class MainWindow
         {
             d.Breakpoints.Clear();
             d.Breakpoints.UnionWith(lines);
-            d.UpdateBreakpoints();
+            return d.UpdateBreakpointsAsync();
         }, WarnIfTooManyBreakpoints);
     }
 
