@@ -256,11 +256,12 @@ public sealed class Stm8Device : IBus
             Cpu.Step();
         }
         int master = cpuCycles * Clock.CpuDivider;
-        // Only TIM4, the ADC and UART1 count time; the others act when their registers are written.
+        // Only TIM4, the ADC, UART1 and I2C count time; the others act when their registers are written.
         if (!Debug.FreezesTim4 && Clock.Tim4Clocked) Tim4.Tick(master);
         if (Clock.AdcClocked) Adc.Tick(master);
         if (Clock.Uart1Clocked) Uart1.Tick(master);
-        HsiTicks += (long)master * (ClockController.HsiFrequency / Clock.MasterFrequency);
+        if (Clock.I2cClocked) I2c.Tick(master);
+        HsiTicks += (long)master << Clock.MasterShift;   // HSI ticks per master cycle: 16 MHz / fMASTER
     }
 
     /// <summary>Runs until the given time has passed, a BREAK, a breakpoint or a fault.</summary>
@@ -293,6 +294,7 @@ public sealed class Stm8Device : IBus
     {
         if (address < ram.Length) return ram[address];
         if (address >= FlashStart && address < FlashStart + flash.Length) return flash[address - FlashStart];
+        Itc.Invalidate();   // a register read can clear a flag
         if (address >= EepromStart && address < EepromStart + eeprom.Length) return eeprom[address - EepromStart];
         if (address >= OptionStart && address < OptionStart + OptionSize) return options[address - OptionStart];
         if (address >= RegisterStart && address <= RegisterEnd)
@@ -317,6 +319,7 @@ public sealed class Stm8Device : IBus
             ram[address] = value;
             return;
         }
+        Itc.Invalidate();   // a register or flash controller write can change an interrupt request
         if (address >= FlashStart && address < FlashStart + flash.Length)
         {
             WriteFlash(address - FlashStart, value);

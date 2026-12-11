@@ -232,6 +232,7 @@ public sealed class FakeStLink : IUsbPipe
                 break;
             case StLink.SwimWriteMem:
             {
+                PeripheralsRun();
                 int length = (c[2] << 8) | c[3];
                 int address = (c[4] << 24) | (c[5] << 16) | (c[6] << 8) | c[7];
                 int inPacket = Math.Min(8, length);
@@ -242,6 +243,7 @@ public sealed class FakeStLink : IUsbPipe
             }
             case StLink.SwimReadMem:
             {
+                PeripheralsRun();
                 int length = (c[2] << 8) | c[3];
                 int address = (c[4] << 24) | (c[5] << 16) | (c[6] << 8) | c[7];
                 readBuffer = Enumerable.Range(address, length).Select(ReadTarget).ToArray();
@@ -255,6 +257,12 @@ public sealed class FakeStLink : IUsbPipe
         }
         busyLeft = BusyPolls;
     }
+
+    /// <summary>
+    /// The chip's peripherals run on between the programmer's accesses, which take a USB round
+    /// trip of about a millisecond: an I2C transfer started over SWIM has finished by the next.
+    /// </summary>
+    private void PeripheralsRun() => Device.I2c.Tick(16_000);
 
     private byte ReadTarget(int address) => address switch
     {

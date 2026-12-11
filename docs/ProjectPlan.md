@@ -127,7 +127,12 @@ The design is in [Design.md](Design.md) and the bytecode and FAT in [Bytecode.md
   AWU and BEEP. Their
   registers hold values; Wren lists any the firmware touches. I2C bit-banged on PB4/PB5
   is not decoded. EXTI's "falling edge and low level" mode acts as falling edge only.
-- Cycle counts are approximate. Timing is right in order, not to the cycle.
+- Timing: each instruction takes the cycles in ST's PM0044 (DIV and DIVW 17, the manual's
+  most), and the OLED's I2C takes the wire's time (a `SHOW` about 6 ms at 400 kHz), so a
+  program runs at the Thing's speed. `programs/OledThing/Timing.bas` shows the same figures
+  on a Thing and in the emulator. Not modelled: the chip's occasional fetch stall after a
+  jump. The status bar shows the emulator's speed against the Thing's; below 100% the
+  computer cannot keep up.
 
 ## Open questions
 
@@ -177,4 +182,5 @@ The design is in [Design.md](Design.md) and the bytecode and FAT in [Bytecode.md
    several milliseconds and the ST-LINK is polled with 1 ms waits, so those waits now only
    yield. Messages ends each action with the seconds it took: compare with the Windows app.
    The emulator in the browser runs at about a quarter of the Windows app's speed (AOT
-   build): on the maintainer's computer, is that real time?
+   build); on a cloud test machine that is 107-123% of the Thing's speed. The status bar's
+   Speed shows it: on the maintainer's computer, is it 100%?

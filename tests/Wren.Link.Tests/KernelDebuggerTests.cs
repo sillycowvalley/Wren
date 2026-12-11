@@ -196,7 +196,7 @@ public class KernelDebuggerTests
     {
         var (fake, d) = Ready();
         d.Start(Compile("DIM n\nON EVERY 10\n n = n + 1\nEND ON\n"), debug: true);
-        fake.Pass(0.1);                               // the kernel's window after R
+        fake.Pass(0.07);                              // inside the kernel's 75 ms window after R
         d.Refresh();
         Assert.Equal(0, Global(d, "n"));
         fake.Pass(0.1);

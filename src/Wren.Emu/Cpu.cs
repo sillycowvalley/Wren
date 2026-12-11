@@ -24,7 +24,7 @@ public enum CpuState { Running, Waiting, Halted }
 
 /// <summary>
 /// The STM8 core. Instruction set and flags follow ST's PM0044; the tests compare it with ucsim.
-/// Cycle counts are approximate: speed is not a goal, only the order of events.
+/// Each instruction takes the cycles PM0044 gives it (InstructionTiming).
 /// </summary>
 public sealed class Cpu
 {
@@ -107,7 +107,9 @@ public sealed class Cpu
         }
         else
         {
+            int pc = PC;
             Execute();
+            Cycles += InstructionTiming.Cycles(prefixRun, opRun, pc, PC);
         }
         return (int)(Cycles - before);
     }
@@ -150,7 +152,6 @@ public sealed class Cpu
     {
         byte b = bus.Read(PC);
         PC = (PC + 1) & 0xFFFFFF;
-        Cycles++;
         return b;
     }
 
@@ -176,7 +177,6 @@ public sealed class Cpu
         Push((byte)PC);
         Push((byte)(PC >> 8));
         JumpNear(address);
-        Cycles += 2;
     }
 
     private void Branch(bool condition)
@@ -185,7 +185,6 @@ public sealed class Cpu
         if (condition)
         {
             PC = (PC + offset) & 0xFFFFFF;
-            Cycles++;
         }
     }
 
@@ -211,6 +210,9 @@ public sealed class Cpu
 
     // ---- Execution ----
 
+    // The prefix (0 for none) and opcode of the instruction being run, for its timing.
+    private int prefixRun, opRun;
+
     private void Execute()
     {
         int prefix = 0;
@@ -220,6 +222,8 @@ public sealed class Cpu
             prefix = op;
             op = Fetch();
         }
+        prefixRun = prefix;
+        opRun = op;
         int hi = op >> 4;
         int lo = op & 0xF;
 
@@ -467,7 +471,6 @@ public sealed class Cpu
         byte v = Read(address);
         byte r = ModifyByte(v, lo);
         if (lo != 0xD) Write(address, r); // TNZ only reads
-        Cycles++;
     }
 
     private byte ModifyByte(byte v, int lo)
@@ -593,12 +596,10 @@ public sealed class Cpu
         if (y) Y = r; else X = r;
         SetFlag(FlagH, false);
         SetFlag(FlagC, false);
-        Cycles += 3;
     }
 
     private void Divide(bool y)
     {
-        Cycles += 10;
         if (A == 0)
         {
             SetFlag(FlagC, true);
@@ -618,7 +619,6 @@ public sealed class Cpu
 
     private void DivideWord()
     {
-        Cycles += 10;
         if (Y == 0)
         {
             SetFlag(FlagC, true);
@@ -670,25 +670,21 @@ public sealed class Cpu
                 X = (ushort)((Pop() << 8) | Pop());
                 Y = (ushort)((Pop() << 8) | Pop());
                 PC = (Pop() << 16) | (Pop() << 8) | Pop();
-                Cycles += 10;
                 return true;
             case 0x1: // RET
                 JumpNear((Pop() << 8) | Pop());
-                Cycles += 3;
                 return true;
             case 0x2: // INT ext
                 PC = Fetch24();
                 return true;
             case 0x3: // TRAP
                 EnterInterrupt(TrapVector, 3);
-                Cycles += 9;
                 return true;
             case 0x4: A = Pop(); return true;
             case 0x5: X = (ushort)((Pop() << 8) | Pop()); return true;
             case 0x6: CC = Pop(); return true;
             case 0x7: // RETF
                 PC = (Pop() << 16) | (Pop() << 8) | Pop();
-                Cycles += 4;
                 return true;
             case 0x8: Push(A); return true;
             case 0x9: Push((byte)X); Push((byte)(X >> 8)); return true;
@@ -708,7 +704,6 @@ public sealed class Cpu
         Push((byte)(PC >> 8));
         Push((byte)(PC >> 16));
         PC = target & 0xFFFFFF;
-        Cycles += 3;
     }
 
     // 9x: register transfers and flag operations

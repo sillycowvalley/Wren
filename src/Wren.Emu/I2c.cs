@@ -44,9 +44,12 @@ public sealed class I2cBus
 }
 
 /// <summary>
-/// The I2C peripheral in master mode. Transfers complete at once: after a write to DR the
-/// byte is already on the bus, so TXE and BTF are set immediately, unless the device did not
-/// acknowledge it (AF). Slave mode is not modelled.
+/// The I2C peripheral in master mode, taking the wire's time: a START takes one SCL period,
+/// and the address and each byte nine (eight bits and the acknowledge), at the rate CCR sets
+/// (RM0016 21.7.11). DR is double-buffered as on the chip: a byte written while another is
+/// going out waits in DR with TXE clear, and BTF is set once a byte has gone and DR is empty.
+/// A byte the device does not acknowledge sets AF instead. Reading from a device takes no
+/// time, and slave mode is not modelled.
 /// </summary>
 public sealed class I2cPeripheral : Peripheral
 {
@@ -65,8 +68,18 @@ public sealed class I2cPeripheral : Peripheral
 
     private readonly byte[] regs = new byte[15];
 
+    // The wire: what is going out and how many master clock cycles it has left.
+    private enum Wire { Idle, Start, Address, Data }
+    private Wire wire;
+    private int wireLeft;
+    private byte shifting;          // the address or data byte going out
+    private bool dataWaiting;       // DR holds a byte to send after it
+
+    private readonly InterruptController itc;
+
     public I2cPeripheral(InterruptController itc) : base("I2C", Address, 15)
     {
+        this.itc = itc;
         itc.Connect(Irq.I2c, RequestingInterrupt);
         Reset();
     }
@@ -141,9 +154,10 @@ public sealed class I2cPeripheral : Peripheral
                 if (!Enabled) break;
                 if ((value & 0x01) != 0)
                 {
-                    // START (or repeated START)
-                    regs[Sr1] = Sb;
+                    // START (or repeated START): SB once it is on the wire.
+                    regs[Sr1] = 0;
                     regs[Sr3] |= Msl | Busy;
+                    Send(Wire.Start, 0, 1);
                 }
                 if ((value & 0x02) != 0)
                 {
@@ -151,6 +165,8 @@ public sealed class I2cPeripheral : Peripheral
                     Bus.Stop();
                     regs[Sr1] = 0;
                     regs[Sr3] = 0;
+                    wire = Wire.Idle;
+                    dataWaiting = false;
                 }
                 break;
             case Dr:
@@ -158,29 +174,23 @@ public sealed class I2cPeripheral : Peripheral
                 if (!Enabled) break;
                 if ((regs[Sr1] & Sb) != 0)
                 {
-                    // Address phase.
+                    // Address phase: the address goes out, then ADDR or AF.
                     regs[Sr1] &= unchecked((byte)~Sb);
-                    bool read = (value & 1) != 0;
-                    if (Bus.Address(value))
-                    {
-                        // A master transmitter's data register is empty as the address is
-                        // acknowledged: the chip sets TXE with ADDR (ST's library waits for both).
-                        regs[Sr1] |= read ? AddrFlag : (byte)(AddrFlag | Txe);
-                        regs[Sr3] = (byte)(read ? regs[Sr3] & ~Tra : regs[Sr3] | Tra);
-                    }
-                    else
-                    {
-                        regs[Sr2] |= Af;
-                    }
+                    Send(Wire.Address, value, 9);
                 }
                 else if ((regs[Sr3] & (Msl | Tra)) == (Msl | Tra))
                 {
-                    // A byte the device does not acknowledge sets AF, and neither TXE nor BTF
-                    // (RM0016 21.4.6, acknowledge failure): a master that only waits for TXE
-                    // waits for ever.
-                    regs[Sr1] &= unchecked((byte)~(Txe | Btf));
-                    if (Bus.Write(value)) regs[Sr1] |= Txe | Btf;
-                    else regs[Sr2] |= Af;
+                    regs[Sr1] &= unchecked((byte)~Btf);
+                    if (wire == Wire.Idle)
+                    {
+                        Send(Wire.Data, value, 9);      // straight to the shift register: DR is empty again
+                        regs[Sr1] |= Txe;
+                    }
+                    else
+                    {
+                        dataWaiting = true;             // waits in DR
+                        regs[Sr1] &= unchecked((byte)~Txe);
+                    }
                 }
                 break;
             case Sr1:
@@ -195,8 +205,79 @@ public sealed class I2cPeripheral : Peripheral
         }
     }
 
+    private void Send(Wire what, byte value, int periods)
+    {
+        wire = what;
+        shifting = value;
+        wireLeft = periods * SclPeriod;
+    }
+
+    /// <summary>Master clock cycles in one SCL period, from CCR (RM0016 21.7.11).</summary>
+    private int SclPeriod
+    {
+        get
+        {
+            int ccr = ((regs[Ccrh] & 0x0F) << 8) | regs[Ccrl];
+            if (ccr == 0) ccr = 1;
+            if ((regs[Ccrh] & 0x80) == 0) return 2 * ccr;              // standard mode
+            return (regs[Ccrh] & 0x40) != 0 ? 25 * ccr : 3 * ccr;       // fast mode, DUTY 16/9 or 2
+        }
+    }
+
+    public override void Tick(int masterCycles)
+    {
+        if (wire == Wire.Idle) return;
+        wireLeft -= masterCycles;
+        if (wireLeft > 0) return;
+        var done = wire;
+        wire = Wire.Idle;
+        itc.Invalidate();
+        switch (done)
+        {
+            case Wire.Start:
+                regs[Sr1] |= Sb;
+                break;
+            case Wire.Address:
+                bool read = (shifting & 1) != 0;
+                if (Bus.Address(shifting))
+                {
+                    // A master transmitter's data register is empty as the address is
+                    // acknowledged: the chip sets TXE with ADDR (ST's library waits for both).
+                    regs[Sr1] |= read ? AddrFlag : (byte)(AddrFlag | Txe);
+                    regs[Sr3] = (byte)(read ? regs[Sr3] & ~Tra : regs[Sr3] | Tra);
+                }
+                else
+                {
+                    regs[Sr2] |= Af;
+                }
+                break;
+            case Wire.Data:
+                if (!Bus.Write(shifting))
+                {
+                    // Not acknowledged: AF, and neither TXE nor BTF (RM0016 21.4.6): a master
+                    // that only waits for TXE waits for ever.
+                    regs[Sr1] &= unchecked((byte)~(Txe | Btf));
+                    regs[Sr2] |= Af;
+                    dataWaiting = false;
+                }
+                else if (dataWaiting)
+                {
+                    dataWaiting = false;
+                    Send(Wire.Data, regs[Dr], 9);
+                    regs[Sr1] |= Txe;
+                }
+                else
+                {
+                    regs[Sr1] |= Btf;
+                }
+                break;
+        }
+    }
+
     public override void Reset()
     {
+        wire = Wire.Idle;
+        dataWaiting = false;
         Array.Clear(regs);
         regs[Triser] = 0x02;
         Bus.Stop();
