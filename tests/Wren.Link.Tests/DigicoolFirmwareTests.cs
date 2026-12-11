@@ -69,7 +69,7 @@ public class DigicoolFirmwareTests : IDisposable
     }
 
     [Fact]
-    public void GitsBlobHashIsGitHubsSha()
+    public async Task GitsBlobHashIsGitHubsSha()
     {
         Assert.Equal("ce013625030ba8dba906f756967f9e9ca394464a", DigicoolFirmware.BlobHash(Encoding.ASCII.GetBytes("hello\n")));
     }
@@ -106,14 +106,14 @@ public class DigicoolFirmwareTests : IDisposable
 
         var thing = new Stm8Device(DeviceInfo.Stm8s003f3);    // no display answering: known by its firmware alone
         thing.Load(DigicoolStandIn.Image(v12).Bytes);
-        var link = new ThingLink(new PicoLink(new FakePico(thing)), "COM9");
-        link.Link.Sleep = _ => { };
-        link.Target.Connect();
-        Assert.Equal(Board.Unknown, link.Programmer.DetectBoard().Board);
+        var link = await ThingLink.ConnectAsync(new PicoLink(new FakePico(thing)), "COM9");
+        link.Link.Delay = _ => Task.CompletedTask;
+        await link.Target.ConnectAsync();
+        Assert.Equal(Board.Unknown, (await link.Programmer.DetectBoardAsync()).Board);
 
         var check = await firmware.UpdateAsync();
         Assert.Contains("8-bit_oled_thing_v1.2.s19", check.Downloaded);
-        Assert.Equal(Board.OledThing, link.Programmer.DetectBoard().Board);
+        Assert.Equal(Board.OledThing, (await link.Programmer.DetectBoardAsync()).Board);
     }
 
     [Fact]
@@ -156,11 +156,11 @@ public class DigicoolFirmwareTests : IDisposable
     [InlineData("a\\x.s19", false)]
     [InlineData("README.md", false)]
     [InlineData(".s19", false)]
-    public void OnlyPlainS19NamesAreFetched(string name, bool fetched) =>
+    public async Task OnlyPlainS19NamesAreFetched(string name, bool fetched) =>
         Assert.Equal(fetched, DigicoolFirmware.IsFirmwareName(name));
 
     [Fact]
-    public void BoardsComeFromDigicoolsFileNames()
+    public async Task BoardsComeFromDigicoolsFileNames()
     {
         Assert.Equal(Board.OledThing, DigicoolFirmware.BoardOf("8-bit_oled_thing_v1.0.s19"));
         Assert.Equal(Board.LedThing, DigicoolFirmware.BoardOf("8-bit_led_thing.s19"));

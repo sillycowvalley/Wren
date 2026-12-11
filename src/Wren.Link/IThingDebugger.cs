@@ -5,14 +5,14 @@ namespace Wren.Link;
 /// <summary>
 /// Runs and debugs a BASIC program on a real board: a Thing over SWIM (<see cref="ThingDebugger"/>)
 /// or Wren 24 over its USB serial port (<see cref="KernelDebugger"/>). Its calls talk to the
-/// board and take milliseconds; call them off the UI thread.
+/// board and take milliseconds; on the desktop, call them off the UI thread.
 /// </summary>
 public interface IThingDebugger : IDisposable
 {
     /// <summary>Messages for the user as the work goes.</summary>
     event Action<string>? Progress;
 
-    /// <summary>Source lines with a breakpoint. Call UpdateBreakpoints after changing them.</summary>
+    /// <summary>Source lines with a breakpoint. Call UpdateBreakpointsAsync after changing them.</summary>
     HashSet<int> Breakpoints { get; }
 
     /// <summary>The breakpoint lines the board holds now (it holds a limited number).</summary>
@@ -33,28 +33,28 @@ public interface IThingDebugger : IDisposable
     /// debugger (stopping at the first statement when stopAtFirst, or at line runTo), or on
     /// its own (debug false: left running, and this debugger is done).
     /// </summary>
-    void Start(CompiledProgram compiled, bool debug, bool stopAtFirst = false, int runTo = 0);
+    Task StartAsync(CompiledProgram compiled, bool debug, bool stopAtFirst = false, int runTo = 0);
 
     /// <summary>Checks whether the program has stopped; call it often while running or stepping.</summary>
-    void Poll();
+    Task PollAsync();
 
     /// <summary>Reads the variables while the program runs.</summary>
-    void Refresh();
+    Task RefreshAsync();
 
-    void Continue();
-    void StepInto();
-    void StepOver();
-    void StepOut();
-    void RunToCursor(int line);
+    Task ContinueAsync();
+    Task StepIntoAsync();
+    Task StepOverAsync();
+    Task StepOutAsync();
+    Task RunToCursorAsync(int line);
 
     /// <summary>Break All: stops the program at the next statement it starts.</summary>
-    void Pause();
+    Task PauseAsync();
 
     /// <summary>Stops debugging, leaving the program running on its own.</summary>
-    void Stop();
+    Task StopAsync();
 
     /// <summary>Call after changing Breakpoints.</summary>
-    void UpdateBreakpoints();
+    Task UpdateBreakpointsAsync();
 
     /// <summary>The line about to run, when paused at a statement; 0 otherwise.</summary>
     int CurrentLine { get; }

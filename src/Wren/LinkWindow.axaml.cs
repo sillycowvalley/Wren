@@ -121,7 +121,7 @@ public partial class LinkWindow : Window
     }
 
     /// <summary>Runs work off the UI thread, logging what it says and any failure.</summary>
-    private async Task Work(string title, Action action)
+    private async Task Work(string title, Func<Task> action)
     {
         IsEnabled = false;
         Log($"--- {title}");
@@ -158,13 +158,13 @@ public partial class LinkWindow : Window
     private async void OnConnect(object? sender, RoutedEventArgs e)
     {
         if (DeviceBox.SelectedItem is not ProgrammerInfo device) return;
-        await Work("Connect", () =>
+        await Work("Connect", async () =>
         {
-            var opened = ThingLink.Open(device);
+            var opened = await ThingLink.OpenAsync(device);
             try
             {
                 foreach (string line in opened.About) Log(line);
-                opened.Target.Connect();
+                await opened.Target.ConnectAsync();
                 if (opened.Link is PicoLink pico)
                     Log($"Sync pulse: {pico.SyncMicroseconds:F1} µs (16 is right).");
                 Log($"SWIM connected; the Thing's program is stopped while it is connected. SWIM_CSR = ${opened.Target.ConnectedCsr:X2}" +
@@ -177,7 +177,7 @@ public partial class LinkWindow : Window
                     link = opened;
                     return;
                 }
-                ShowStatus(opened);
+                await ShowStatusAsync(opened);
                 link = opened;
                 SavedSettings.Current.LastProgrammer = device.ToString();
             }
@@ -209,15 +209,15 @@ public partial class LinkWindow : Window
     }
 
     /// <summary>What the Thing holds, as a few short lines under the buttons.</summary>
-    private void ShowStatus(ThingLink l)
+    private async Task ShowStatusAsync(ThingLink l)
     {
-        var found = l.Target.NoAccess ? Board.Unknown : l.Programmer.DetectBoard().Board;
+        var found = l.Target.NoAccess ? Board.Unknown : (await l.Programmer.DetectBoardAsync()).Board;
         // Wren 24 looks like an OLED Thing to SWIM; when Wren 24 is not offered (no kernel for
         // it here), it is shown and set up as one.
         if (found == Board.Wren24 && wren24Kernel == null) found = Board.OledThing;
         bool wren24 = wren24Kernel != null && (found == Board.Wren24 || (found == Board.OledThing && wantsWren24()));
         kernel = found == Board.LedThing ? ledKernel : wren24 ? wren24Kernel : oledKernel;
-        var s = l.Programmer.ReadStatus(kernel?.Image);
+        var s = await l.Programmer.ReadStatusAsync(kernel?.Image);
         hasWrenKernel = s.HasKernel;
         hasCurrentKernel = s.Info != null;
         kernelUpToDate = s.Flash == FlashContents.WrenKernel;
@@ -286,7 +286,9 @@ public partial class LinkWindow : Window
         if (link == null) return;
         try
         {
-            if (!link.Target.NoAccess) link.Programmer.Run();
+            // Called on the UI thread, which waits as before: the work runs on a worker thread so it cannot wait on the UI thread itself.
+            var l = link;
+            if (!l.Target.NoAccess) Task.Run(() => l.Programmer.RunAsync()).GetAwaiter().GetResult();
         }
         catch (Exception ex) when (ex is LinkException or IOException or TimeoutException or InvalidOperationException or UnauthorizedAccessException)
         {
@@ -365,15 +367,15 @@ public partial class LinkWindow : Window
         string path = imageToWrite;
         imageToWrite = null;
         var l = link;
-        await Work("Write image", () =>
+        await Work("Write image", async () =>
         {
             var image = MemoryImage.Parse(File.ReadAllText(path));
             if (image.Count == 0) throw new InvalidOperationException($"{Path.GetFileName(path)} holds no S-records or Intel HEX data");
             l.Programmer.Progress += Log;
             try
             {
-                l.Programmer.ReplaceFirmware(image, Path.GetFileName(path));
-                ShowStatus(l);
+                await l.Programmer.ReplaceFirmwareAsync(image, Path.GetFileName(path));
+                await ShowStatusAsync(l);
             }
             finally
             {
@@ -387,7 +389,7 @@ public partial class LinkWindow : Window
         if (link == null) return;
         var l = link;
         StoreWear? wear = null;
-        await Work("Wear report", () => wear = l.Programmer.ReadWear());
+        await Work("Wear report", async () => wear = await l.Programmer.ReadWearAsync());
         if (wear == null) return;
         await new WearWindow(wear).ShowDialog(this);            // modal: it keeps the focus until Close
     }
@@ -418,10 +420,10 @@ public partial class LinkWindow : Window
         var l = link;
         var k = kernel;
         DebugModuleFindings? found = null;
-        await Work("Debug module checks", () =>
+        await Work("Debug module checks", async () =>
         {
-            bool hasProgram = l.Programmer.ReadStatus(k.Image).ProgramLength > 0;
-            found = new DebugModuleChecks(l.Target, k, Log).Run(hasProgram);
+            bool hasProgram = (await l.Programmer.ReadStatusAsync(k.Image)).ProgramLength > 0;
+            found = await new DebugModuleChecks(l.Target, k, Log).RunAsync(hasProgram);
         });
         if (found == null) return;
         static string Say(bool? r) => r switch { true => "yes", false => "no", null => "unknown" };
@@ -442,13 +444,13 @@ public partial class LinkWindow : Window
         }
         kernelConfirmed = false;
         var l = link;
-        await Work("Install kernel", () =>
+        await Work("Install kernel", async () =>
         {
             l.Programmer.Progress += Log;
             try
             {
-                l.Programmer.InstallKernel(new[] { oledKernel, ledKernel, wren24Kernel }.OfType<Kernel>().Select(k => k.Image), wantsWren24());
-                ShowStatus(l);
+                await l.Programmer.InstallKernelAsync(new[] { oledKernel, ledKernel, wren24Kernel }.OfType<Kernel>().Select(k => k.Image), wantsWren24());
+                await ShowStatusAsync(l);
             }
             finally
             {

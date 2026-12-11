@@ -31,21 +31,21 @@ public partial class MainWindow
     /// is there, else the first one found that answers. A headless check of the window
     /// replaces it with one on the emulated Thing.
     /// </summary>
-    internal static Func<Kernel, string?, IThingDebugger> OpenThing = (k, last) =>
+    internal static Func<Kernel, string?, Task<IThingDebugger>> OpenThing = async (k, last) =>
     {
-        var d = ThingDebugger.Find(k, last, out var found);
+        var (d, found) = await ThingDebugger.FindAsync(k, last);
         string name = found.ToString()!;
         Dispatcher.UIThread.Post(() => SavedSettings.Current.LastProgrammer = name);
         return d;
     };
 
     /// <summary>How the window reaches Wren 24: the serial port that answered last, else the first whose kernel answers.</summary>
-    internal static Func<Kernel, string?, IThingDebugger> OpenWren24 = (k, last) =>
+    internal static Func<Kernel, string?, Task<IThingDebugger>> OpenWren24 = (k, last) =>
     {
         var d = KernelDebugger.Find(k, last, out var found);
         string port = found.Port;
         Dispatcher.UIThread.Post(() => SavedSettings.Current.LastWren24Port = port);
-        return d;
+        return Task.FromResult<IThingDebugger>(d);
     };
 
     /// <summary>A real board is the target: a Thing on the programmer, or Wren 24 on USB.</summary>
@@ -61,17 +61,17 @@ public partial class MainWindow
         ex is LinkException or IOException or InvalidOperationException or UnauthorizedAccessException or TimeoutException;
 
     /// <summary>Queues work for the Thing; done runs on the UI thread with what the work returned.</summary>
-    private void ThingQueue(Func<IThingDebugger?> work, Action<IThingDebugger?>? done = null)
+    private void ThingQueue(Func<Task<IThingDebugger?>> work, Action<IThingDebugger?>? done = null)
     {
         thingPending++;
-        thingWork = thingWork.ContinueWith(_ =>
+        thingWork = thingWork.ContinueWith(async _ =>
         {
             IThingDebugger? result = null;
             ThingView? view = null;
             string? error = null;
             try
             {
-                result = work();
+                result = await work();
                 if (result != null) view = Snapshot(result);
             }
             catch (Exception ex) when (Expected(ex))
@@ -91,16 +91,16 @@ public partial class MainWindow
                 shownLine = -1;
                 UpdateView();
             });
-        }, TaskScheduler.Default);
+        }, TaskScheduler.Default).Unwrap();
     }
 
-    private void ThingDo(Action<IThingDebugger> action, Action? done = null)
+    private void ThingDo(Func<IThingDebugger, Task> action, Action? done = null)
     {
         var d = thing;
         if (d == null) return;
-        ThingQueue(() =>
+        ThingQueue(async () =>
         {
-            action(d);
+            await action(d);
             return d;
         }, _ => done?.Invoke());
     }
@@ -175,14 +175,14 @@ public partial class MainWindow
         messages.Add(debug ? $"Starting the program on {RealBoard}, with the debugger…" : $"Starting the program on {RealBoard}…");
         SetMode(debug ? Mode.Debugging : Mode.Design);
         thingView = null;
-        ThingQueue(() =>
+        ThingQueue(async () =>
         {
-            var d = open(k, last);
+            var d = await open(k, last);
             try
             {
                 d.Progress += Say;
                 d.Breakpoints.UnionWith(lines);
-                d.Start(program, debug);
+                await d.StartAsync(program, debug);
             }
             catch
             {
@@ -213,11 +213,11 @@ public partial class MainWindow
             return;
         }
         thing = null;
-        ThingQueue(() =>
+        ThingQueue(async () =>
         {
             try
             {
-                d.Stop();
+                await d.StopAsync();
             }
             finally
             {
@@ -253,9 +253,9 @@ public partial class MainWindow
         if (mode == Mode.Debugging && DateTime.Now - thingRefreshed > TimeSpan.FromMilliseconds(250))
         {
             thingRefreshed = DateTime.Now;
-            ThingDo(d => d.Refresh());
+            ThingDo(d => d.RefreshAsync());
         }
-        else if (mode is Mode.Debugging or Mode.Stepping) ThingDo(d => d.Poll());
+        else if (mode is Mode.Debugging or Mode.Stepping) ThingDo(d => d.PollAsync());
     }
 
     private void ThingBreakpointsChanged()
@@ -266,7 +266,7 @@ public partial class MainWindow
         {
             d.Breakpoints.Clear();
             d.Breakpoints.UnionWith(lines);
-            d.UpdateBreakpoints();
+            return d.UpdateBreakpointsAsync();
         }, WarnIfTooManyBreakpoints);
     }
 

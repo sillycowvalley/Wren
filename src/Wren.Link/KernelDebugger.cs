@@ -13,7 +13,7 @@ namespace Wren.Link;
 /// <item>The variables are read from RAM while the program runs or is stopped: the kernel
 /// answers from its receive interrupt.</item>
 /// </list>
-/// The kernel says when the program stops (its B frame); <see cref="Poll"/> reads it.
+/// The kernel says when the program stops (its B frame); <see cref="PollAsync"/> reads it.
 /// </summary>
 public sealed class KernelDebugger : IThingDebugger
 {
@@ -112,6 +112,24 @@ public sealed class KernelDebugger : IThingDebugger
         }
     }
 
+    // ---- IThingDebugger: each call does its work before it returns (the serial port waits for its answers) ----
+
+    public Task StartAsync(CompiledProgram compiled, bool debug, bool stopAtFirst = false, int runTo = 0) =>
+        Done(() => Start(compiled, debug, stopAtFirst, runTo));
+    public Task PollAsync() => Done(Poll);
+    public Task RefreshAsync() => Done(Refresh);
+    public Task ContinueAsync() => Done(Continue);
+    public Task RunToCursorAsync(int line) => Done(() => RunToCursor(line));
+    public Task PauseAsync() => Done(Pause);
+    public Task StopAsync() => Done(Stop);
+    public Task UpdateBreakpointsAsync() => Done(UpdateBreakpoints);
+
+    private static Task Done(Action work)
+    {
+        work();
+        return Task.CompletedTask;
+    }
+
     // ---- Starting ----
 
     public void Start(CompiledProgram compiled, bool debug, bool stopAtFirst = false, int runTo = 0)
@@ -186,6 +204,9 @@ public sealed class KernelDebugger : IThingDebugger
     public void StepInto() => StepFromPause(StepKind.Into);
     public void StepOver() => StepFromPause(StepKind.Over);
     public void StepOut() => StepFromPause(StepKind.Out);
+    public Task StepIntoAsync() => Done(StepInto);
+    public Task StepOverAsync() => Done(StepOver);
+    public Task StepOutAsync() => Done(StepOut);
 
     public void RunToCursor(int line)
     {

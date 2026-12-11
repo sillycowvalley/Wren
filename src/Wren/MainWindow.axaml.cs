@@ -153,7 +153,9 @@ public partial class MainWindow : Window
             {
                 try
                 {
-                    thing.Stop();
+                    // Closing waits for the Thing as before; the work runs on a worker thread so it cannot wait on the UI thread itself.
+                    var d = thing;
+                    Task.Run(() => d.StopAsync()).GetAwaiter().GetResult();
                 }
                 catch (Exception ex) when (Expected(ex)) { }
                 finally
@@ -748,7 +750,7 @@ public partial class MainWindow : Window
             else if (mode == Mode.Paused)
             {
                 SetMode(Mode.Debugging);
-                ThingDo(d => d.Continue());
+                ThingDo(d => d.ContinueAsync());
             }
             UpdateView();
             return;
@@ -805,7 +807,7 @@ public partial class MainWindow : Window
         if (OnThingTarget)
         {
             SetMode(Mode.Stepping);
-            ThingDo(d => d.Pause());
+            ThingDo(d => d.PauseAsync());
             UpdateView();
             return;
         }
@@ -845,10 +847,10 @@ public partial class MainWindow : Window
                 int line = stepLine;
                 ThingDo(kind switch
                 {
-                    StepKind.Over => d => d.StepOver(),
-                    StepKind.Out => d => d.StepOut(),
-                    StepKind.ToCursor => d => d.RunToCursor(line),
-                    _ => d => d.StepInto(),
+                    StepKind.Over => d => d.StepOverAsync(),
+                    StepKind.Out => d => d.StepOutAsync(),
+                    StepKind.ToCursor => d => d.RunToCursorAsync(line),
+                    _ => d => d.StepIntoAsync(),
                 });
             }
             UpdateView();

@@ -1,0 +1,166 @@
+@* Wren on the web: one page laid out as the Windows app is. The menu bar at the top, the
+   programs kept in this browser on the left, the program in the middle, the emulated Thing on
+   the right, messages below. *@
+@inject IJSRuntime JS
+
+<div class="window" tabindex="-1" @ref="windowElement" @onkeydown="OnKey" @onclick="CloseMenu">
+    <nav class="menubar" @onclick:stopPropagation="true">
+        <div class="menu @(menu == "file" ? "open" : "")">
+            <button class="top" @onclick='() => Toggle("file")'>File</button>
+            @if (menu == "file")
+            {
+                <div class="items">
+                    <button @onclick="NewProgram">New program</button>
+                    <button @onclick="StartRename" disabled="@(current == null)">Rename…</button>
+                    <button @onclick="StartDelete" disabled="@(current == null)">Delete…</button>
+                    <hr />
+                    <label class="item">Open from this computer… <InputFile accept=".bas,.zip" multiple OnChange="OnOpenFiles" /></label>
+                    @if (current != null)
+                    {
+                        <a class="item" download="@current" href="@DataUrl("text/plain", System.Text.Encoding.UTF8.GetBytes(text))" @onclick="CloseMenu">Download this program</a>
+                    }
+                    <a class="item" download="Wren programs.zip" href="@DataUrl("application/zip", shelf!.Zip())" @onclick="CloseMenu">Download all programs (zip)</a>
+                </div>
+            }
+        </div>
+        <div class="menu @(menu == "examples" ? "open" : "")">
+            <button class="top" @onclick='() => Toggle("examples")'>Examples</button>
+            @if (menu == "examples")
+            {
+                <div class="items">
+                    @foreach (var name in BuiltIn.Examples(board))
+                    {
+                        <button @onclick="() => OpenExample(name)">@name</button>
+                    }
+                </div>
+            }
+        </div>
+        <div class="menu @(menu == "build" ? "open" : "")">
+            <button class="top" @onclick='() => Toggle("build")'>Build</button>
+            @if (menu == "build")
+            {
+                <div class="items">
+                    <button @onclick="() => Build()">Build<span class="key">F7</span></button>
+                </div>
+            }
+        </div>
+        <div class="menu @(menu == "debug" ? "open" : "")">
+            <button class="top" @onclick='() => Toggle("debug")'>Debug</button>
+            @if (menu == "debug")
+            {
+                <div class="items">
+                    <button @onclick="Run">Run<span class="key">F8</span></button>
+                    <button @onclick="Stop" disabled="@(!(emulation?.Running ?? false))">Stop<span class="key">Shift+F8</span></button>
+                </div>
+            }
+        </div>
+        <div class="menu @(menu == "board" ? "open" : "")">
+            <button class="top" @onclick='() => Toggle("board")'>Board</button>
+            @if (menu == "board")
+            {
+                <div class="items">
+                    @foreach (var b in Boards)
+                    {
+                        <button @onclick="() => ChooseBoard(b)"><span class="check">@(b == board ? "●" : "")</span>@BoardName(b)</button>
+                    }
+                </div>
+            }
+        </div>
+        <div class="menu @(menu == "thing" ? "open" : "")">
+            <button class="top" @onclick='() => Toggle("thing")'>Thing</button>
+            @if (menu == "thing")
+            {
+                <div class="items">
+                    @if (!usbSupported)
+                    {
+                        <div class="item note">Reaching a Thing needs Chrome or Edge.</div>
+                    }
+                    <button @onclick="ConnectThing" disabled="@(!usbSupported || thingBusy)">Connect to the ST-LINK…</button>
+                    <hr />
+                    <button @onclick="UploadAndRun" disabled="@(!usbSupported || thingBusy || current == null)">Upload and run on the Thing</button>
+                    <button @onclick="StartInstallKernel" disabled="@(!usbSupported || thingBusy)">Install kernel…</button>
+                </div>
+            }
+        </div>
+        <div class="menu @(menu == "help" ? "open" : "")">
+            <button class="top" @onclick='() => Toggle("help")'>Help</button>
+            @if (menu == "help")
+            {
+                <div class="items">
+                    <a class="item" href="https://github.com/sillycowvalley/wren" target="_blank" rel="noopener">Wren on GitHub</a>
+                    <a class="item" href="https://github.com/sillycowvalley/wren/blob/main/docs/Infographics/Wren_BASIC_Quick_Reference.png" target="_blank" rel="noopener">Wren BASIC quick reference</a>
+                    <a class="item" href="https://github.com/sillycowvalley/wren/releases" target="_blank" rel="noopener">Wren for Windows</a>
+                </div>
+            }
+        </div>
+    </nav>
+
+    @if (kernels.Count == 0)
+    {
+        <div class="loading"><img src="wren.png" alt="" width="96" /><div>Getting the kernel ready…</div></div>
+    }
+    else
+    {
+        <div class="panes">
+            <aside class="programs">
+                <div class="caption">Programs in this browser</div>
+                <ul>
+                    @foreach (var name in shelf!.Programs.Keys)
+                    {
+                        <li class="@(name == current ? "chosen" : "")" @onclick="() => Open(name)">@name</li>
+                    }
+                </ul>
+                <div class="note">Kept in this browser only. Use File → Download all programs to keep a copy.</div>
+            </aside>
+
+            <section class="source">
+                <div class="caption">@(current ?? "No program")@(changedSinceBuild ? " *" : "")</div>
+                <textarea spellcheck="false" wrap="off" @bind="text" @bind:event="oninput" @bind:after="Edited" disabled="@(current == null)"></textarea>
+            </section>
+
+            <aside class="board">
+                <div class="caption">@BoardName(board), emulated</div>
+                <BoardView Emulation="emulation" OnStopped="EmulationStopped" />
+            </aside>
+        </div>
+
+        <section class="messages">
+            <div class="caption">Messages</div>
+            <ul>
+                @foreach (var m in messages)
+                {
+                    <li>@m</li>
+                }
+            </ul>
+        </section>
+    }
+
+    <footer class="statusbar">@status</footer>
+
+    @if (dialog != null)
+    {
+        <div class="veil" @onclick:stopPropagation="true">
+            <div class="dialog">
+                <div class="title">@dialog</div>
+                @if (dialog == "Rename")
+                {
+                    <p>New name for @current:</p>
+                    <input class="name" @bind="dialogText" @bind:event="oninput" />
+                    @if (dialogError != null) { <p class="error">@dialogError</p> }
+                    <div class="buttons"><button class="win7" @onclick="FinishRename">Rename</button><button class="win7" @onclick="CloseDialog">Cancel</button></div>
+                }
+                else if (dialog == "Install kernel")
+                {
+                    <p>Install Wren's kernel on the Thing on the ST-LINK? It replaces the Thing's firmware.</p>
+                    <p>Only the flash blocks that differ are written. A Thing's flash is rated for about 100 writes a block.</p>
+                    <div class="buttons"><button class="win7" @onclick="FinishInstallKernel">Install</button><button class="win7" @onclick="CloseDialog">Cancel</button></div>
+                }
+                else if (dialog == "Delete")
+                {
+                    <p>Delete @current from this browser? This cannot be undone.</p>
+                    <div class="buttons"><button class="win7" @onclick="FinishDelete">Delete</button><button class="win7" @onclick="CloseDialog">Cancel</button></div>
+                }
+            </div>
+        </div>
+    }
+</div>
