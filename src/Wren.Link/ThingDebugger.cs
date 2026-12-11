@@ -83,14 +83,14 @@ public sealed class ThingDebugger : IThingDebugger
     /// Opens the programmer, connects to the Thing (its CPU stalled) and checks it runs this
     /// Wren's kernel: one whose info block says the current program store, for the kernel's board.
     /// </summary>
-    public static ThingDebugger Open(ProgrammerInfo programmer, Kernel kernel) => Attach(ThingLink.Open(programmer), kernel);
+    public static async Task<ThingDebugger> OpenAsync(ProgrammerInfo programmer, Kernel kernel) => await AttachAsync(await ThingLink.OpenAsync(programmer), kernel);
 
     /// <summary>
     /// Finds the programmer on its own: tries the one that worked last, then every other one
     /// found (Raspberry Pi boards and ST-LINKs first), and uses the first that answers as a
-    /// programmer; ports that are something else are passed over. found says which it was.
+    /// programmer; ports that are something else are passed over. Found says which it was.
     /// </summary>
-    public static ThingDebugger Find(Kernel kernel, string? last, out ProgrammerInfo found)
+    public static async Task<(ThingDebugger Debugger, ProgrammerInfo Found)> FindAsync(Kernel kernel, string? last)
     {
         var all = ThingLink.Find(out _);
         int preferred = ThingLink.Preferred(all, last);
@@ -101,15 +101,14 @@ public sealed class ThingDebugger : IThingDebugger
             ThingLink link;
             try
             {
-                link = ThingLink.Open(programmer);
+                link = await ThingLink.OpenAsync(programmer);
             }
             catch (LinkException ex) when (!ex.Message.Contains("already open in Wren", StringComparison.Ordinal))
             {
                 tried.Add(programmer.ToString()!);
                 continue;
             }
-            found = programmer;
-            return Attach(link, kernel);
+            return (await AttachAsync(link, kernel), programmer);
         }
         throw new LinkException(tried.Count == 0
             ? "no programmer is plugged in (a Pico shows in Device Manager under Ports, an ST-LINK under Universal Serial Bus devices)."
@@ -117,15 +116,15 @@ public sealed class ThingDebugger : IThingDebugger
     }
 
     /// <summary>Connects to the Thing through an open programmer and checks its kernel; closes the programmer if that fails.</summary>
-    public static ThingDebugger Attach(ThingLink link, Kernel kernel)
+    public static async Task<ThingDebugger> AttachAsync(ThingLink link, Kernel kernel)
     {
         try
         {
-            link.Target.Connect();
+            await link.Target.ConnectAsync();
             if (link.Target.NoAccess)
                 throw new LinkException("The Thing refuses memory access (read-out protection?): see Tools → Firmware….");
-            var info = link.Programmer.ReadInfo();
-            if (info == null || link.Programmer.CurrentStore() == null)
+            var info = await link.Programmer.ReadInfoAsync();
+            if (info == null || await link.Programmer.CurrentStoreAsync() == null)
                 throw new LinkException("The board does not run this Wren's kernel: install it with Tools → Firmware… first.");
             if (info.Board != kernel.Board)
                 throw new LinkException(info.Board == Board.LedThing
@@ -146,40 +145,40 @@ public sealed class ThingDebugger : IThingDebugger
     /// stopAtFirst, or at line runTo), or on its own (debug false: the Thing is reset, left running, and this
     /// debugger is done).
     /// </summary>
-    public void Start(CompiledProgram compiled, bool debug, bool stopAtFirst = false, int runTo = 0)
+    public async Task StartAsync(CompiledProgram compiled, bool debug, bool stopAtFirst = false, int runTo = 0)
     {
         program = compiled;
         statementStarts = compiled.Lines.Select(l => l.Address).ToHashSet();
-        link.Programmer.UploadIfChanged(compiled.Image);
+        await link.Programmer.UploadIfChangedAsync(compiled.Image);
         store = StoreLayout.For(kernel.Board);
-        blocks = store.ProgramBlocks(link.Target.Read(ProgramStore.FatAddress, ProgramStore.FatSize));
+        blocks = store.ProgramBlocks(await link.Target.ReadAsync(ProgramStore.FatAddress, ProgramStore.FatSize));
         if (!debug)
         {
             Trace("Start: without debugging");
-            link.Programmer.Run();
+            await link.Programmer.RunAsync();
             return;
         }
         // A reset with SWIM kept: the debug module's registers return to their reset values
         // and the CPU waits at the reset vector (UM0470 4.3.1).
         Trace("Start: reset with the debug module on");
-        link.Target.ResetKeepingSwim(CsrDebug);      // HS kept: an ST-LINK stays at high speed
-        link.Target.WriteByte(DmEnfctr, 0xFE);         // TIM4 frozen while stalled: MILLIS and EVERY pause too
+        await link.Target.ResetKeepingSwimAsync(CsrDebug);      // HS kept: an ST-LINK stays at high speed
+        await link.Target.WriteByteAsync(DmEnfctr, 0xFE);         // TIM4 frozen while stalled: MILLIS and EVERY pause too
         skipVpc = -1;
         pausedAtStatement = pausedBeforeFetch = false;
         targetLine = runTo;
         started = true;
         Trace($"Start: debug, stopAtFirst {stopAtFirst}, runTo {runTo}, breakpoints [{string.Join(", ", Breakpoints.OrderBy(l => l))}], blocks [{string.Join(" ", blocks)}]");
-        if (stopAtFirst) Go(StepKind.Into, 0, ThingRunState.Stepping);
-        else Go(StepKind.None, 0, ThingRunState.Running);
+        if (stopAtFirst) await GoAsync(StepKind.Into, 0, ThingRunState.Stepping);
+        else await GoAsync(StepKind.None, 0, ThingRunState.Running);
     }
 
     // ---- Running ----
 
     /// <summary>Checks whether the program has stopped (a breakpoint or a step); call it often while running or stepping.</summary>
-    public void Poll()
+    public async Task PollAsync()
     {
-        if (State == ThingRunState.Paused || Asleep) return;
-        if ((link.Target.ReadByte(DmCsr2) & Stall) != 0) Stopped();
+        if (State == ThingRunState.Paused || await AsleepAsync()) return;
+        if ((await link.Target.ReadByteAsync(DmCsr2) & Stall) != 0) await StoppedAsync();
     }
 
     /// <summary>
@@ -187,18 +186,18 @@ public sealed class ThingDebugger : IThingDebugger
     /// the running CPU (PRI clear), so the kernel's tick, and the LED Thing's scan, never pause.
     /// A word read as the program writes it can be torn; the next refresh puts it right.
     /// </summary>
-    public void Refresh()
+    public async Task RefreshAsync()
     {
-        if (State == ThingRunState.Paused || Asleep) return;
-        if ((link.Target.ReadByte(DmCsr2) & Stall) != 0)
+        if (State == ThingRunState.Paused || await AsleepAsync()) return;
+        if ((await link.Target.ReadByteAsync(DmCsr2) & Stall) != 0)
         {
-            Stopped();
+            await StoppedAsync();
             return;
         }
-        ReadRam();
-        if ((link.Target.ReadByte(DmCsr2) & Stall) != 0)
+        await ReadRamAsync();
+        if ((await link.Target.ReadByteAsync(DmCsr2) & Stall) != 0)
         {
-            Stopped();                                 // a breakpoint came while reading
+            await StoppedAsync();                                 // a breakpoint came while reading
             return;
         }
         if (view.Fault(Read) != 0)
@@ -209,79 +208,79 @@ public sealed class ThingDebugger : IThingDebugger
         }
     }
 
-    public void Continue()
+    public async Task ContinueAsync()
     {
         if (State != ThingRunState.Paused) return;
-        Go(StepKind.None, 0, ThingRunState.Running);
+        await GoAsync(StepKind.None, 0, ThingRunState.Running);
     }
 
-    public void StepInto() => StepFromPause(StepKind.Into);
-    public void StepOver() => StepFromPause(StepKind.Over);
-    public void StepOut() => StepFromPause(StepKind.Out);
+    public Task StepIntoAsync() => StepFromPauseAsync(StepKind.Into);
+    public Task StepOverAsync() => StepFromPauseAsync(StepKind.Over);
+    public Task StepOutAsync() => StepFromPauseAsync(StepKind.Out);
 
     /// <summary>Runs until line starts (or a breakpoint).</summary>
-    public void RunToCursor(int line)
+    public async Task RunToCursorAsync(int line)
     {
         if (State != ThingRunState.Paused) return;
         targetLine = line;
-        Go(StepKind.None, 0, ThingRunState.Running);
+        await GoAsync(StepKind.None, 0, ThingRunState.Running);
     }
 
     /// <summary>Break All: stops the program at the next statement it starts.</summary>
-    public void Pause()
+    public async Task PauseAsync()
     {
         if (State == ThingRunState.Paused) return;
         Trace("Pause");
-        link.Target.WriteByte(DmCsr2, Stall);
-        if ((link.Target.ReadByte(DmCsr1) & BreakFlags) != 0)
+        await link.Target.WriteByteAsync(DmCsr2, Stall);
+        if ((await link.Target.ReadByteAsync(DmCsr1) & BreakFlags) != 0)
         {
-            Stopped();
+            await StoppedAsync();
             if (State == ThingRunState.Paused) return;
-            link.Target.WriteByte(DmCsr2, Stall);
+            await link.Target.WriteByteAsync(DmCsr2, Stall);
         }
-        ReadRam();
-        Go(StepKind.Into, 0, ThingRunState.Stepping);
+        await ReadRamAsync();
+        await GoAsync(StepKind.Into, 0, ThingRunState.Stepping);
     }
 
     /// <summary>
     /// Stops debugging: the debug module's breakpoints off, the Thing reset and left running
     /// its program on its own, and the programmer let go.
     /// </summary>
-    public void Stop()
+    public async Task StopAsync()
     {
         Trace("Stop");
-        link.Target.WriteByte(DmCr1, 0x00);
-        link.Target.WriteByte(DmEnfctr, 0xFF);
-        link.Programmer.Run();
+        await link.Target.WriteByteAsync(DmCr1, 0x00);
+        await link.Target.WriteByteAsync(DmEnfctr, 0xFF);
+        await link.Programmer.RunAsync();
     }
 
     /// <summary>Call after changing Breakpoints: re-arms the chip if the program is running.</summary>
-    public void UpdateBreakpoints()
+    public async Task UpdateBreakpointsAsync()
     {
         if (!started) return;
         Trace($"UpdateBreakpoints: [{string.Join(", ", Breakpoints.OrderBy(l => l))}] while {State}, step {step}");
         if (State == ThingRunState.Running && step == StepKind.None)
         {
-            link.Target.WriteByte(DmCsr2, Stall);
-            if ((link.Target.ReadByte(DmCsr1) & BreakFlags) != 0)
+            await link.Target.WriteByteAsync(DmCsr2, Stall);
+            if ((await link.Target.ReadByteAsync(DmCsr1) & BreakFlags) != 0)
             {
-                Stopped();
+                await StoppedAsync();
                 return;
             }
-            Arm();
-            link.Target.WriteByte(DmCsr2, 0x00);
+            await ArmAsync();
+            await link.Target.WriteByteAsync(DmCsr2, 0x00);
         }
         else ArmedBreakpoints = Lines(Breakpoints).Take(2).ToList();
     }
 
-    private void StepFromPause(StepKind kind)
+    private async Task StepFromPauseAsync(StepKind kind)
     {
         if (State != ThingRunState.Paused) return;
-        Go(kind, CallDepth, ThingRunState.Stepping);
+        await GoAsync(kind, CallDepth, ThingRunState.Stepping);
     }
 
     /// <summary>Arms the chip for the next stop and lets the CPU run.</summary>
-    private void Go(StepKind kind, int depth, ThingRunState state)
+    private async Task GoAsync(StepKind kind, int depth, ThingRunState state)
     {
         step = kind;
         stepDepth = depth;
@@ -289,18 +288,18 @@ public sealed class ThingDebugger : IThingDebugger
         // there), the breakpoint on that bytecode must not stop the program again at once.
         skipVpc = State == ThingRunState.Paused && pausedBeforeFetch ? Vpc : -1;
         Trace($"Go: {kind}, depth {depth}, → {state}, skipVpc {(skipVpc < 0 ? "none" : $"${skipVpc:X4}")}");
-        Arm();
+        await ArmAsync();
         State = state;
-        link.Target.WriteByte(DmCsr2, 0x00);
+        await link.Target.WriteByteAsync(DmCsr2, 0x00);
     }
 
-    private void Arm()
+    private async Task ArmAsync()
     {
         if (step != StepKind.None)
         {
-            WriteAddress(DmBk1, vmNext);
-            WriteAddress(DmBk2, vmDone);                // the handler finishing
-            link.Target.WriteByte(DmCr1, InstructionFetchOnEither);
+            await WriteAddressAsync(DmBk1, vmNext);
+            await WriteAddressAsync(DmBk2, vmDone);                // the handler finishing
+            await link.Target.WriteByteAsync(DmCr1, InstructionFetchOnEither);
             Trace("Arm: instruction break on vm_next and vm_done (stepping)");
             return;
         }
@@ -310,41 +309,41 @@ public sealed class ThingDebugger : IThingDebugger
         ArmedBreakpoints = Lines(Breakpoints).Take(2).ToList();
         if (armed.Count == 0)
         {
-            link.Target.WriteByte(DmCr1, 0x00);
+            await link.Target.WriteByteAsync(DmCr1, 0x00);
             Trace("Arm: no breakpoints");
             return;
         }
-        WriteAddress(DmBk1, Physical(FirstAddress(armed[0])));
-        WriteAddress(DmBk2, Physical(FirstAddress(armed[^1])));
-        link.Target.WriteByte(DmCr1, DataReadOnEither);
+        await WriteAddressAsync(DmBk1, Physical(FirstAddress(armed[0])));
+        await WriteAddressAsync(DmBk2, Physical(FirstAddress(armed[^1])));
+        await link.Target.WriteByteAsync(DmCr1, DataReadOnEither);
         Trace($"Arm: data read at line {armed[0]} (${Physical(FirstAddress(armed[0])):X4}) and line {armed[^1]} (${Physical(FirstAddress(armed[^1])):X4})" +
             (targetLine > 0 ? $", run to line {targetLine}" : ""));
     }
 
     /// <summary>The CPU is stalled: decide whether this is a stop for the user, or go on.</summary>
-    private void Stopped()
+    private async Task StoppedAsync()
     {
-        ReadRam();
+        await ReadRamAsync();
         int vpc = Vpc;
         bool atStatement = statementStarts.Contains(vpc);
         if (DiagnosticLog.Enabled)
-            Trace($"Stalled: PC ${Pc():X6}{(Pc() == vmNext ? " (vm_next)" : Pc() == vmDone ? " (vm_done)" : "")}, vpc ${vpc:X4}" +
+            Trace($"Stalled: PC ${(await PcAsync()):X6}{((await PcAsync()) == vmNext ? " (vm_next)" : (await PcAsync()) == vmDone ? " (vm_done)" : "")}, vpc ${vpc:X4}" +
                 $"{(atStatement ? $" (line {program!.LineAt(vpc)})" : "")}, depth {CallDepth}, step {step}/{stepDepth}");
-        if (step != StepKind.None && (step == StepKind.Into || stepDepth > 0) && Pc() == vmDone)
+        if (step != StepKind.None && (step == StepKind.Into || stepDepth > 0) && (await PcAsync()) == vmDone)
         {
-            link.Target.WriteByte(DmCsr2, 0x00);       // a handler finished: F11 waits for the next statement anywhere
+            await link.Target.WriteByteAsync(DmCsr2, 0x00);       // a handler finished: F11 waits for the next statement anywhere
             Trace("  → the handler finished; the step waits for the next statement");
             return;
         }
-        if (step != StepKind.None && Pc() == vmDone)
+        if (step != StepKind.None && (await PcAsync()) == vmDone)
         {
             // Stepped over or out of the end of an event handler: there is no caller, so the
             // program runs on, stopping only at breakpoints (as Visual Studio does).
             Trace("  → stepped off the end of the handler: runs on");
             step = StepKind.None;
-            Arm();
+            await ArmAsync();
             State = ThingRunState.Running;
-            link.Target.WriteByte(DmCsr2, 0x00);
+            await link.Target.WriteByteAsync(DmCsr2, 0x00);
             return;
         }
         bool stop;
@@ -364,7 +363,7 @@ public sealed class ThingDebugger : IThingDebugger
         {
             // Stalled after a data read of a breakpoint's address: a stop only if it was the
             // VM fetching that statement (not, say, the start-up check reading the program).
-            byte[] x = link.Target.Read(CpuX, 2);
+            byte[] x = await link.Target.ReadAsync(CpuX, 2);
             bool fetching = atStatement && ((x[0] << 8) | x[1]) == Physical(vpc);
             int line = fetching ? program!.LineAt(vpc) : 0;
             stop = fetching && vpc != skipVpc && (Breakpoints.Contains(line) || line == targetLine);
@@ -379,10 +378,10 @@ public sealed class ThingDebugger : IThingDebugger
             targetLine = 0;
             step = StepKind.None;
             skipVpc = -1;
-            Arm();
+            await ArmAsync();
             return;
         }
-        link.Target.WriteByte(DmCsr2, 0x00);
+        await link.Target.WriteByteAsync(DmCsr2, 0x00);
     }
 
     /// <summary>
@@ -390,16 +389,16 @@ public sealed class ThingDebugger : IThingDebugger
     /// (UM0470 3.8). Wren's kernel never sleeps for this reason; an older one did. A sleeping
     /// chip cannot have stopped at a breakpoint, so there is nothing to check.
     /// </summary>
-    private bool Asleep => (link.Target.ReadByte(SwimTarget.SwimCsr) & 0x40) != 0;
+    private async Task<bool> AsleepAsync() => (await link.Target.ReadByteAsync(SwimTarget.SwimCsr) & 0x40) != 0;
 
     // ---- Where the program is ----
 
     private int Vpc => view.Vpc(Read);
 
     /// <summary>Where the stalled CPU is (PCE, PCH, PCL at $7F01).</summary>
-    private int Pc()
+    private async Task<int> PcAsync()
     {
-        byte[] pc = link.Target.Read(CpuPc, 3);
+        byte[] pc = await link.Target.ReadAsync(CpuPc, 3);
         return (pc[0] << 16) | (pc[1] << 8) | pc[2];
     }
 
@@ -416,10 +415,10 @@ public sealed class ThingDebugger : IThingDebugger
     private byte Read(int address) => address >= 0 && address < ram.Length ? ram[address] : (byte)0;
 
     /// <summary>Kernel variables and the value stack, the program's variables, the call stack.</summary>
-    private void ReadRam()
+    private async Task ReadRamAsync()
     {
         foreach (var (start, length) in new[] { (0x000, 0x100), (0x200, 0x100), (0x300, 0x60) })
-            Array.Copy(link.Target.Read(start, length), 0, ram, start, length);
+            Array.Copy(await link.Target.ReadAsync(start, length), 0, ram, start, length);
     }
 
     private IEnumerable<int> Lines(IEnumerable<int> lines) =>
@@ -430,11 +429,11 @@ public sealed class ThingDebugger : IThingDebugger
     /// <summary>Where program address a sits in flash, through the program table's chain.</summary>
     private int Physical(int a) => store.BlockAddress(blocks[a / ProgramStore.BlockSize]) + a % ProgramStore.BlockSize;
 
-    private void WriteAddress(int register, int address)
+    private async Task WriteAddressAsync(int register, int address)
     {
-        link.Target.WriteByte(register, (byte)(address >> 16));
-        link.Target.WriteByte(register + 1, (byte)(address >> 8));
-        link.Target.WriteByte(register + 2, (byte)address);
+        await link.Target.WriteByteAsync(register, (byte)(address >> 16));
+        await link.Target.WriteByteAsync(register + 1, (byte)(address >> 8));
+        await link.Target.WriteByteAsync(register + 2, (byte)address);
     }
 
     private static void Trace(string text) => DiagnosticLog.Write($"Debugger: {text}");

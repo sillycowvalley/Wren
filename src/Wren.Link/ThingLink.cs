@@ -12,31 +12,35 @@ public sealed record SerialProgrammerInfo(string Port, bool LikelyPico) : Progra
 /// <summary>An open connection to a Thing: the programmer, the SWIM target and Wren's jobs on it.</summary>
 public sealed class ThingLink : IDisposable
 {
-    /// <summary>Through an ST-LINK on a USB pipe.</summary>
-    public ThingLink(IUsbPipe pipe)
+    private ThingLink(ITargetLink link, StLinkVersion? version, IReadOnlyList<string> about)
     {
-        var stLink = new StLink(pipe);
-        Version = stLink.ReadVersion();
-        stLink.LeaveDfuMode();
-        double? volts = stLink.ReadTargetVoltage(Version);
-        Link = stLink;
-        About = new[]
-        {
-            Version.ToString(),
-            volts is double v ? $"Target voltage: {v:F2} V" : "Target voltage: not measured (many clone ST-LINKs cannot)",
-        };
+        Link = link;
+        Version = version;
+        About = about;
         Target = new SwimTarget(Link);
         Programmer = new ThingProgrammer(Target);
     }
 
-    /// <summary>Through a Pico running Wren's sketch.</summary>
-    public ThingLink(PicoLink pico, string port)
+    /// <summary>Through an ST-LINK on a USB pipe: reads its version, leaves DFU mode and measures the target voltage.</summary>
+    public static async Task<ThingLink> ConnectAsync(IUsbPipe pipe)
     {
-        pico.SayHello();
-        Link = pico;
-        About = new[] { $"Wren Pico programmer on {port}, sketch version {pico.Version}. SWIM at low speed; the Thing must run at 3.3 V." };
-        Target = new SwimTarget(Link);
-        Programmer = new ThingProgrammer(Target);
+        var stLink = new StLink(pipe);
+        var version = await stLink.ReadVersionAsync();
+        await stLink.LeaveDfuModeAsync();
+        double? volts = await stLink.ReadTargetVoltageAsync(version);
+        return new ThingLink(stLink, version, new[]
+        {
+            version.ToString(),
+            volts is double v ? $"Target voltage: {v:F2} V" : "Target voltage: not measured (many clone ST-LINKs cannot)",
+        });
+    }
+
+    /// <summary>Through a Pico running Wren's sketch.</summary>
+    public static async Task<ThingLink> ConnectAsync(PicoLink pico, string port)
+    {
+        await pico.SayHelloAsync();
+        return new ThingLink(pico, null,
+            new[] { $"Wren Pico programmer on {port}, sketch version {pico.Version}. SWIM at low speed; the Thing must run at 3.3 V." });
     }
 
     public ITargetLink Link { get; }
@@ -88,13 +92,13 @@ public sealed class ThingLink : IDisposable
     };
 
     /// <summary>Opens a programmer found by Find.</summary>
-    public static ThingLink Open(ProgrammerInfo programmer)
+    public static async Task<ThingLink> OpenAsync(ProgrammerInfo programmer)
     {
         switch (programmer)
         {
             case UsbDeviceInfo usb:
                 if (!OperatingSystem.IsWindows()) throw new LinkException("ST-LINKs work on Windows only for now.");
-                return OpenUsb(WinUsbPipe.Open(usb));
+                return await OpenUsbAsync(WinUsbPipe.Open(usb));
             case SerialProgrammerInfo serial:
             {
                 lock (Held)
@@ -105,7 +109,7 @@ public sealed class ThingLink : IDisposable
                 }
                 try
                 {
-                    var link = OpenSerial(serial);
+                    var link = await OpenSerialAsync(serial);
                     link.heldPort = serial.Port;
                     return link;
                 }
@@ -121,11 +125,11 @@ public sealed class ThingLink : IDisposable
     }
 
     /// <summary>Through an ST-LINK on a pipe just opened; the pipe is closed again if that fails, so a retry can open it.</summary>
-    public static ThingLink OpenUsb(IUsbPipe pipe)
+    public static async Task<ThingLink> OpenUsbAsync(IUsbPipe pipe)
     {
         try
         {
-            return new ThingLink(pipe);
+            return await ConnectAsync(pipe);
         }
         catch
         {
@@ -148,16 +152,16 @@ public sealed class ThingLink : IDisposable
     /// </summary>
     public bool Vanished => heldPort != null && !SerialPorts.Names().Contains(heldPort);
 
-    private static ThingLink OpenSerial(SerialProgrammerInfo serial)
+    private static async Task<ThingLink> OpenSerialAsync(SerialProgrammerInfo serial)
     {
         // A serial port is tried as Wren's PicoLink sketch.
         var port = SerialPorts.Open(serial.Port);
         ITargetLink? opened = null;
         try
         {
-            var pico = PicoLink.Open(port, serial.Port);
+            var pico = await PicoLink.OpenAsync(port, serial.Port);
             opened = pico;
-            return new ThingLink(pico, serial.Port);
+            return await ConnectAsync(pico, serial.Port);
         }
         catch
         {

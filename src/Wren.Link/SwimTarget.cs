@@ -21,14 +21,14 @@ public sealed class SwimTarget
 
     public SwimTarget(ITargetLink link) => Link = link;
 
-    /// <summary>How long Connect waited, in milliseconds, for NO_ACCESS to clear.</summary>
+    /// <summary>How long ConnectAsync waited, in milliseconds, for NO_ACCESS to clear.</summary>
     public int WaitedForAccess { get; private set; }
 
-    /// <summary>SWIM_CSR as read at the end of Connect.</summary>
+    /// <summary>SWIM_CSR as read at the end of ConnectAsync.</summary>
     public byte ConnectedCsr { get; private set; }
 
     /// <summary>
-    /// SWIM_CSR's NO_ACCESS bit at Connect: the chip refuses memory access, because read-out
+    /// SWIM_CSR's NO_ACCESS bit at ConnectAsync: the chip refuses memory access, because read-out
     /// protection is on (or it is halted). SWIM_CSR itself can still be read and written.
     /// </summary>
     public bool NoAccess => (ConnectedCsr & 0x40) != 0;
@@ -36,8 +36,8 @@ public sealed class SwimTarget
     public ITargetLink Link { get; }
 
     /// <summary>
-    /// SWIM runs at high speed: Connect set SWIM_CSR's HS bit and switched the programmer over.
-    /// Every later write to SWIM_CSR must keep HS (<see cref="WriteSwimCsr"/>): clearing it
+    /// SWIM runs at high speed: ConnectAsync set SWIM_CSR's HS bit and switched the programmer over.
+    /// Every later write to SWIM_CSR must keep HS (<see cref="WriteSwimCsrAsync"/>): clearing it
     /// drops the chip to low speed while the programmer stays high, and the chip answers
     /// nothing more (an ST-LINK reports no response).
     /// </summary>
@@ -47,51 +47,51 @@ public sealed class SwimTarget
     /// Enters SWIM: NRST held low, the entry sequence, SWIM_CSR set (interrupts masked, all of
     /// memory reachable, SWIM first, CPU stalled), NRST released, a communication reset so
     /// SWIM runs on the trimmed clock, then high-speed SWIM if
-    /// the target offers it and the programmer can. The CPU stays stalled until Run.
+    /// the target offers it and the programmer can. The CPU stays stalled until RunAsync.
     /// </summary>
-    public void Connect()
+    public async Task ConnectAsync()
     {
         WaitedForAccess = 0;
         bool wasHigh = HighSpeed;
         HighSpeed = false;
-        Link.EnterSwimMode();
-        if (wasHigh) Link.SetHighSpeed(false); // connecting again without leaving SWIM: the entry sequence is low speed
-        Link.AssertReset();
-        Link.EnterSequence();
-        WriteByte(SwimCsr, 0xA1);
-        Link.DeassertReset();
-        Link.Sleep(1);
-        Link.ResetSwim(); // the target's clock is trimmed now: resynchronise (UM0470 3.2 step 9)
+        await Link.EnterSwimModeAsync();
+        if (wasHigh) await Link.SetHighSpeedAsync(false); // connecting again without leaving SWIM: the entry sequence is low speed
+        await Link.AssertResetAsync();
+        await Link.EnterSequenceAsync();
+        await WriteByteAsync(SwimCsr, 0xA1);
+        await Link.DeassertResetAsync();
+        await Link.Delay(1);
+        await Link.ResetSwimAsync(); // the target's clock is trimmed now: resynchronise (UM0470 3.2 step 9)
 
         byte csr = 0;
         for (int i = 0; i < 10; i++)
         {
-            csr = ReadByte(SwimCsr);
+            csr = await ReadByteAsync(SwimCsr);
             if ((csr & 0x02) != 0) break; // HSIT: high speed is possible
-            Link.Sleep(1);
+            await Link.Delay(1);
         }
         // NO_ACCESS while the chip is still starting up (NRST rising slowly through its
         // capacitor, option bytes not loaded, HSIT clear) is not yet read-out protection:
         // give it up to half a second to clear.
         for (int i = 0; i < 50 && (csr & 0x40) != 0; i++)
         {
-            Link.Sleep(10);
-            csr = ReadByte(SwimCsr);
+            await Link.Delay(10);
+            csr = await ReadByteAsync(SwimCsr);
             WaitedForAccess += 10;
         }
         ConnectedCsr = csr;
-        Link.ResetSwim();
+        await Link.ResetSwimAsync();
         if ((csr & 0x02) != 0 && Link.OffersHighSpeed)
         {
-            WriteByte(SwimCsr, (byte)(csr | 0x10)); // HS
-            Link.SetHighSpeed(true);
+            await WriteByteAsync(SwimCsr, (byte)(csr | 0x10)); // HS
+            await Link.SetHighSpeedAsync(true);
             HighSpeed = true;
         }
     }
 
-    /// <summary>Writes SWIM_CSR with its HS bit kept as Connect left it.</summary>
-    public void WriteSwimCsr(byte value) =>
-        WriteByte(SwimCsr, (byte)(HighSpeed ? value | CsrHs : value & ~CsrHs));
+    /// <summary>Writes SWIM_CSR with its HS bit kept as ConnectAsync left it.</summary>
+    public Task WriteSwimCsrAsync(byte value) =>
+        WriteByteAsync(SwimCsr, (byte)(HighSpeed ? value | CsrHs : value & ~CsrHs));
 
     private const byte CsrHs = 0x10;
 
@@ -111,41 +111,41 @@ public sealed class SwimTarget
     /// A chip that answers none of these fails with the last SWIM error; a USB failure always
     /// fails at once. Through a Pico (low speed, its SRST always acknowledged) the first read answers.
     /// </summary>
-    public void ResetKeepingSwim(byte csr)
+    public async Task ResetKeepingSwimAsync(byte csr)
     {
-        WriteSwimCsr(csr);
+        await WriteSwimCsrAsync(csr);
         try
         {
-            Link.GenerateReset();
+            await Link.GenerateResetAsync();
         }
         catch (LinkException ex) when (Link is StLink && IsSwimError(ex))
         {
             DiagnosticLog.Write($"Reset: SRST not acknowledged ({ex.Message}); waiting for the chip to answer");
         }
-        Link.Sleep(20);
+        await Link.Delay(20);
         LinkException? last = null;
         for (int i = 0; i < ResetAnswerTries; i++)
         {
             try
             {
-                ReadByte(SwimCsr);
+                await ReadByteAsync(SwimCsr);
                 if (i > 0) DiagnosticLog.Write($"Reset: the chip answered after {i + 1} tries");
                 return;
             }
             catch (LinkException ex) when (IsSwimError(ex))
             {
                 last = ex;
-                Link.Sleep(10);
+                await Link.Delay(10);
             }
         }
         if (HighSpeed)
         {
-            Link.SetHighSpeed(false);
+            await Link.SetHighSpeedAsync(false);
             try
             {
-                ReadByte(SwimCsr);
-                WriteByte(SwimCsr, (byte)(csr | CsrHs));
-                Link.SetHighSpeed(true);
+                await ReadByteAsync(SwimCsr);
+                await WriteByteAsync(SwimCsr, (byte)(csr | CsrHs));
+                await Link.SetHighSpeedAsync(true);
                 DiagnosticLog.Write("Reset: the chip came back at low speed; high speed set again");
                 return;
             }
@@ -162,13 +162,13 @@ public sealed class SwimTarget
     private static bool IsSwimError(LinkException ex) => ex.Message.StartsWith("SWIM:", StringComparison.Ordinal);
 
     /// <summary>Resets the target through SWIM and leaves SWIM, so the firmware runs.</summary>
-    public void Run()
+    public async Task RunAsync()
     {
-        ReleaseDebugModule();
-        WriteByte(SwimCsr, (byte)(ReadByte(SwimCsr) | 0x04)); // RST
+        await ReleaseDebugModuleAsync();
+        await WriteByteAsync(SwimCsr, (byte)(await ReadByteAsync(SwimCsr) | 0x04)); // RST
         try
         {
-            Link.GenerateReset();
+            await Link.GenerateResetAsync();
         }
         catch (LinkException ex) when (Link is StLink && ex.Message.StartsWith("SWIM:", StringComparison.Ordinal))
         {
@@ -177,7 +177,7 @@ public sealed class SwimTarget
             // chip has reset and runs. A USB failure is not this, and still fails.
             DiagnosticLog.Write($"Run: SRST not acknowledged ({ex.Message}); the chip resets with SWIM, so this is expected");
         }
-        Link.LeaveSwimMode();
+        await Link.LeaveSwimModeAsync();
         HighSpeed = false;
     }
 
@@ -188,13 +188,13 @@ public sealed class SwimTarget
     /// held past the reset: only a power cycle would free it otherwise. A chip that refuses
     /// memory access (read-out protection) is left as it is.
     /// </summary>
-    public void ReleaseDebugModule()
+    public async Task ReleaseDebugModuleAsync()
     {
         try
         {
-            WriteByte(DmCr1, 0x00);
-            WriteByte(DmEnfctr, 0xFF);
-            WriteByte(DmCsr2, 0x00);
+            await WriteByteAsync(DmCr1, 0x00);
+            await WriteByteAsync(DmEnfctr, 0xFF);
+            await WriteByteAsync(DmCsr2, 0x00);
         }
         catch (LinkException)
         {
@@ -203,90 +203,90 @@ public sealed class SwimTarget
 
     private const int DmCr1 = 0x7F96, DmEnfctr = 0x7F9A;
 
-    public byte ReadByte(int address) => Link.ReadMemory(address, 1)[0];
+    public async Task<byte> ReadByteAsync(int address) => (await Link.ReadMemoryAsync(address, 1))[0];
 
-    public byte[] Read(int address, int length) => Link.ReadMemory(address, length);
+    public Task<byte[]> ReadAsync(int address, int length) => Link.ReadMemoryAsync(address, length);
 
-    public void WriteByte(int address, byte value) => Link.WriteMemory(address, new[] { value });
+    public Task WriteByteAsync(int address, byte value) => Link.WriteMemoryAsync(address, new[] { value });
 
     /// <summary>
     /// Programs whole 64-byte blocks (address block-aligned, data a multiple of 64 bytes).
     /// Each block is one program/erase cycle.
     /// </summary>
-    public void WriteBlocks(int address, byte[] data, TargetMemory memory)
+    public async Task WriteBlocksAsync(int address, byte[] data, TargetMemory memory)
     {
         if (address % BlockSize != 0 || data.Length % BlockSize != 0)
             throw new ArgumentException("Blocks must be whole and aligned to 64 bytes");
 
-        WriteByte(ClkCkdivr, 0x00); // 16 MHz
-        Unlock(memory);
+        await WriteByteAsync(ClkCkdivr, 0x00); // 16 MHz
+        await UnlockAsync(memory);
         try
         {
             for (int offset = 0; offset < data.Length; offset += BlockSize)
             {
-                WriteByte(DmCsr2, (byte)(ReadByte(DmCsr2) | 0x08)); // keep the CPU stalled
-                WriteByte(FlashCr2, 0x01);                           // standard block programming
-                WriteByte(FlashNcr2, 0xFE);
-                Link.WriteMemory(address + offset, data.AsSpan(offset, BlockSize));
-                WaitForEndOfProgramming(6, address + offset);
+                await WriteByteAsync(DmCsr2, (byte)(await ReadByteAsync(DmCsr2) | 0x08)); // keep the CPU stalled
+                await WriteByteAsync(FlashCr2, 0x01);                           // standard block programming
+                await WriteByteAsync(FlashNcr2, 0xFE);
+                await Link.WriteMemoryAsync(address + offset, data.AsMemory(offset, BlockSize));
+                await WaitForEndOfProgrammingAsync(6, address + offset);
             }
         }
         finally
         {
-            Lock();
+            await LockAsync();
         }
     }
 
     /// <summary>Writes one option byte (with its complement written by the caller where one exists).</summary>
-    public void WriteOptionByte(int address, byte value)
+    public async Task WriteOptionByteAsync(int address, byte value)
     {
-        Unlock(TargetMemory.Eeprom);
+        await UnlockAsync(TargetMemory.Eeprom);
         try
         {
-            WriteByte(FlashCr2, 0x80); // OPT
-            WriteByte(FlashNcr2, 0x7F);
-            WriteByte(address, value);
-            WaitForEndOfProgramming(6, address);
+            await WriteByteAsync(FlashCr2, 0x80); // OPT
+            await WriteByteAsync(FlashNcr2, 0x7F);
+            await WriteByteAsync(address, value);
+            await WaitForEndOfProgrammingAsync(6, address);
         }
         finally
         {
-            WriteByte(FlashCr2, 0x00);
-            WriteByte(FlashNcr2, 0xFF);
-            Lock();
+            await WriteByteAsync(FlashCr2, 0x00);
+            await WriteByteAsync(FlashNcr2, 0xFF);
+            await LockAsync();
         }
     }
 
-    private void Unlock(TargetMemory memory)
+    private async Task UnlockAsync(TargetMemory memory)
     {
         if (memory == TargetMemory.Flash)
         {
-            WriteByte(FlashPukr, 0x56);
-            WriteByte(FlashPukr, 0xAE);
+            await WriteByteAsync(FlashPukr, 0x56);
+            await WriteByteAsync(FlashPukr, 0xAE);
         }
         else
         {
-            WriteByte(FlashDukr, 0xAE);
-            WriteByte(FlashDukr, 0x56);
+            await WriteByteAsync(FlashDukr, 0xAE);
+            await WriteByteAsync(FlashDukr, 0x56);
         }
     }
 
-    private void Lock()
+    private async Task LockAsync()
     {
-        byte iapsr = ReadByte(FlashIapsr);
-        WriteByte(FlashIapsr, (byte)(iapsr & ~0x0A)); // PUL and DUL off
+        byte iapsr = await ReadByteAsync(FlashIapsr);
+        await WriteByteAsync(FlashIapsr, (byte)(iapsr & ~0x0A)); // PUL and DUL off
     }
 
     /// <summary>Waits (t_prog is 6 ms typical) and polls FLASH_IAPSR for EOP.</summary>
-    private void WaitForEndOfProgramming(int milliseconds, int address)
+    private async Task WaitForEndOfProgrammingAsync(int milliseconds, int address)
     {
-        Link.Sleep(milliseconds);
+        await Link.Delay(milliseconds);
         for (int tries = 0; tries < 10; tries++)
         {
-            byte iapsr = ReadByte(FlashIapsr);
+            byte iapsr = await ReadByteAsync(FlashIapsr);
             if ((iapsr & IapsrEop) != 0) return;
             if ((iapsr & IapsrWrPgDis) != 0)
                 throw new LinkException($"The write to ${address:X4} was refused: the area is write-protected (UBC) or read-out protection is on");
-            Link.Sleep(5);
+            await Link.Delay(5);
         }
         throw new LinkException($"Programming ${address:X4} did not finish");
     }

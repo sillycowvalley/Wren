@@ -53,20 +53,20 @@ public sealed class PicoLink : ITargetLink
     /// <summary>The target's sync pulse at the last entry, in microseconds (16 is right).</summary>
     public double SyncMicroseconds { get; private set; }
 
-    public Action<int> Sleep { get; set; } = ms => Thread.Sleep(ms);
+    public Func<int, Task> Delay { get; set; } = ms => Task.Delay(ms);
 
     public bool OffersHighSpeed => false;
 
     /// <summary>Opens a Pico on a serial port and checks that it runs Wren's sketch.</summary>
-    public static PicoLink Open(string portName) => Open(SerialPorts.Open(portName), portName);
+    public static Task<PicoLink> OpenAsync(string portName) => OpenAsync(SerialPorts.Open(portName), portName);
 
     /// <summary>Takes over an open serial port and checks that it runs Wren's sketch.</summary>
-    public static PicoLink Open(SerialPort port, string portName)
+    public static async Task<PicoLink> OpenAsync(SerialPort port, string portName)
     {
         var link = new PicoLink(port.BaseStream, port);
         try
         {
-            link.SayHello();
+            await link.SayHelloAsync();
             return link;
         }
         catch (Exception ex) when (ex is TimeoutException or IOException or LinkException)
@@ -77,46 +77,47 @@ public sealed class PicoLink : ITargetLink
     }
 
     /// <summary>Checks the sketch is there and reads its version.</summary>
-    public void SayHello()
+    public async Task SayHelloAsync()
     {
-        byte[] data = Request(new[] { Hello }, 5);
+        byte[] data = await RequestAsync(new[] { Hello }, 5);
         if (Encoding.ASCII.GetString(data, 0, 4) != "WREN") throw new LinkException("The serial device is not a Wren Pico programmer");
         Version = data[4];
         if (Version != SketchVersion)
             throw new LinkException($"The Pico runs sketch version {Version}; this Wren needs version {SketchVersion}. Upload firmware/PicoLink/PicoLink.ino again.");
     }
 
-    public void EnterSwimMode() => SayHello();
+    public Task EnterSwimModeAsync() => SayHelloAsync();
 
-    public void LeaveSwimMode() => Request(new[] { Release }, 0);
+    public Task LeaveSwimModeAsync() => RequestAsync(new[] { Release }, 0);
 
-    public void AssertReset() => Request(new[] { Reset, ResetLow }, 0);
+    public Task AssertResetAsync() => RequestAsync(new[] { Reset, ResetLow }, 0);
 
     /// <summary>
     /// Drives NRST high: an RP2040 pin let go can leave a Thing's NRST part way up, and the
     /// chip in reset. Safe because the Thing runs from the same 3.3 V.
     /// </summary>
-    public void DeassertReset() => Request(new[] { Reset, ResetHigh }, 0);
+    public Task DeassertResetAsync() => RequestAsync(new[] { Reset, ResetHigh }, 0);
 
     /// <summary>The entry sequence, then an SRST before the first write, as pico-swimlib does.</summary>
-    public void EnterSequence()
+    public async Task EnterSequenceAsync()
     {
-        byte[] data = Request(new[] { Entry }, 2);
+        byte[] data = await RequestAsync(new[] { Entry }, 2);
         SyncMicroseconds = ((data[0] << 8) | data[1]) / 1000.0;
-        Request(new[] { Srst }, 0);
+        await RequestAsync(new[] { Srst }, 0);
     }
 
     /// <summary>Nothing to do: SWIM stays at low speed, and pico-swimlib's sequence needs no reset.</summary>
-    public void ResetSwim() { }
+    public Task ResetSwimAsync() => Task.CompletedTask;
 
-    public void GenerateReset() => Request(new[] { Srst }, 0);
+    public Task GenerateResetAsync() => RequestAsync(new[] { Srst }, 0);
 
-    public void SetHighSpeed(bool high)
+    public Task SetHighSpeedAsync(bool high)
     {
         if (high) throw new LinkException("The Pico programmer speaks SWIM at low speed only");
+        return Task.CompletedTask;
     }
 
-    public void WriteMemory(int address, ReadOnlySpan<byte> data)
+    public async Task WriteMemoryAsync(int address, ReadOnlyMemory<byte> data)
     {
         for (int done = 0; done < data.Length; done += MaxChunk)
         {
@@ -128,25 +129,41 @@ public sealed class PicoLink : ITargetLink
             request[2] = (byte)(a >> 16);
             request[3] = (byte)(a >> 8);
             request[4] = (byte)a;
-            data.Slice(done, n).CopyTo(request.AsSpan(5));
-            Request(request, 0);
+            data.Slice(done, n).CopyTo(request.AsMemory(5));
+            await RequestAsync(request, 0);
         }
     }
 
-    public byte[] ReadMemory(int address, int length)
+    public async Task<byte[]> ReadMemoryAsync(int address, int length)
     {
         var result = new byte[length];
         for (int done = 0; done < length; done += MaxChunk)
         {
             int n = Math.Min(MaxChunk, length - done);
             int a = address + done;
-            byte[] data = Request(new[] { Read, (byte)n, (byte)(a >> 16), (byte)(a >> 8), (byte)a }, n);
+            byte[] data = await RequestAsync(new[] { Read, (byte)n, (byte)(a >> 16), (byte)(a >> 8), (byte)a }, n);
             data.CopyTo(result, done);
         }
         return result;
     }
 
-    /// <summary>Sends a request and reads its reply: the echoed command, the status, then dataLength bytes.</summary>
+    /// <summary>
+    /// Sends a request and reads its reply: the echoed command, the status, then dataLength bytes.
+    /// The stream is read and written synchronously: a serial port's timeouts apply only to its
+    /// synchronous calls, and they are what turns a silent Pico into an error.
+    /// </summary>
+    private Task<byte[]> RequestAsync(byte[] request, int dataLength)
+    {
+        try
+        {
+            return Task.FromResult(Request(request, dataLength));
+        }
+        catch (Exception ex)
+        {
+            return Task.FromException<byte[]>(ex);
+        }
+    }
+
     private byte[] Request(byte[] request, int dataLength)
     {
         stream.Write(request, 0, request.Length);

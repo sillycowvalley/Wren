@@ -16,19 +16,19 @@ public class DebugModuleChecksTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public void RunToTheEndWithoutWritingFlashOrEeprom(bool stLink)
+    public async Task RunToTheEndWithoutWritingFlashOrEeprom(bool stLink)
     {
         var thing = new OledThing();
-        var link = stLink ? new ThingLink(new FakeStLink(thing.Mcu)) : new ThingLink(new PicoLink(new FakePico(thing.Mcu)), "COM9");
-        link.Link.Sleep = _ => { };
-        link.Target.Connect();
-        link.Programmer.InstallKernel(SharedKernel.Value.Image);
-        link.Programmer.UploadProgram(Compiler.Compile("DIM a\nON START\n a = 1\nEND ON\n").Image);
-        link.Target.Connect();
+        var link = stLink ? await ThingLink.ConnectAsync(new FakeStLink(thing.Mcu)) : await ThingLink.ConnectAsync(new PicoLink(new FakePico(thing.Mcu)), "COM9");
+        link.Link.Delay = _ => Task.CompletedTask;
+        await link.Target.ConnectAsync();
+        await link.Programmer.InstallKernelAsync(SharedKernel.Value.Image);
+        await link.Programmer.UploadProgramAsync(Compiler.Compile("DIM a\nON START\n a = 1\nEND ON\n").Image);
+        await link.Target.ConnectAsync();
         int[] flash = (int[])thing.Mcu.FlashWrites.Clone(), eeprom = (int[])thing.Mcu.EepromWrites.Clone();
 
         var lines = new List<string>();
-        var found = new DebugModuleChecks(link.Target, SharedKernel.Value, lines.Add).Run(hasProgram: true);
+        var found = await new DebugModuleChecks(link.Target, SharedKernel.Value, lines.Add).RunAsync(hasProgram: true);
 
         Assert.Equal(flash, thing.Mcu.FlashWrites);
         Assert.Equal(eeprom, thing.Mcu.EepromWrites);
