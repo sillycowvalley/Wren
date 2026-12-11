@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Documents;
 using Avalonia.Controls.Shapes;
 using Avalonia.Input;
 using Avalonia.Layout;
@@ -17,6 +18,11 @@ public sealed class BrowserShell : Panel
 {
     public BrowserShell(Control main)
     {
+        // What the Windows 7 look gives a window (Win7.axaml), for the page, which has none.
+        this[!TextElement.FontFamilyProperty] = new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("WrenUiFont");
+        this[!TextElement.ForegroundProperty] = new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("Win7Text");
+        this[!BackgroundProperty] = new Avalonia.Markup.Xaml.MarkupExtensions.DynamicResourceExtension("Win7Window");
+        TextElement.SetFontSize(this, 12);
         Children.Add(main);
         Children.Add(Layer);
     }

@@ -8,6 +8,7 @@ using Avalonia.Media;
 using Avalonia.Platform.Storage;
 using Avalonia.Styling;
 using Avalonia.Threading;
+using Avalonia.VisualTree;
 using Wren.Emu;
 using Wren.Link;
 using Wren.Script;
@@ -137,7 +138,9 @@ public partial class MainView : UserControl
     {
         InitializeComponent();
         bits = new[] { B0, B1, B2, B3, B4, B5, B6, B7 };
-        AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
+        // The shortcuts are caught at the window, so they work whatever has the focus (or nothing).
+        AttachedToVisualTree += (_, _) => TopLevel.GetTopLevel(this)?.AddHandler(KeyDownEvent, OnWindowKeyDown, RoutingStrategies.Tunnel);
+        DetachedFromVisualTree += (_, e) => (e.Root as TopLevel)?.RemoveHandler(KeyDownEvent, OnWindowKeyDown);
         SetUpEditor();
 
         var settings = SavedSettings.Current;
@@ -539,6 +542,8 @@ public partial class MainView : UserControl
     /// </summary>
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
     {
+        // In the browser the other windows are panels in the same page: keys typed in one are its own.
+        if (e.Source is Visual source && source != sender && !this.IsVisualAncestorOf(source)) return;
         var m = e.KeyModifiers;
         if (DiagnosticLog.Enabled && (e.Key is >= Key.F1 and <= Key.F12 || (m & (KeyModifiers.Control | KeyModifiers.Alt)) != 0) &&
             e.Key is not (Key.LeftCtrl or Key.RightCtrl or Key.LeftShift or Key.RightShift or Key.LeftAlt or Key.RightAlt))

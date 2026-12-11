@@ -1,3 +1,4 @@
+using System.Runtime.InteropServices.JavaScript;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Wren.Link;
@@ -99,10 +100,12 @@ public sealed class BrowserPlatform : IWrenPlatform
 
     public HashSet<string>? SerialPortNames() => null;
 
-    /// <summary>Opens the document on GitHub, in a new tab.</summary>
+    /// <summary>Opens the sheet (published beside the page) on its own, in a new tab.</summary>
     public async Task<string?> OpenDocumentAsync(TopLevel from, string relativePath)
     {
-        var uri = new Uri("https://github.com/sillycowvalley/wren/blob/main/" + relativePath);
+        string page = JSHost.GlobalThis.GetPropertyAsJSObject("location")?.GetPropertyAsString("href") ?? "";
+        var uri = Uri.TryCreate(page, UriKind.Absolute, out var here) ? new Uri(here, relativePath)
+            : new Uri("https://sillycowvalley.github.io/Wren/" + relativePath);
         return await from.Launcher.LaunchUriAsync(uri) ? null : $"The browser would not open {uri}.";
     }
 

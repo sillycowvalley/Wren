@@ -10,6 +10,10 @@
 
   <Styles.Resources>
     <ResourceDictionary>
+    <!-- The fonts: Segoe UI for text and Consolas for code on Windows. The browser, which cannot
+         carry those, replaces these two with the open fonts made to match them. -->
+    <FontFamily x:Key="WrenUiFont">Segoe UI, Inter</FontFamily>
+    <FontFamily x:Key="WrenCodeFont">Consolas, Cascadia Mono, Menlo, monospace</FontFamily>
     <ResourceDictionary.ThemeDictionaries>
       <ResourceDictionary x:Key="Light">
         <LinearGradientBrush x:Key="Win7ButtonNormal" StartPoint="0%,0%" EndPoint="0%,100%">
@@ -176,7 +180,7 @@
   <!-- Windows and text -->
   <Style Selector="Window">
     <Setter Property="Background" Value="{DynamicResource Win7Window}" />
-    <Setter Property="FontFamily" Value="Segoe UI, Inter" />
+    <Setter Property="FontFamily" Value="{DynamicResource WrenUiFont}" />
     <Setter Property="FontSize" Value="12" />
     <Setter Property="Foreground" Value="{DynamicResource Win7Text}" />
   </Style>
