@@ -41,7 +41,7 @@ A Thing's flash is rated for only ~100 writes, so firmware reaches it last:
 | **Wren.Link** | SWIM through an ST-LINK V2 (USB) or a Pico (serial), replacing STVP. | With Wren's PicoLink sketch on a Pico it installs both kernels, uploads, runs and debugs programs, and writes Digicool's firmware back, on real OLED and LED boards. Through an ST-LINK V2 it does the same on an OLED board, except writing Digicool's firmware back, not yet tried (open question 1). See [PicoLink.md](PicoLink.md). |
 | **Wren.Script** | The Wren BASIC compiler, the FAT planner and the debugging session. | Done. Tested against the kernel on the emulator. |
 | **Wren.Ui** | Wren's screens: the main window's content, the Firmware and Wear windows, the dialogs, the Windows 7 look. | Shared by the Windows app and the browser; `IWrenPlatform` holds what differs (files, settings, windows, reaching a Thing). |
-| **Wren.Browser** | Wren in the browser (Avalonia on WebAssembly, .NET 10), at sillycowvalley.github.io/Wren. | The Windows app's menus and dialogs, with programs kept in this browser's cache (Open, Save As, Examples, downloads in the File menu), installable as an app. On the bench, through an ST-LINK V2 over WebUSB in Chrome, it installed the kernel and debugged a program on an OLED Thing (F5, breakpoints). Wren 24 on USB and the Pico programmer need the Windows app. |
+| **Wren.Browser** | Wren in the browser (Avalonia on WebAssembly, .NET 10), at sillycowvalley.github.io/Wren. | The Windows app's menus and dialogs, with programs kept in this browser's cache (Open, Save As, Examples, downloads in the File menu), installable as an app. On the bench, through an ST-LINK V2 over WebUSB in Chrome, it installed the kernel, debugged a program (F5, breakpoints), wrote Digicool's firmware back, and ran the Wear report and the debug module checks on an OLED Thing. Wren 24 on USB and the Pico programmer need the Windows app. |
 
 Each library has its own test project (`Wren.Asm.Tests` and so on) and stays UI-free.
 Wren.Link's SWIM path is asynchronous (`ITargetLink`, `IUsbPipe`, `SwimTarget`,
@@ -170,6 +170,3 @@ The design is in [Design.md](Design.md) and the bytecode and FAT in [Bytecode.md
    code and the emulator assume.
 7. **Version 1 boards.** Install kernel still reads a version 1 FAT (the 47-block store at
    $9440). If no board with it is left, `MigrateVersion1` can go.
-8. **Wren in the browser: what is left to try.** Kernel install and F5 debugging work through an
-   ST-LINK in Chrome. Not yet tried from the browser: Write image… with Digicool's firmware,
-   the Wear report, the debug module checks.
