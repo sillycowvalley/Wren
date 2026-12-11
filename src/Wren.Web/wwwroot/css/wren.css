@@ -234,7 +234,9 @@ button.win7:active { background: var(--buttonpressed); }
 /* ---- Messages and status bar ---- */
 
 .messages { padding: 6px; height: 140px; display: flex; flex-direction: column; }
-.messages ul { flex: 1; }
+.messages ul { flex: 1; display: flex; flex-direction: column-reverse; }
+/* The oldest line sits at the top while there are few; the list scrolls to the newest. */
+.messages li:first-child { margin-bottom: auto; }
 .messages li { padding: 1px 6px; user-select: text; }
 
 .statusbar {

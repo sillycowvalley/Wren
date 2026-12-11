@@ -322,8 +322,13 @@ public partial class MainPage
         try
         {
             link = await ThingLink.OpenUsbAsync(await WebUsbPipe.OpenAsync(JS, ask));
+            // A browser's shortest timer wait is several milliseconds, and the ST-LINK is polled
+            // thousands of times with 1 ms waits: those only yield, as a USB round trip takes about that.
+            link.Link.Delay = async ms => { if (ms <= 1) await Task.Yield(); else await Task.Delay(ms); };
             link.Programmer.Progress += ShowProgress;
+            var clock = System.Diagnostics.Stopwatch.StartNew();
             await work(link);
+            messages.Add($"{what}: {clock.Elapsed.TotalSeconds:F1} s.");
         }
         catch (Exception ex) when (ex is LinkException or InvalidOperationException or TimeoutException)
         {
@@ -341,6 +346,7 @@ public partial class MainPage
     private void ShowProgress(string line)
     {
         status = line;
+        messages.Add(line);
         StateHasChanged();
     }
 
