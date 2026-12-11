@@ -76,6 +76,23 @@ public class DemoTests
     }
 
     [Fact]
+    public void TheBallBouncesOffAllFourWalls()
+    {
+        var run = Run.Start(Program("OledThing", "Bounce.bas"));
+        var seen = new HashSet<string>();
+        for (int i = 0; i < 200; i++)                // 4 s, a frame every 20 ms
+        {
+            run.For(0.02);
+            Assert.Equal(0, run.VmFault);
+            short x = run.Global("x"), y = run.Global("y");
+            Assert.InRange(x, 1, 61);
+            Assert.InRange(y, 1, 29);
+            seen.Add($"{run.Global("dx")},{run.Global("dy")}");
+        }
+        Assert.Equal(4, seen.Count);                 // it has gone every diagonal way
+    }
+
+    [Fact]
     public void PongPlaysItself()
     {
         var run = Run.Start(Program("OledThing", "Pong.bas"));
