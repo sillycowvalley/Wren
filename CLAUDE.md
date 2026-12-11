@@ -84,7 +84,7 @@ Digicool Things "8-bit OLED Thing" and "8-bit LED Thing". See `docs/ProjectPlan.
 - Firmware must fit the S003's limits: 8 KB flash, 1 KB RAM, 128 B EEPROM (some Things
   have 640 B; Install kernel checks and records it in the kernel's info block). The kernel
   must end below its info block at $9270. On the OLED board the font tables follow from
-  $9280, then some kernel code (`Loops.inc`, `Panel.inc`), and all must end below the program
+  $9280, then some kernel code (`Loops.inc`, `Views.inc`), and all must end below the program
   store at $9680 (FAT version 3); the LED board's
   store stays at $9280 (FAT version 2). The assembler refuses an overlap and tests check.
 - Wren.Asm directives beyond ST's syntax: `RELAX` (short JRA/CALLR where in reach),

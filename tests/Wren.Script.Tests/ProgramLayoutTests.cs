@@ -40,7 +40,7 @@ public class ProgramLayoutTests
     public void TheKernelReportsItsCodeAndFonts()
     {
         var use = KernelUse.Of(Run.Kernel);
-        int afterFonts = Run.Kernel.Symbol("fonts_code_end") - Run.Kernel.Symbol("fonts_end");      // NEXT, CONTRAST and INVERSE
+        int afterFonts = Run.Kernel.Symbol("fonts_code_end") - Run.Kernel.Symbol("fonts_end");      // NEXT, BITS and BAR
         Assert.True(afterFonts > 0);
         Assert.Equal(0x9270 - 0x8080 + 1024 - use.FontBytes, use.CodeRoom);
         Assert.Equal(Run.Kernel.Symbol("kernel_end") - 0x8080 + afterFonts, use.CodeBytes);

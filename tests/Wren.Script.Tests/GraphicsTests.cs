@@ -125,4 +125,23 @@ public class GraphicsTests
         Assert.Equal(!upsideDown, oled.Pixel(0, 0));
         Assert.Equal(upsideDown, oled.Pixel(w - 1, h - 1));
     }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public void TextAtEveryHeightAndOffEitherSide(int font)
+    {
+        // On a lit panel, so the cell's unlit pixels must be cleared too; each row of the
+        // shift into a page, half off the top, bottom, left and right, and far off.
+        foreach (int y in new[] { -300, -9, -8, -5, -1, 0, 1, 3, 7, 8, 12, 15, 26, 29, 31, 32, 2047, 2050 })
+        {
+            foreach (int x in new[] { -5, 0, 30, 61 })
+            {
+                var p = new Panel();
+                p.Fill(0, 0, 64, 32);
+                p.Text(x, y, "W@g9", font);
+                Assert.Equal(p.ToString(), Draw($" FILL 0, 0, 64, 32, 1\n TEXT {x}, {y}, \"W@g9\", {font}"));
+            }
+        }
+    }
 }

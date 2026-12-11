@@ -1,5 +1,4 @@
-; Wren VM: CONTRAST and INVERSE, two of the OLED's own commands. On the OLED board and
-; Wren 24 they sit in the font blocks, after the fonts.
+; Wren VM: CONTRAST and INVERSE, two of the OLED's own commands.
 
 sv_contrast:
         popw x
