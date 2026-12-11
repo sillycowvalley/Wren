@@ -30,7 +30,7 @@ export function productId(device) { return device.productId; }
 
 // Sends the bytes; the number sent, or -1 when the ST-LINK stalled.
 export async function write(device, endpoint, text) {
-    const result = await device.transferOut(endpoint, toBytes(text));
+    const result = await device.transferOut(endpoint, toBytes(text).buffer);   // Chrome takes an ArrayBuffer
     return result.status === "ok" ? result.bytesWritten : -1;
 }
 

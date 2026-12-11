@@ -49,9 +49,9 @@ public static class BrowserFileMenu
         // Opened before and not changed: open that copy again.
         string name = files.Programs.TryGetValue(example, out var same) && same == text ? example : files.FreeName(example);
         files.Programs[name] = text;
-        if (files.Save() is { } problem) view.Tell($"The browser would not keep {name}: {problem}.");
+        if (files.Save() is { } problem) view.Tell($"This browser's cache would not keep {name}: {problem}.");
         await view.OpenAsync(name);
-        view.Tell(name == example ? $"The example {example}, kept in this browser." : $"A copy of the example {example}, as {name}.");
+        view.Tell(name == example ? $"The example {example}, kept in this browser's cache." : $"A copy of the example {example}, as {name}.");
     }
 
     private static async Task OpenFromComputer(MainView view, BrowserFiles files)
@@ -95,7 +95,7 @@ public static class BrowserFileMenu
                 said.Add($"Could not open {file.Name}: {ex.Message}");
             }
         }
-        if (files.Save() is { } problem) said.Add($"The browser would not keep them: {problem}.");
+        if (files.Save() is { } problem) said.Add($"This browser's cache would not keep them: {problem}.");
         if (last != null) await view.OpenAsync(last);
         foreach (string line in said) view.Tell(line);
     }

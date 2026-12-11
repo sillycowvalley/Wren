@@ -530,7 +530,7 @@ public partial class MainView : UserControl
     /// The menu shortcuts, Visual Studio's where it has them: F7 build; F5 start
     /// debugging or continue, Ctrl+F5 start without debugging, Shift+F5 stop, Ctrl+Shift+F5
     /// restart, Ctrl+Alt+Break break all; F11 step into, F10 step over, Shift+F11 step out,
-    /// Ctrl+F10 run to cursor, F9 toggle breakpoint; and the File menu's. Caught before the
+    /// Ctrl+F10 run to cursor, F9 toggle breakpoint, Ctrl+Shift+F9 delete all breakpoints; and the File menu's. Caught before the
     /// editor sees them. The editor handles the Edit menu's own keys.
     /// </summary>
     private void OnWindowKeyDown(object? sender, KeyEventArgs e)
@@ -553,6 +553,7 @@ public partial class MainView : UserControl
             case Key.F10 when m == None: OnStepOver(sender, e); break;
             case Key.F10 when m == Ctrl: OnRunToCursor(sender, e); break;
             case Key.F9 when m == None: OnToggleBreakpoint(sender, e); break;
+            case Key.F9 when m == (Ctrl | Shift): OnDeleteAllBreakpoints(sender, e); break;
             case Key.N when m == Ctrl: OnNew(sender, e); break;
             case Key.O when m == Ctrl: OnOpen(sender, e); break;
             case Key.S when m == Ctrl: OnSave(sender, e); break;
@@ -1026,6 +1027,20 @@ public partial class MainView : UserControl
     // ---- Breakpoints ----
 
     private void OnToggleBreakpoint(object? sender, RoutedEventArgs e) => ToggleBreakpoint(Editor.TextArea.Caret.Line);
+
+    /// <summary>Debug → Delete All Breakpoints (Ctrl+Shift+F9), as in Visual Studio.</summary>
+    private void OnDeleteAllBreakpoints(object? sender, RoutedEventArgs e)
+    {
+        if (session == null || session.Breakpoints.Count == 0) return;
+        int count = session.Breakpoints.Count;
+        session.Breakpoints.Clear();
+        DiagnosticLog.Write("Breakpoints: all deleted");
+        session.UpdateBreakpoints();
+        ThingBreakpointsChanged();
+        messages.Add($"Deleted {count} breakpoint{(count == 1 ? "" : "s")}.");
+        shownLine = -1;
+        UpdateView();
+    }
 
     private void ToggleBreakpoint(int line)
     {

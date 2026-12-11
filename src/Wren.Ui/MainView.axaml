@@ -67,6 +67,7 @@
         <MenuItem Name="StepOutMenu" Header="Step Ou_t" InputGesture="Shift+F11" Click="OnStepOut" />
         <MenuItem Name="RunToCursorMenu" Header="Run To _Cursor" InputGesture="Ctrl+F10" Click="OnRunToCursor" />
         <MenuItem Header="Toggle _Breakpoint" InputGesture="F9" Click="OnToggleBreakpoint" />
+        <MenuItem Header="_Delete All Breakpoints" InputGesture="Ctrl+Shift+F9" Click="OnDeleteAllBreakpoints" />
         <Separator />
         <MenuItem Header="Tar_get">
           <MenuItem Name="EmulatorTargetMenu" Header="_Emulator" ToggleType="Radio" GroupName="target" IsChecked="True" Click="OnTargetChanged" />
