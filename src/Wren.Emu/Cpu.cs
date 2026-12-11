@@ -55,6 +55,9 @@ public sealed class Cpu
     public CpuState State { get; private set; }
     public long Cycles { get; private set; }
 
+    /// <summary>Counts cycles the device ran without stepping (a loop it fast-forwarded).</summary>
+    public void AddCycles(long cycles) => Cycles += cycles;
+
     /// <summary>Set when a BREAK instruction runs. The caller clears it.</summary>
     public bool BreakHit { get; set; }
 

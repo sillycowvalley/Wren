@@ -224,6 +224,8 @@ public sealed class I2cPeripheral : Peripheral
         }
     }
 
+    public override int CyclesUntilEvent => wire == Wire.Idle ? int.MaxValue : wireLeft;
+
     public override void Tick(int masterCycles)
     {
         if (wire == Wire.Idle) return;

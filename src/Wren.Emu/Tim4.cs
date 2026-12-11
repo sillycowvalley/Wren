@@ -53,6 +53,16 @@ public sealed class Tim4 : Peripheral
         }
     }
 
+    public override int CyclesUntilEvent
+    {
+        get
+        {
+            if ((cr1 & 1) == 0) return int.MaxValue;
+            int ticks = cntr >= arr ? 1 : arr - cntr + 1;   // prescaled ticks to the overflow
+            return ticks * (1 << pscr) - prescaleCount;
+        }
+    }
+
     public override void Tick(int masterCycles)
     {
         if ((cr1 & 1) == 0) return;

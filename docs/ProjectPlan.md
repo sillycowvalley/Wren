@@ -134,6 +134,10 @@ The design is in [Design.md](Design.md) and the bytecode and FAT in [Bytecode.md
   on a Thing and in the emulator. Not modelled: the chip's occasional fetch stall after a
   jump. The status bar shows the emulator's speed against the Thing's; below 100% the
   computer cannot keep up.
+- Speed: a loop that writes no RAM and touches no peripheral (the kernel's idle loop) is
+  fast-forwarded to the next timer or I2C event rather than run, with the same result to the
+  cycle (`Stm8Device.FastForward`; `FastForwardTests`). Programs that are mostly idle run
+  many times faster than the Thing; the emulator is paced to real time.
 
 ## Open questions
 

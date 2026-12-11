@@ -113,6 +113,8 @@ public sealed class Uart1 : Peripheral
         sr |= Txe;
     }
 
+    public override int CyclesUntilEvent => Math.Min(txShifting >= 0 ? txRemaining : int.MaxValue, rxRemaining > 0 ? rxRemaining : int.MaxValue);
+
     public override void Tick(int masterCycles)
     {
         if (txShifting >= 0)

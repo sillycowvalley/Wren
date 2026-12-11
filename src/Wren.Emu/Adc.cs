@@ -72,6 +72,8 @@ public sealed class Adc : Peripheral
 
     private void Start() => remaining = 14 * Prescalers[(regs[1] >> 4) & 7];
 
+    public override int CyclesUntilEvent => remaining > 0 ? remaining : int.MaxValue;
+
     public override void Tick(int masterCycles)
     {
         if (remaining <= 0) return;
