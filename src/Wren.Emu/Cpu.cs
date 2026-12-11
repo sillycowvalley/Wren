@@ -72,6 +72,7 @@ public sealed class Cpu
         SP = (ushort)InitialStackPointer;
         CC = FlagI1 | FlagI0;
         PC = ResetVector; // The reset vector holds INT addr, which jumps to the program.
+        fetchedTo = PC;
         State = CpuState.Running;
         BreakHit = false;
         Fault = null;
@@ -103,6 +104,7 @@ public sealed class Cpu
             Interrupts.Taken(irq);
             State = CpuState.Running;
             Cycles += 9;
+            fetchedTo = PC & ~3;
         }
         else if (State != CpuState.Running)
         {
@@ -112,9 +114,43 @@ public sealed class Cpu
         {
             int pc = PC;
             Execute();
-            Cycles += InstructionTiming.Cycles(prefixRun, opRun, pc, PC);
+            int cycles = InstructionTiming.Cycles(prefixRun, opRun, pc, PC);
+            Cycles += cycles + Prefetch(pc, fetchEnd, cycles);
         }
         return (int)(Cycles - before);
+    }
+
+    // ---- The prefetch ----
+    // The core fetches program memory a 32-bit word a cycle into a buffer of three words, while
+    // instructions run; PM0044's counts assume an instruction's bytes are already there. A jump
+    // empties the buffer, and fetching at the target starts once the jump has finished, so the
+    // next instruction waits a cycle, or two when it runs into the next word. This rule, with
+    // PM0044's counts, matches a real OLED Thing's Timing.bas within 2% (LOOP 128 against 125 ms,
+    // DRAW 68 against 69); without it the emulator was 9-11% fast.
+
+    private int fetchedTo;      // the end of the bytes in the buffer, a word boundary
+    private int fetchEnd;       // the byte after the last one fetched
+
+    /// <summary>The cycles the last instruction waited for its bytes to be fetched.</summary>
+    public int LastStall { get; private set; }
+
+    /// <summary>
+    /// Waits for the bytes of the instruction run from pc to end, lets the buffer fill while it
+    /// runs for cycles, and empties it if it jumped. Returns the cycles waited.
+    /// </summary>
+    private int Prefetch(int pc, int end, int cycles)
+    {
+        if (pc < fetchedTo - 16 || pc > fetchedTo + 16) fetchedTo = pc & ~3;   // PC set from outside
+        int wait = 0;
+        while (fetchedTo < end)
+        {
+            wait++;
+            fetchedTo += 4;
+        }
+        if (fetchedTo - end < 12) fetchedTo += 4 * Math.Min(cycles, (end + 12 - fetchedTo + 3) / 4);
+        if (PC != end) fetchedTo = PC & ~3;
+        LastStall = wait;
+        return wait;
     }
 
     private void EnterInterrupt(int vector, int level)
@@ -155,6 +191,7 @@ public sealed class Cpu
     {
         byte b = bus.Read(PC);
         PC = (PC + 1) & 0xFFFFFF;
+        fetchEnd = PC;
         return b;
     }
 

@@ -4,8 +4,8 @@ namespace Wren.Emu;
 /// Each instruction's cycles, from the tables in ST's PM0044 (the STM8 CPU programming
 /// manual), so the emulated Thing runs at the board's speed. A conditional jump takes one
 /// cycle more when it jumps. DIV and DIVW take 2 to 17 cycles by the manual, depending on the
-/// operands; Wren counts 17. The manual's counts assume the next instruction is already
-/// fetched; the real chip can stall now and then on a jump, which is not modelled.
+/// operands; Wren counts 17. The manual's counts assume the instruction is already fetched;
+/// the wait after a jump is added by the CPU's prefetch (Cpu.Prefetch).
 /// </summary>
 public static class InstructionTiming
 {

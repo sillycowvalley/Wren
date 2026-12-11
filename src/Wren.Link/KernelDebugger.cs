@@ -148,7 +148,7 @@ public sealed class KernelDebugger : IThingDebugger
         }
         targetLine = runTo;
         step = stopAtFirst ? StepKind.Into : StepKind.None;
-        // A reset clears the kernel's breakpoints; it answers for 75 ms before the program starts.
+        // A reset clears the kernel's breakpoints; it answers for 100 ms before the program starts.
         bool ok = link.Reset(() =>
         {
             link.SetBreakpoints(Armed());

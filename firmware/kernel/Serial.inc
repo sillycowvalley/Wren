@@ -20,7 +20,7 @@
 ;   x              -> x: then restarts the chip (as power-on, but RAM is kept)
 ;   (kernel) B     <- the program's address, sent when a stop, step or breakpoint stops it
 ;   (kernel) R     <- sent as the kernel starts: frames are answered from then on, and for
-;                     75 ms before the program starts
+;                     100 ms before the program starts
 ;
 ; Errors: 1 checksum, 2 unknown command, 3 bad length, 4 write refused.
 
@@ -47,7 +47,7 @@ uart_init:
         ld a,ITC_SPR1+4
         and a,#$CF                  ; IRQ 18 (ITC_SPR5 bits 5:4) = 00: level 2
         ld ITC_SPR1+4,a
-; Tells Wren the kernel is starting ("R"), then answers frames for about 75 ms before the
+; Tells Wren the kernel is starting ("R"), then answers frames for about 100 ms before the
 ; program is loaded and started, so a debugger can ask for a stop or breakpoints first
 ; (a reset clears them with the rest of RAM).
         ld a,#'R'
@@ -59,7 +59,7 @@ uart_init:
         rim
         ld a,#100
 boot_wait:
-        ldw x,#4000                 ; 4000 x 3 cycles: 0.75 ms
+        ldw x,#4000                 ; 4000 x 4 cycles (DECW, JRNE and the jump's fetch): 1 ms
 boot_spin:
         decw x
         jrne boot_spin

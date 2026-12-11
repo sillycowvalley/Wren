@@ -34,7 +34,7 @@ public class TimingTests
         code.CopyTo(bus.Memory, 0x8100);
         var cpu = new Cpu(bus, 0x03FF) { PC = 0x8100, CC = 0x28 };
         int used = cpu.Step();
-        Assert.Equal(cycles, used);
+        Assert.Equal(cycles, used - cpu.LastStall);     // PM0044's count, with any wait for the bytes apart
     }
 
     [Fact]
@@ -44,8 +44,27 @@ public class TimingTests
         new byte[] { 0xCD, 0x81, 0x10 }.CopyTo(bus.Memory, 0x8100);  // CALL $8110
         bus.Memory[0x8110] = 0x81;                                // RET
         var cpu = new Cpu(bus, 0x03FF) { PC = 0x8100 };
-        Assert.Equal(4, cpu.Step());
-        Assert.Equal(4, cpu.Step());
+        Assert.Equal(4, cpu.Step() - cpu.LastStall);
+        Assert.Equal(4, cpu.Step() - cpu.LastStall);
         Assert.Equal(0x8103, cpu.PC);
+    }
+
+    [Fact]
+    public void AnInstructionAfterAJumpWaitsForItsBytes()
+    {
+        var bus = new TestBus();
+        new byte[] { 0x20, 0x0E }.CopyTo(bus.Memory, 0x8100);           // JRA $8110
+        new byte[] { 0x9D, 0x9D, 0x9D, 0x9D }.CopyTo(bus.Memory, 0x8110); // NOPs, a word
+        new byte[] { 0xAE, 0x12, 0x34 }.CopyTo(bus.Memory, 0x8113);     // LDW X,#$1234 across two words, at $8113
+        var cpu = new Cpu(bus, 0x03FF) { PC = 0x8100 };
+        cpu.Step();                                                    // the jump
+        Assert.Equal(1 + 1, cpu.Step());                               // NOP: one cycle waiting for its word
+        Assert.Equal(1, cpu.Step());                                   // the next NOPs are fetched
+        Assert.Equal(1, cpu.Step());
+
+        new byte[] { 0xCC, 0x81, 0x13 }.CopyTo(bus.Memory, 0x8117);     // JP $8113
+        cpu.PC = 0x8117;
+        cpu.Step();                                                    // the jump
+        Assert.Equal(2 + 2, cpu.Step());                               // LDW X,# spans two words: waits for both
     }
 }

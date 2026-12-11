@@ -3,8 +3,8 @@ using Xunit;
 namespace Wren.Script.Tests;
 
 /// <summary>
-/// The emulated Thing runs at the board's speed: instructions take PM0044's cycles and the
-/// OLED's I2C takes the wire's time. The figures are the emulator's own (programs/OledThing/
+/// The emulated Thing runs at the board's speed: instructions take PM0044's cycles, with the
+/// wait for the next bytes after a jump, and the OLED's I2C takes the wire's time. The figures are the emulator's own (programs/OledThing/
 /// Timing.bas shows the same on a real Thing); a change to the kernel's VM or drawing moves them.
 /// </summary>
 public class SpeedTests
@@ -29,7 +29,7 @@ public class SpeedTests
     public void ABasicLoopTakesTheBoardsTime()
     {
         var run = Run.Start(Program, seconds: 1);
-        Assert.InRange(run.Global("looped"), 110, 120);       // PM0044: about 115 ms
+        Assert.InRange(run.Global("looped"), 124, 131);      // a real Thing: 125 ms
     }
 
     [Fact]
