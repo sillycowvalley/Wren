@@ -89,7 +89,7 @@ public sealed class BrowserFiles : IProgramFiles
     /// <summary>Reads the programs again, taking in what another tab kept or deleted.</summary>
     public void Refresh() => store.Refresh();
 
-    /// <summary>The program open last time, else (on a first visit) a copy of the OLED Thing's own program.</summary>
+    /// <summary>The program open last time, else (on a first visit) a copy of the OLED Thing's own program; null if the browser's cache keeps nothing.</summary>
     public string? First
     {
         get
@@ -97,8 +97,8 @@ public sealed class BrowserFiles : IProgramFiles
             if (SavedSettings.Current.LastFile is { } last && Programs.ContainsKey(last)) return last;
             if (Programs.Count > 0) return Programs.Keys.First();
             string own = BuiltIn.OwnProgram(Board.OledThing);
-            store.Put(own, BuiltIn.Example(Board.OledThing, own));
-            return own;
+            // A browser that refuses its cache keeps nothing: then there is no program to open.
+            return store.Put(own, BuiltIn.Example(Board.OledThing, own)) == null ? own : null;
         }
     }
 

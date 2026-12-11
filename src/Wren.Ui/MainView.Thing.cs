@@ -61,6 +61,7 @@ public partial class MainView
     /// <summary>Queues work for the Thing; done runs on the UI thread with what the work returned.</summary>
     private void ThingQueue(Func<Task<IThingDebugger?>> work, Action<IThingDebugger?>? done = null)
     {
+        if (shuttingDown) return;   // Wren is closing: ShutdownAsync no longer waits for new work
         thingPending++;
         thingWork = thingWork.ContinueWith(async _ =>
         {

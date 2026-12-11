@@ -229,8 +229,12 @@ public partial class MainView : UserControl
     /// the UI thread without blocking it (the work it waits for reports back there), and close only
     /// once it has ended.
     /// </summary>
+    private bool shuttingDown;
+
     public async Task ShutdownAsync()
     {
+        shuttingDown = true;
+        IsEnabled = false;
         timer.Stop();
         if (firmwareView != null) await firmwareView.ReleaseThingAsync();
         await firmwareReleasing;

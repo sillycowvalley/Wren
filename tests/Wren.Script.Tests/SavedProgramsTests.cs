@@ -78,6 +78,20 @@ public class SavedProgramsTests
     }
 
     [Fact]
+    public void AnOlderTabsSaveAfterTheMoveIsKeptAsACopy()
+    {
+        var store = new MemoryStore();
+        store.Kept["wren.program:A.bas"] = "a moved";
+        store.Kept["wren.program:B.bas"] = "b";
+        store.Kept["wren.programs"] = JsonSerializer.Serialize(new Dictionary<string, string> { ["A.bas"] = "a edited", ["B.bas"] = "b" });
+        var saved = new SavedPrograms(store);
+        Assert.Equal("a moved", saved.Programs["A.bas"]);
+        Assert.Equal("a edited", saved.Programs["A (2).bas"]);
+        Assert.Equal(3, saved.Programs.Count);
+        Assert.False(store.Kept.ContainsKey("wren.programs"));
+    }
+
+    [Fact]
     public void OldProgramsThatCannotMoveYetStayListedAndKept()
     {
         var store = new MemoryStore();

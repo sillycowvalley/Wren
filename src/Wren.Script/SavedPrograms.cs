@@ -35,8 +35,8 @@ public sealed class SavedPrograms
     public SavedPrograms(IKeyValueStore store)
     {
         this.store = store;
-        Refresh();
         MoveOldPrograms();
+        Refresh();
     }
 
     /// <summary>The programs by name (case ignored), in name order, as the store held them at the last Refresh or change.</summary>
@@ -98,8 +98,11 @@ public sealed class SavedPrograms
         bool all = true;
         foreach (var (name, text) in old)
         {
-            if (store.Get(Prefix + name) != null) continue;   // kept under its own key already
-            if (store.Set(Prefix + name, text) != null) all = false;
+            string? own = store.Get(Prefix + name);
+            if (own == text) continue;   // kept under its own key already
+            // An older Wren in another tab saved it again after it moved: keep that text too, as a copy.
+            string target = own == null ? name : ProgramArchive.FreeName(name, n => store.Keys().Any(k => string.Equals(k, Prefix + n, StringComparison.OrdinalIgnoreCase)));
+            if (store.Set(Prefix + target, text) != null) all = false;
         }
         if (all) store.Remove(OldKey);
     }
