@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Components;
 using Microsoft.AspNetCore.Components.Forms;
 using Microsoft.AspNetCore.Components.Web;
+using Wren.Link;
 using Wren.Script;
 
 namespace Wren.Web;
@@ -21,7 +22,10 @@ public partial class MainPage
     private string dialogText = "";
     private string? dialogError;
     private CancellationTokenSource? saveDelay;
+    private Task pendingSave = Task.CompletedTask;
     private ElementReference windowElement;
+    private bool usbSupported;
+    private bool thingBusy;
     private bool focused;
 
     /// <summary>The boards Wren offers (OfferedBoards), as the kernel names them.</summary>
@@ -36,6 +40,7 @@ public partial class MainPage
         shelf = new Shelf(JS);
         await shelf.LoadAsync();
         board = Boards.Contains(shelf.Settings.Board) ? shelf.Settings.Board : Board.OledThing;
+        usbSupported = await WebUsbPipe.SupportedAsync(JS);
         await Task.Yield();          // shows "Getting the kernel ready" while the kernels assemble
         foreach (var b in Boards) kernels[b] = BuiltIn.Kernel(b);
         emulation = new Emulation(kernels[board]);
@@ -103,7 +108,7 @@ public partial class MainPage
         shelf.Settings.Current = name;
         changedSinceBuild = true;
         menu = null;
-        _ = SaveSoon(0);
+        pendingSave = SaveSoon(0);
     }
 
     private void Edited()
@@ -111,7 +116,7 @@ public partial class MainPage
         if (current == null) return;
         shelf!.Programs[current] = text;
         changedSinceBuild = true;
-        _ = SaveSoon(800);
+        pendingSave = SaveSoon(800);
     }
 
     /// <summary>Saves to the browser once typing has paused for delayMs.</summary>
@@ -249,7 +254,7 @@ public partial class MainPage
         changedSinceBuild = true;
         messages.Add($"Board: the {BoardName(b)}. F8 runs the program on it.");
         status = "Ready.";
-        _ = SaveSoon(0);
+        pendingSave = SaveSoon(0);
     }
 
     /// <summary>Compiles the program for the board; errors go to Messages. The program, or null.</summary>
@@ -297,5 +302,123 @@ public partial class MainPage
             status = why;
         }
         StateHasChanged();
+    }
+
+    // ---- The real Thing, through an ST-LINK over WebUSB ----
+
+    /// <summary>
+    /// Opens the ST-LINK, does the work and lets it go again, reporting progress in the status
+    /// bar and a failure in Messages. With ask, the browser asks which ST-LINK to use; else the
+    /// one allowed before is used, without asking.
+    /// </summary>
+    private async Task ThingWork(string what, Func<ThingLink, Task> work, bool ask = false)
+    {
+        menu = null;
+        if (thingBusy) return;
+        thingBusy = true;
+        status = what + "…";
+        StateHasChanged();
+        ThingLink? link = null;
+        try
+        {
+            link = await ThingLink.OpenUsbAsync(await WebUsbPipe.OpenAsync(JS, ask));
+            link.Programmer.Progress += ShowProgress;
+            await work(link);
+        }
+        catch (Exception ex) when (ex is LinkException or InvalidOperationException or TimeoutException)
+        {
+            messages.Add($"{what}: {ex.Message}");
+            status = what + " failed: see Messages.";
+        }
+        finally
+        {
+            link?.Dispose();
+            thingBusy = false;
+            StateHasChanged();
+        }
+    }
+
+    private void ShowProgress(string line)
+    {
+        status = line;
+        StateHasChanged();
+    }
+
+    private Task ConnectThing() => ThingWork("Connect", async link =>
+    {
+        messages.Clear();
+        foreach (string line in link.About) messages.Add(line);
+        await link.Target.ConnectAsync();
+        await SayStatusAsync(link);
+        if (!link.Target.NoAccess) await link.Programmer.RunAsync();     // let go: the Thing runs on
+        status = "The ST-LINK and the Thing answer: see Messages.";
+    }, ask: true);
+
+    private void StartInstallKernel()
+    {
+        menu = null;
+        dialog = "Install kernel";
+    }
+
+    private Task FinishInstallKernel()
+    {
+        CloseDialog();
+        return ThingWork("Install kernel", async link =>
+        {
+            messages.Clear();
+            await link.Target.ConnectAsync();
+            if (link.Target.NoAccess)
+            {
+                messages.Add("Read-out protection is on: the Thing cannot be read or written. The Windows app's Tools → Firmware… can remove it.");
+                return;
+            }
+            int written = await link.Programmer.InstallKernelAsync(Boards.Select(b => kernels[b].Image), wren24: false);
+            messages.Add($"Kernel installed: {written} block{(written == 1 ? "" : "s")} written.");
+            await SayStatusAsync(link);
+            await link.Programmer.RunAsync();
+            status = "Kernel installed.";
+        });
+    }
+
+    private Task UploadAndRun()
+    {
+        var program = Build();
+        if (program == null) return Task.CompletedTask;
+        string name = current!;
+        return ThingWork("Upload and run", async link =>
+        {
+            var debugger = await ThingDebugger.AttachAsync(link, kernels[board]);
+            await debugger.StartAsync(program, debug: false);
+            messages.Add($"{name} is running on the Thing.");
+            status = $"Running {name} on the Thing.";
+        });
+    }
+
+    /// <summary>What the Thing holds, in Messages: its board, its firmware and its program.</summary>
+    private async Task SayStatusAsync(ThingLink link)
+    {
+        if (link.Target.NoAccess)
+        {
+            messages.Add("Read-out protection is on: the Thing cannot be read. The Windows app's Tools → Firmware… can remove it.");
+            return;
+        }
+        var found = (await link.Programmer.DetectBoardAsync()).Board;
+        if (found == Board.Wren24) found = Board.OledThing;     // Wren 24 looks like an OLED Thing to SWIM
+        var kernel = kernels.GetValueOrDefault(found) ?? kernels[Board.OledThing];
+        var s = await link.Programmer.ReadStatusAsync(kernel.Image);
+        string boardName = found switch { Board.OledThing => "OLED Thing", Board.LedThing => "LED Thing", _ => "not known" };
+        if (s.Info is { } info) boardName += $", {info.EepromSize} bytes of EEPROM";
+        messages.Add("Board: " + boardName);
+        messages.Add("Firmware: " + s.Flash switch
+        {
+            FlashContents.Empty => "empty (Install kernel puts Wren's on it)",
+            FlashContents.OtherFirmware => "not Wren's (Install kernel replaces it)",
+            FlashContents.WrenKernelOlder => "Wren's kernel, out of date (Install kernel updates it)",
+            FlashContents.WrenKernelOtherBuild => $"Wren's kernel, out of date (Install kernel updates {s.KernelBlocksDiffering} block{(s.KernelBlocksDiffering == 1 ? "" : "s")})",
+            _ => "Wren's kernel, up to date",
+        });
+        if (s.HasKernel) messages.Add("Program: " + (s.ProgramLength > 0 ? $"{s.ProgramLength} bytes" : "none"));
+        if (found is Board.OledThing or Board.LedThing && found != board)
+            messages.Add($"This is an {BoardName(found)}: choose Board → {BoardName(found)} to build for it.");
     }
 }

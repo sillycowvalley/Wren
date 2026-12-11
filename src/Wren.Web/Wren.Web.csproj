@@ -20,7 +20,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Wren.Script\Wren.Script.csproj" />
+    <ProjectReference Include="..\Wren.Link\Wren.Link.csproj" />
   </ItemGroup>
 
   <!-- The kernel's sources (assembled in the browser) and the example programs, by name. -->

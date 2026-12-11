@@ -66,6 +66,22 @@
                 </div>
             }
         </div>
+        <div class="menu @(menu == "thing" ? "open" : "")">
+            <button class="top" @onclick='() => Toggle("thing")'>Thing</button>
+            @if (menu == "thing")
+            {
+                <div class="items">
+                    @if (!usbSupported)
+                    {
+                        <div class="item note">Reaching a Thing needs Chrome or Edge.</div>
+                    }
+                    <button @onclick="ConnectThing" disabled="@(!usbSupported || thingBusy)">Connect to the ST-LINK…</button>
+                    <hr />
+                    <button @onclick="UploadAndRun" disabled="@(!usbSupported || thingBusy || current == null)">Upload and run on the Thing</button>
+                    <button @onclick="StartInstallKernel" disabled="@(!usbSupported || thingBusy)">Install kernel…</button>
+                </div>
+            }
+        </div>
         <div class="menu @(menu == "help" ? "open" : "")">
             <button class="top" @onclick='() => Toggle("help")'>Help</button>
             @if (menu == "help")
@@ -132,6 +148,12 @@
                     <input class="name" @bind="dialogText" @bind:event="oninput" />
                     @if (dialogError != null) { <p class="error">@dialogError</p> }
                     <div class="buttons"><button class="win7" @onclick="FinishRename">Rename</button><button class="win7" @onclick="CloseDialog">Cancel</button></div>
+                }
+                else if (dialog == "Install kernel")
+                {
+                    <p>Install Wren's kernel on the Thing on the ST-LINK? It replaces the Thing's firmware.</p>
+                    <p>Only the flash blocks that differ are written. A Thing's flash is rated for about 100 writes a block.</p>
+                    <div class="buttons"><button class="win7" @onclick="FinishInstallKernel">Install</button><button class="win7" @onclick="CloseDialog">Cancel</button></div>
                 }
                 else if (dialog == "Delete")
                 {

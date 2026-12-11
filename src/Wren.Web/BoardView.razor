@@ -68,6 +68,7 @@
 @code {
     private bool pa1, pa2, pa3, pd2, pd3, press2, press3;
     private CancellationTokenSource? loop;
+    private Task running = Task.CompletedTask;
     private Emulation? shown;
 
     [Parameter] public Emulation? Emulation { get; set; }
@@ -87,7 +88,7 @@
     protected override void OnInitialized()
     {
         loop = new CancellationTokenSource();
-        _ = Run(loop.Token);
+        running = Run(loop.Token);
     }
 
     private async Task Run(CancellationToken token)
