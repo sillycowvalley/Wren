@@ -3,8 +3,8 @@ using Wren.Emu;
 namespace Wren.Script.Tests;
 
 /// <summary>
-/// The development board's OLED module is mounted the other way up from the OLED Thing's
-/// (docs/DevelopmentBoard.md): FLIP TRUE shows on it what the Thing shows without FLIP.
+/// The development board's OLED module is mounted the other way up from the OLED board's
+/// (docs/DevelopmentBoard.md): FLIP TRUE shows on it what the OLED board shows without FLIP.
 /// </summary>
 public class DevelopmentBoardTests
 {
@@ -20,7 +20,7 @@ public class DevelopmentBoardTests
     }
 
     [Fact]
-    public void FlipTrueShowsTheThingsPictureUpright()
+    public void FlipTrueShowsTheOledBoardsPictureUpright()
     {
         string thing = Panel(false, Picture);
         Assert.Equal('#', thing.Split('\n')[0][0]);                     // the block at the top left
