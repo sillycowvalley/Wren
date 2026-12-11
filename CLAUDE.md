@@ -30,8 +30,8 @@ Digicool Things "8-bit OLED Thing" and "8-bit LED Thing". See `docs/ProjectPlan.
 
 ## Layout
 - `src/Wren.Ui` (the app's screens, shared), `src/Wren` (the Windows app around them),
-  `src/Wren.Browser` (the same screens in the browser, published to GitHub Pages by
-  `web.yml`; what differs is behind `IWrenPlatform`), `src/Wren.Asm`, `src/Wren.Emu`, `src/Wren.Script` (BASIC
+  `src/Wren.Browser` (the same screens in the browser, in its own `Wren.Browser.sln` as it
+  needs .NET 10, published to GitHub Pages by `web.yml`; what differs is behind `IWrenPlatform`), `src/Wren.Asm`, `src/Wren.Emu`, `src/Wren.Script` (BASIC
   compiler, FAT, debugging session), `src/Wren.Link` (ST-LINK V2 over WinUSB or a Pico
   over serial, SWIM, kernel install and program upload); tests in `tests/`.
   `tests/Wren.Link.Tests` has a simulated ST-LINK (`FakeStLink`) and PicoLink sketch

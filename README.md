@@ -65,7 +65,7 @@ Wren also runs in the browser, with nothing to install and no account:
 
 - **Wren.Ui**: Wren's screens (the main window, the Firmware and Wear windows, the dialogs,
   the Windows 7 look), shared by the Windows app (**Wren**) and the browser (**Wren.Browser**).
-  What differs between the two (files, settings, windows, how a Thing is reached) is behind
+  What differs between the two (files, settings, windows, how a board is reached) is behind
   `IWrenPlatform`.
 - **Wren.Browser**: Wren on the web (below).
 
@@ -92,7 +92,7 @@ Also:
 - The other windows (Firmware, Wear, the dialogs) are panels over the page: drag them by the
   caption, resize them from the corner.
 - Ctrl+N is the browser's own (a new window): use File → New.
-- A real Thing is reached through an ST-LINK V2 on USB, in Chrome or Edge (WebUSB; Firefox
+- A real board is reached through an ST-LINK V2 on USB, in Chrome or Edge (WebUSB; Firefox
   and Safari have none): Debug → Target → Thing on the programmer, and Tools → Firmware…, as on
   Windows. The browser asks which ST-LINK the first time. On Windows the ST-LINK needs ST's
   ST-LINK driver, as for the Windows app; close the Windows app first, since only one program
@@ -102,13 +102,17 @@ Also:
   ST-LINK's bytes, as browsers give USB to JavaScript alone. The protocols are Wren.Link's C#.
 
 `.github/workflows/web.yml` publishes it to GitHub Pages whenever main changes what it is
-built from. To try it in Visual Studio, set **Wren.Browser** as the startup project and run
-it (it needs the .NET 10 SDK and Visual Studio's ".NET WebAssembly build tools").
+built from. To try it in Visual Studio, see [Building](#building).
 
 ## Building
 
 Open `Wren.sln` in Visual Studio 2022 (with the .NET 8 SDK), set **Wren** as the startup
 project and run it. The tests are in Test Explorer.
+
+The browser version has its own solution, as it needs .NET 10: open `Wren.Browser.sln` in
+Visual Studio 2026 (with the .NET 10 SDK and, from the Visual Studio Installer's Individual
+components, ".NET WebAssembly build tools"). **Wren.Browser** is the startup project; run it
+and Visual Studio opens it in the browser.
 
 Wren remembers its window positions and sizes, the width of the column beside the program,
 the Board choice, the last programmer connected to and the last program opened in
