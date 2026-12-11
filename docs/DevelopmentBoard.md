@@ -2,11 +2,11 @@
 
 A blue STM8S103F3P6 "minimum core board" (USB-C, RST button, PWR and TEST LEDs) on a
 breadboard, wired to a 0.49" 64x32 SSD1306 OLED module on I2C. Its chip pins are used as
-on the OLED Thing (`docs/OledThing.md`), so it runs the OLED Thing's kernel and every
+on the OLED board (`docs/OledThing.md`), so it runs the OLED board's kernel and every
 program in `programs/OledThing` unchanged: same screen, same fonts, same pins.
 
-In the app it is hidden (it has no USB, so Wren 24 replaces it): choose **Board → OLED
-Thing** for it. `OfferedBoards.ShowUnfinishedBoards` true shows Board → Development board,
+In the app it is hidden (it has no USB, so Wren 24 replaces it): choose the Board menu's
+**"OLED Thing"** for it. `OfferedBoards.ShowUnfinishedBoards` true shows Board → Development board,
 whose emulator shows the module the way it sits here.
 
 ## The core board's pins
@@ -62,7 +62,7 @@ from the pin furthest from the USB-C end; other makers' differ, so read the silk
 
 ## Which way up
 
-The module sits the other way up from the OLED Thing's, so the kernel's picture shows upside
+The module sits the other way up from the OLED board's, so the kernel's picture shows upside
 down. A program for this board turns it upright first:
 
 ```
@@ -71,20 +71,20 @@ ON START
 END ON
 ```
 
-The emulator under Board → OLED Thing shows the Thing's way up, so there a program with
+The emulator under the Board menu's "OLED Thing" shows the OLED board's way up, so there a program with
 FLIP shows upside down.
 
 ## Bench check
 
-1. Board → OLED Thing. Tools → Firmware… → Install kernel.
+1. Board → "OLED Thing". Tools → Firmware… → Install kernel.
 2. The screen shows **Wren** in the middle.
-3. Open `programs/OledThing/OledThing.bas`, Debug → Target → Thing on the programmer, F5.
+3. Open `programs/OledThing/OledThing.bas`, Debug → Target → "Thing on the programmer", F5.
    The screen shows **FF** above eight filled cells.
 
 ## Open items
 
 1. **FLIP after a stuck bus.** If a transfer to the OLED fails, the kernel sets the OLED up
-   again with the Thing's orientation, and the picture turns upside down until the program
+   again with the OLED board's orientation, and the picture turns upside down until the program
    runs FLIP again.
 2. **S103 or S003?** These boards are sold with either chip; read the chip's top marking.
    The maintainer's reads STM8S103F3 (despite a bag saying "003F3P6"): flash rated for

@@ -23,7 +23,7 @@ public sealed class ThingSession
     /// development board) for the OLED kernel, an LED Thing for the LED kernel, Wren 24 (its
     /// S103, its USB serial lines and user LED) for Wren 24's kernel. With wren24Board, the
     /// OLED Thing's kernel runs on Wren 24's board: all eight inputs, D5 and D6 included.
-    /// With developmentBoard, the OLED module is mounted the other way up from the Thing's
+    /// With developmentBoard, the OLED module is mounted the other way up from the OLED board's
     /// (docs/DevelopmentBoard.md): the kernel's picture shows upside down, and FLIP TRUE
     /// turns it upright.
     /// </summary>
