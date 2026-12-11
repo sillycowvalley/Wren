@@ -29,10 +29,10 @@ At the board's far end (beyond column 10) a 4-pin right-angle header carries 3V3
 and NRST: the programmer plugs onto it.
 
 - **USB-C gives power only.** It feeds a 3.3 V regulator; there is no USB serial chip.
-- **TEST LED** sits on B5 (SDA), to GND through its resistor: it lights while SDA idles
-  high and pulls SDA below the chips' high level, so the OLED reads bad data (a screen of
-  random dots). A 1 kΩ pull-up from J10 to J+10 is the quick test; removing the LED or its
-  resistor is the fix.
+- **TEST LED** sits on B5 (SDA) and lights while SDA idles high. The OLED works with it
+  in place.
+- **A stuck OLED** shows a screen of random dots and ignores the chip, even after RST: it
+  was left halfway through a transfer, holding SDA low. A power cycle frees it.
 - b0-b7 left open read 1: the kernel turns their pull-ups on.
 
 ## Wiring
