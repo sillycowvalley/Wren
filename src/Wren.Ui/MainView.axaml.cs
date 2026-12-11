@@ -217,6 +217,9 @@ public partial class MainView : UserControl
     /// </summary>
     public Task<bool> MayCloseAsync() => MayDiscardChanges();
 
+    /// <summary>True when the editor holds edits not saved (the browser asks before its tab closes).</summary>
+    public bool HasChanges => Changed;
+
     /// <summary>
     /// The host closes: lets a Thing under the debugger go, and keeps the column width in the
     /// settings. Touches no control, so a host may run it on a worker thread.
@@ -252,10 +255,10 @@ public partial class MainView : UserControl
     /// <summary>The board programs are built for, for the host's own File menu items (the browser's Examples).</summary>
     public Board ProgramBoard => BuildBoard;
 
-    /// <summary>Opens a program by its id, as File → Open does, asking first about unsaved edits.</summary>
-    public async Task OpenAsync(string id)
+    /// <summary>Opens a program by its id, as File → Open does, asking first about unsaved edits unless the host asked already (MayCloseAsync).</summary>
+    public async Task OpenAsync(string id, bool ask = true)
     {
-        if (!await MayDiscardChanges()) return;
+        if (ask && !await MayDiscardChanges()) return;
         Open(id);
     }
 

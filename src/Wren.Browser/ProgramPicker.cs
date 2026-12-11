@@ -14,6 +14,7 @@ public sealed class ProgramPicker : HostedView
 {
     private readonly BrowserFiles files;
     private readonly bool saving;
+    private readonly string? current;
     private readonly ListBox list = new() { MinHeight = 220 };
     private readonly TextBox name = new();
     private readonly TextBlock problem = new() { Foreground = Avalonia.Media.Brushes.Firebrick, TextWrapping = Avalonia.Media.TextWrapping.Wrap };
@@ -23,12 +24,14 @@ public sealed class ProgramPicker : HostedView
     {
         this.files = files;
         this.saving = saving;
+        this.current = current;
+        files.Refresh();
         Title = saving ? "Save the Wren BASIC program" : "Open a Wren BASIC program";
         OpenSize = new Size(440, 400);
         MinimumSize = new Size(360, 320);
         Fill();
         if (current != null && files.Programs.ContainsKey(current)) list.SelectedItem = current;
-        name.Text = current ?? "Program.bas";
+        name.Text = current ?? files.FreeName("Program.bas");
 
         var main = new Button { Content = saving ? "Save" : "Open", MinWidth = 80, IsDefault = true };
         main.Click += (_, _) => Finish();
@@ -81,6 +84,14 @@ public sealed class ProgramPicker : HostedView
                 problem.Text = "That name cannot be used.";
                 return;
             }
+            // Another program of that name: replace it only on a second click.
+            if (files.Programs.Keys.FirstOrDefault(k => string.Equals(k, tidy, StringComparison.OrdinalIgnoreCase)) is { } other
+                && !string.Equals(other, current, StringComparison.OrdinalIgnoreCase)
+                && problem.Text != Replace(other))
+            {
+                problem.Text = Replace(other);
+                return;
+            }
             chosen = tidy;
         }
         else
@@ -91,6 +102,8 @@ public sealed class ProgramPicker : HostedView
         RequestClose();
     }
 
+    private static string Replace(string other) => $"{other} is here already. Click Save again to replace it.";
+
     private void Delete()
     {
         if (list.SelectedItem is not string selected) return;
@@ -99,8 +112,7 @@ public sealed class ProgramPicker : HostedView
             problem.Text = $"Click Delete again to delete {selected} from this browser's cache.";
             return;
         }
-        files.Programs.Remove(selected);
-        problem.Text = files.Save() is { } why ? $"This browser's cache would not keep the change: {why}" : $"Deleted {selected}.";
+        problem.Text = files.Delete(selected) is { } why ? $"This browser's cache would not keep the change: {why}" : $"Deleted {selected}.";
         Fill();
     }
 
