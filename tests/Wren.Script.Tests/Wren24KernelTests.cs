@@ -45,7 +45,7 @@ public class Wren24KernelTests
     [Fact]
     public void LedsIsInItsOpcodeTable()
     {
-        Assert.Equal(Op.Leds - Op.PushByte + 1, Kernel24.Value.Symbol("OP_COUNT"));
+        Assert.Equal(Op.NextLocalLimit - Op.PushByte + 1, Kernel24.Value.Symbol("OP_COUNT"));
     }
 }
 

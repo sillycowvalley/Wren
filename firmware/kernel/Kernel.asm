@@ -1036,9 +1036,11 @@ vm_fault_at:
         include "Vm.inc"
         IF BOARD <> BOARD_LED
         include "Graphics.inc"
+        include "Views.inc"
         include "Oled.inc"
         ELSE
         include "Leds.inc"
+        include "Loops.inc"         ; the OLED board and Wren 24 keep it after their fonts
         ENDIF
 
 ; ---- Kept at the end, so that the code before them did not move ----
@@ -1146,6 +1148,9 @@ kernel_end:
         include "Fonts.inc"
         include "KernelGlyphs.inc"
 fonts_end:
+        include "Loops.inc"         ; kernel code in the font blocks' spare bytes
+        include "Panel.inc"
+fonts_code_end:
         ENDIF
 
 ; ---- Wren 24's serial code, in the program store's first 12 blocks ----

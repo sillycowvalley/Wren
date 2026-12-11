@@ -181,6 +181,35 @@ public class FetchWindowTests
     }
 
     [Fact]
+    public void NextAtEveryPlaceAcrossABlock()
+    {
+        // FOR loops whose NEXT falls at each byte of a block boundary in turn: a global with a
+        // constant limit, a local with a limit held in a local, counting down by 3, and a STEP
+        // too large for NEXT (the separate test and step).
+        for (int pad = 0; pad < 70; pad++)
+        {
+            string padding = string.Concat(Enumerable.Repeat("  v = 0\n", pad / 2)) + (pad % 2 == 1 ? "  v = 20\n" : "");
+            var source = "DIM a, b, c, d, v, g\nON START\n  DIM i, n\n  n = 7\n" + padding +
+                "  FOR g = 1 TO 10\n    a = a + g\n  NEXT\n" +
+                "  FOR i = n TO n * 3\n    b = b + i\n  NEXT\n" +
+                "  FOR i = 20 TO -5 STEP -3\n    c = c + i\n  NEXT\n" +
+                "  FOR i = 0 TO 1000 STEP 300\n    d = d + i\n  NEXT\n" +
+                "END ON\n";
+            var program = Compile(source, Board.OledThing);
+            foreach (var order in Orders.Take(2))
+            {
+                var (global, fault, _) = RunUpload(Board.OledThing, program, Upload(StoreLayout.Version3, program.Image, order), 0.05);
+                Assert.Equal(0, fault);
+                Assert.Equal(55, global("a"));
+                Assert.Equal(Enumerable.Range(7, 15).Sum(), global("b"));
+                Assert.Equal(20 + 17 + 14 + 11 + 8 + 5 + 2 - 1 - 4, global("c"));
+                Assert.Equal(0 + 300 + 600 + 900, global("d"));
+                Assert.Equal(11, global("g"));
+            }
+        }
+    }
+
+    [Fact]
     public void ConditionalJumpsTakenAndNotAcrossBlocks()
     {
         // Every conditional jump, taken and not, with both its targets in other blocks.

@@ -23,11 +23,7 @@ MAX_EXPR        equ 16          ; values an expression may stack in a routine (t
 KERNEL_ROOM     equ 64          ; bytes below the values for the services and the interrupts
 
 OP_FIRST        equ $30         ; opcodes from here on are in op_table
-        IF BOARD <> BOARD_OLED
-OP_COUNT        equ $47         ; $30-$76: the LED Thing's and Wren 24's LEDS is $76
-        ELSE
-OP_COUNT        equ $46         ; $30-$75
-        ENDIF
+OP_COUNT        equ $49         ; $30-$78 ($76, LEDS, is the LED board's and Wren 24's only)
 
 ; Runs the handler at program address X until it returns.
 vm_run:
@@ -203,7 +199,10 @@ op_table:
         dc.w sv_min,sv_max,sv_lost,sv_flip,sv_pullups                               ; $71
         IF BOARD <> BOARD_OLED
         dc.w sv_leds                                                                ; $76
+        ELSE
+        dc.w vm_bad_opcode
         ENDIF
+        dc.w op_next,op_nextl                                                       ; $77 (Loops.inc)
 
 ; ---- Constants and variables ----
 
@@ -786,27 +785,6 @@ sv_invert:
         mov gcol,#2
         call args_to_rect
         call fill16
-        jp vm_next
-
-sv_contrast:
-        popw x
-        ld a,xl
-        push a
-        ld a,#$81
-        call oled_cmd_start
-        pop a
-        call i2c_send
-        call i2c_stop
-        jp vm_next
-
-sv_inverse:
-        popw x
-        ld a,#$A6
-        tnzw x
-        jreq inverse_send
-        ld a,#$A7
-inverse_send:
-        call oled_cmd
         jp vm_next
 
 ; FLIP: the Thing's module is mounted rotated, so upright is $A1 (segment remap) with $C8

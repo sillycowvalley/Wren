@@ -251,4 +251,34 @@ public class VmTests
     /// <summary>The first text line (8 rows) and 5 characters (30 columns) of a panel.</summary>
     private static string TopLeft(string panel) =>
         string.Join("\n", panel.Split('\n').Take(8).Select(r => r[..30]));
+
+    [Theory]
+    [InlineData(1, 5, 1)]
+    [InlineData(5, 1, 1)]                   // never runs
+    [InlineData(5, 1, -1)]
+    [InlineData(-3, 3, 2)]
+    [InlineData(10, -10, -7)]
+    [InlineData(0, 0, 127)]
+    [InlineData(100, -100, -128)]
+    public void ForLoopsRunAsInCSharp(int from, int to, int step)
+    {
+        // The same loop on a global with a constant limit, and on a local with a limit in a local.
+        string source = $"DIM n, s, k, last\nON START\n  FOR k = {from} TO {to} STEP {step}\n    n = n + 1\n    s = s + k\n  NEXT\n  last = k\n  Sub2 {to}\nEND ON\n" +
+            $"DIM n2, s2, last2\nSUB Sub2(t)\n  DIM j\n  FOR j = {from} TO t STEP {step}\n    n2 = n2 + 1\n    s2 = s2 + j\n  NEXT\n  last2 = j\nEND SUB\n";
+        int n = 0;
+        short s = 0, k = (short)from;
+        for (; step > 0 ? k <= to : k >= to; k = (short)(k + step))
+        {
+            n++;
+            s += k;
+        }
+        var run = Run.Start(source, seconds: 0.1);
+        Assert.Equal(0, run.VmFault);
+        Assert.Equal(n, run.Global("n"));
+        Assert.Equal(s, run.Global("s"));
+        Assert.Equal(k, run.Global("last"));
+        Assert.Equal(n, run.Global("n2"));
+        Assert.Equal(s, run.Global("s2"));
+        Assert.Equal(k, run.Global("last2"));
+    }
 }

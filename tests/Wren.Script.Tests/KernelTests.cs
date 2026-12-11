@@ -8,7 +8,7 @@ public class KernelTests
     public void OpcodeTableMatchesTheCompiler()
     {
         Assert.Equal(Op.PushByte, Run.Kernel.Symbol("OP_FIRST"));
-        Assert.Equal(Op.Pullups - Op.PushByte + 1, Run.Kernel.Symbol("OP_COUNT"));
+        Assert.Equal(Op.NextLocalLimit - Op.PushByte + 1, Run.Kernel.Symbol("OP_COUNT"));
     }
 
     [Fact]
@@ -71,7 +71,7 @@ public class KernelTests
     {
         var led = LedKernel.Value;
         Assert.Equal(Board.LedThing, led.Board);
-        Assert.Equal(Op.Leds - Op.PushByte + 1, led.Symbol("OP_COUNT"));
+        Assert.Equal(Op.NextLocalLimit - Op.PushByte + 1, led.Symbol("OP_COUNT"));
         var info = KernelInfo.Of(led.Image)!;
         Assert.Equal(Board.LedThing, info.Board);
         Assert.Equal(StoreLayout.Version2, info.Layout);

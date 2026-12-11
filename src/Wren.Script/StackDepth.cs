@@ -80,6 +80,8 @@ public static class StackDepth
     {
         Op.Jump or Op.JumpZero or Op.JumpNotZero => at + 2 + (sbyte)code[at + 1],
         Op.JumpLong or Op.JumpZeroLong or Op.JumpNotZeroLong => (code[at + 1] << 8) | code[at + 2],
+        Op.Next => (code[at + 5] << 8) | code[at + 6],
+        Op.NextLocalLimit => (code[at + 4] << 8) | code[at + 5],
         _ => null,
     };
 
@@ -109,6 +111,7 @@ public static class StackDepth
             case Op.Min: case Op.Max:
                 return (2, 1);
             case Op.Jump: case Op.JumpLong: case Op.Return: case Op.Cls: case Op.Show:
+            case Op.Next: case Op.NextLocalLimit:
                 return (0, 0);
             case Op.Pixel: case Op.Text: return (3, 0);
             case Op.Invert: case Op.Dec: return (4, 0);
