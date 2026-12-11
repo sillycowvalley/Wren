@@ -38,12 +38,12 @@ Everything runs at 3.3 V. Use one power source: the ST-LINK's 3.3 V, with USB-C 
 
 | From | To | Wire |
 |---|---|---|
-| Core board 3V3 (row 9, left) | Left + rail (red stripe) | Red |
-| Core board GND (row 7, left) | Left − rail (blue stripe) | Black |
+| Core board 3V3 (row 9, left) | Left + rail (red line) | Red |
+| Core board GND (row 7, left) | Left − rail (black line) | Black |
 | OLED VCC | + rail | Red |
 | OLED GND | − rail | Black |
-| Core board B4 (row 9, right) | OLED SCL | Any colour |
-| Core board B5 (row 10, right) | OLED SDA | Any colour |
+| Core board B4 (row 9, right) | OLED SCL | Green |
+| Core board B5 (row 10, right) | OLED SDA | Violet |
 | ST-LINK pin 5 SWIM | Core board D1 (row 3, right) | Yellow |
 | ST-LINK pin 1 RST | Core board RST (row 4, left) | Blue |
 | ST-LINK pin 3 GND | − rail | Black |
