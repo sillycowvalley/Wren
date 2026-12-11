@@ -198,7 +198,7 @@ public sealed class Compiler
         foreach (var (h, _, label) in handlerLabels)
         {
             int end = code.NewLabel();
-            code.Mark(label);
+            code.MarkEntry(label);
             var names = GenerateBody("ON", 0, h.Body, Array.Empty<string>(), h.Line, h.EndLine);
             code.Mark(end);
             string title = h.Event switch
@@ -211,7 +211,7 @@ public sealed class Compiler
         foreach (var r in routines.Values)
         {
             int end = code.NewLabel();
-            code.Mark(r.Label);
+            code.MarkEntry(r.Label);
             var names = GenerateBody(r.Syntax.IsFunction ? "FUNCTION" : "SUB", r.Syntax.Parameters.Count, r.Syntax.Body, r.Syntax.Parameters, r.Syntax.Line, r.Syntax.EndLine);
             code.Mark(end);
             routineLabels.Add((r.Syntax.Name, r.Label, end, names));
@@ -417,9 +417,9 @@ public sealed class Compiler
         if (kind == "FUNCTION")
         {
             PushConstant(0);
-            code.Emit(Op.ReturnValue);
+            code.EmitReturn(Op.ReturnValue);
         }
-        else code.Emit(Op.Return);
+        else code.EmitReturn(Op.Return);
         return scope.Names.ToList();
     }
 
@@ -458,7 +458,8 @@ public sealed class Compiler
 
     private void Statement(Stmt s)
     {
-        if (s is not DimStmt) code.MarkLine(s.Line);
+        // A WHILE whose test runs at the bottom marks its line there (While).
+        if (s is not DimStmt && !(s is WhileStmt ws && Fold(ws.Condition) == null)) code.MarkLine(s.Line);
         switch (s)
         {
             case DimStmt:
@@ -471,6 +472,9 @@ public sealed class Compiler
                 break;
             case IfStmt i:
                 If(i);
+                break;
+            case WhileStmt w when Fold(w.Condition) == null:
+                While(w);
                 break;
             case WhileStmt w:
             {
@@ -629,15 +633,31 @@ public sealed class Compiler
             if (constant == 0) code.Jump(Op.Jump, whenFalse);
             return;
         }
-        if (condition is UnaryExpr { Op: "NOT" } not)
-        {
-            Expression(not.Operand);
-            code.Jump(Op.JumpNotZero, whenFalse);
-            return;
-        }
-        Expression(condition);
-        code.Jump(Op.JumpZero, whenFalse);
+        var (value, zeroIsTrue) = Truth(condition);
+        Expression(value);
+        code.Jump(zeroIsTrue ? Op.JumpNotZero : Op.JumpZero, whenFalse);
     }
+
+    /// <summary>
+    /// What a condition tests: a value, and whether it holds when that value is 0 (NOT x,
+    /// x = 0) rather than when it is not (x, x &lt;&gt; 0). The compare with 0 is left out.
+    /// </summary>
+    private (Expr Value, bool ZeroIsTrue) Truth(Expr condition)
+    {
+        switch (condition)
+        {
+            case UnaryExpr { Op: "NOT" } not:
+                return Flip(Truth(not.Operand));
+            case BinaryExpr { Op: "=" or "<>" } b when Fold(b.Right) == 0:
+                return b.Op == "=" ? Flip(Truth(b.Left)) : Truth(b.Left);
+            case BinaryExpr { Op: "=" or "<>" } b when Fold(b.Left) == 0:
+                return b.Op == "=" ? Flip(Truth(b.Right)) : Truth(b.Right);
+            default:
+                return (condition, false);
+        }
+    }
+
+    private static (Expr Value, bool ZeroIsTrue) Flip((Expr Value, bool ZeroIsTrue) truth) => (truth.Value, !truth.ZeroIsTrue);
 
     private void For(ForStmt f)
     {
@@ -660,24 +680,54 @@ public sealed class Compiler
             code.Emit(Op.StoreLocal, (byte)limitSlot);
         }
 
-        int top = code.NewLabel(), exit = code.NewLabel();
-        code.Mark(top);
-        Expression(new NameExpr(f.Line, f.Variable));
-        if (limit is long l) PushConstant(l);
-        else code.Emit(Op.LoadLocal, (byte)limitSlot);
-        code.Emit(step > 0 ? Op.Gt : Op.Lt);
-        code.Jump(Op.JumpNotZero, exit);
+        // The test runs at the bottom, after the step, and jumps back while the variable is
+        // within the limit; the loop is entered through it unless the first pass is certain.
+        int body = code.NewLabel(), test = code.NewLabel(), exit = code.NewLabel();
+        bool certain = limit is long l0 && Fold(f.From) is long from && (step > 0 ? from <= l0 : from >= l0);
+        if (!certain) code.Jump(Op.Jump, test);
+        code.Mark(body);
 
         loops.Push(("FOR", exit));
         foreach (var s in f.Body) Statement(s);
         loops.Pop();
 
         Expression(new NameExpr(f.Line, f.Variable));
-        PushConstant(step);
-        code.Emit(Op.Add);
+        AddConstant(step);
         Store(f.Variable, f.Line);
-        code.Jump(Op.Jump, top);
+        code.Mark(test);
+        Expression(new NameExpr(f.Line, f.Variable));
+        if (limit is long l) PushConstant(l);
+        else code.Emit(Op.LoadLocal, (byte)limitSlot);
+        code.Emit(step > 0 ? Op.Le : Op.Ge);
+        code.Jump(Op.JumpNotZero, body);
         code.Mark(exit);
+    }
+
+    /// <summary>
+    /// WHILE with its test at the bottom: one jump into the test, then each pass ends with
+    /// the test jumping back while it holds. The WHILE line is marked on the test, so a
+    /// breakpoint there stops before every test, as when the test was at the top.
+    /// </summary>
+    private void While(WhileStmt w)
+    {
+        int body = code.NewLabel(), test = code.NewLabel(), exit = code.NewLabel();
+        code.Jump(Op.Jump, test);
+        code.Mark(body);
+        loops.Push(("WHILE", exit));
+        foreach (var b in w.Body) Statement(b);
+        loops.Pop();
+        code.Mark(test);
+        code.MarkLine(w.Line);
+        ConditionTrue(w.Condition, body);
+        code.Mark(exit);
+    }
+
+    /// <summary>Evaluates a condition and jumps to whenTrue if it is not 0.</summary>
+    private void ConditionTrue(Expr condition, int whenTrue)
+    {
+        var (value, zeroIsTrue) = Truth(condition);
+        Expression(value);
+        code.Jump(zeroIsTrue ? Op.JumpZero : Op.JumpNotZero, whenTrue);
     }
 
     private readonly HashSet<string> usedHidden = new();
@@ -702,9 +752,9 @@ public sealed class Compiler
                 if (scope.Kind == "FUNCTION")
                 {
                     PushConstant(0);
-                    code.Emit(Op.ReturnValue);
+                    code.EmitReturn(Op.ReturnValue);
                 }
-                else code.Emit(Op.Return);
+                else code.EmitReturn(Op.Return);
                 return;
         }
     }
@@ -715,11 +765,11 @@ public sealed class Compiler
         {
             if (r.Value == null) throw new ScriptException(r.Line, "RETURN in a FUNCTION needs a value");
             Expression(r.Value);
-            code.Emit(Op.ReturnValue);
+            code.EmitReturn(Op.ReturnValue);
             return;
         }
         if (r.Value != null) throw new ScriptException(r.Line, "Only a FUNCTION can RETURN a value");
-        code.Emit(Op.Return);
+        code.EmitReturn(Op.Return);
     }
 
     // ---- Expressions ----
@@ -744,9 +794,7 @@ public sealed class Compiler
                 code.Emit(u.Op == "NOT" ? Op.Not : Op.Neg);
                 break;
             case BinaryExpr b:
-                Expression(b.Left);
-                Expression(b.Right);
-                code.Emit(BinaryOp(b.Op));
+                Binary(b);
                 break;
             case StringExpr s:
                 throw new ScriptException(s.Line, "A string can only be used in TEXT");
@@ -812,6 +860,68 @@ public sealed class Compiler
         }
         if (Names.Statements.ContainsKey(key)) throw new ScriptException(c.Line, $"{key} is a statement, not a function");
         throw new ScriptException(c.Line, $"Unknown function or array '{c.Name}'");
+    }
+
+    /// <summary>
+    /// A binary operation, done the cheapest way that gives the same value: x = 0 as NOT x
+    /// (NOT is logical), x + c and x - c with a small negative c as the opposite with -c, and
+    /// x * 2^k (k 1 to 8) as x SHL k. The variable side is evaluated as before; only a
+    /// constant is left out or changed.
+    /// </summary>
+    private void Binary(BinaryExpr b)
+    {
+        long? left = Fold(b.Left), right = Fold(b.Right);
+        switch (b.Op)
+        {
+            case "=" when right == 0 || left == 0:
+                Expression(right == 0 ? b.Left : b.Right);
+                code.Emit(Op.Not);
+                return;
+            case "+" or "-" when right is long c:
+                Expression(b.Left);
+                AddConstant(b.Op == "+" ? c : -c);
+                return;
+            case "*" when PowerOfTwo(right) is int k:
+                Expression(b.Left);
+                PushConstant(k);
+                code.Emit(Op.Shl);
+                return;
+            case "*" when PowerOfTwo(left) is int k:
+                Expression(b.Right);
+                PushConstant(k);
+                code.Emit(Op.Shl);
+                return;
+        }
+        Expression(b.Left);
+        Expression(b.Right);
+        code.Emit(BinaryOp(b.Op));
+    }
+
+    /// <summary>k when value is 2^k with k 1 to 8 (where SHL is quicker than MUL), else null.</summary>
+    private static int? PowerOfTwo(long? value)
+    {
+        for (int k = 1; k <= 8; k++) if (value == 1 << k) return k;
+        return null;
+    }
+
+    /// <summary>
+    /// Adds a constant to the value on the stack: nothing for 0, SUB -c for a negative c down
+    /// to -255 (PUSH -c is never longer than PUSH c, and a byte shorter down to -15), else ADD c.
+    /// </summary>
+    private void AddConstant(long value)
+    {
+        short v = Wrap(value);
+        if (v == 0) return;
+        if (v is < 0 and >= -255)
+        {
+            PushConstant(-v);
+            code.Emit(Op.Sub);
+        }
+        else
+        {
+            PushConstant(v);
+            code.Emit(Op.Add);
+        }
     }
 
     private static byte BinaryOp(string op) => op switch

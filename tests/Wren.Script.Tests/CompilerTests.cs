@@ -5,13 +5,12 @@ namespace Wren.Script.Tests;
 
 public class CompilerTests
 {
-    private static string Code(string source)
+    /// <summary>A routine's code (the first handler's by default), without the header.</summary>
+    private static string Code(string source, int routine = 0)
     {
         var p = Run.Compile(source);
-        // the first handler's code, without the header
-        var start = p.Routines[0].Start;
         var lines = new List<string>();
-        for (int a = start; a < p.Routines[0].End;)
+        for (int a = p.Routines[routine].Start; a < p.Routines[routine].End;)
         {
             var (text, length) = Disassembler.Instruction(p.Image, a);
             lines.Add(text);
@@ -47,6 +46,44 @@ public class CompilerTests
     {
         var p = Run.Compile("DIM shown\nON START\n HEX 21, 2, shown, 2, NORMAL\nEND ON\n");
         Assert.Equal(7 + 1, p.Routines[0].End - p.Routines[0].Start); // 7 bytes and RET
+    }
+
+    [Fact]
+    public void LoopsTestAtTheBottom()
+    {
+        // Bounds known to let the first pass run: no jump into the test.
+        Assert.Equal("ENTER 0,1; PUSH 1; STOREL 0; LOADG 0; LOADL 0; ADD; STOREG 0; LOADL 0; PUSH 1; ADD; STOREL 0; LOADL 0; PUSH 3; LE; JNZ 000E; RET",
+            Code("DIM s\nON START\n DIM i\n FOR i = 1 TO 3\n  s = s + i\n NEXT\nEND ON\n"));
+        // Otherwise one jump into the test; STEP -1 counts down with PUSH 1 and SUB.
+        Assert.Equal("ENTER 0,1; LOADG 0; STOREL 0; JMP 001B; LOADG 0; LOADL 0; ADD; STOREG 0; LOADL 0; PUSH 1; SUB; STOREL 0; LOADL 0; PUSH 1; GE; JNZ 0010; RET",
+            Code("DIM s\nON START\n DIM i\n FOR i = s TO 1 STEP -1\n  s = s + i\n NEXT\nEND ON\n"));
+        Assert.Equal("JMP 000E; LOADG 0; PUSH 1; ADD; STOREG 0; LOADG 0; PUSH 5; LT; JNZ 000A; RET",
+            Code("DIM a\nON START\n WHILE a < 5\n  a = a + 1\n WEND\nEND ON\n"));
+    }
+
+    [Fact]
+    public void ShortFormsOfTestsAndConstants()
+    {
+        Assert.Equal("LOADG 0; JNZ 000D; PUSH 1; STOREG 1; LOADG 0; NOT; STOREG 1; LOADG 0; PUSH 2; SHL; PUSH 3; SUB; STOREG 1; RET",
+            Code("DIM a, b\nON START\n IF a = 0 THEN b = 1\n b = a = 0\n b = a * 4 + -3 + 0\nEND ON\n"));
+        Assert.Equal("LOADG 0; JZ 000D; PUSH 1; STOREG 1; RET",
+            Code("DIM a, b\nON START\n IF NOT (a = 0) THEN b = 1\nEND ON\n"));
+    }
+
+    [Fact]
+    public void CodeThatNeverRunsIsLeftOut()
+    {
+        // The FUNCTION's own RETURN 0 after a RETURN, and the JMP after a branch that returns.
+        Assert.Equal("ENTER 1,0; LOADL 0; JZ 0017; PUSH 1; RETV; PUSH 2; RETV",
+            Code("FUNCTION F(n)\n IF n THEN\n  RETURN 1\n ELSE\n  RETURN 2\n END IF\nEND FUNCTION\nON START\n F 1\nEND ON\n", 1));
+    }
+
+    [Fact]
+    public void AJumpToAJumpGoesStraightOn()
+    {
+        // The inner IF's jump past its ELSE goes straight past the outer ELSE.
+        string code = Code("DIM a, b\nON START\n IF a THEN\n  IF b THEN\n   a = 1\n  ELSE\n   a = 2\n  END IF\n ELSE\n  a = 3\n END IF\nEND ON\n");
+        Assert.Equal("LOADG 0; JZ 0016; LOADG 1; JZ 0012; PUSH 1; STOREG 0; JMP 0018; PUSH 2; STOREG 0; JMP 0018; PUSH 3; STOREG 0; RET", code);
     }
 
     [Fact]

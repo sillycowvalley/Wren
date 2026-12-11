@@ -322,7 +322,7 @@ END SUB
 BAR and combined views, INV, Dice Roll, and v1.1's PD3 Latch and PD2 Hold, laid out and
 timed as Digicool's firmware does them, with two exceptions: the hex digits are in Wren's
 font, and the combined view is Wren's own, LARGE digits at the top over the bit cells cut
-to 6 rows (y 26-31). It is 993 bytes (16 blocks), 484 of them the LARGE glyphs it carries. Its tests compare its pixels with what
+to 6 rows (y 26-31). It is 963 bytes (16 blocks), 484 of them the LARGE glyphs it carries. Its tests compare its pixels with what
 Digicool's firmware showed in the emulator: its bit cells drawn by the same rule, and its
 die faces as hashes (the faces are Digicool's artwork, so only their hashes are in the
 tests).
