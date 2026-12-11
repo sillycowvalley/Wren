@@ -5,8 +5,7 @@ breadboard, wired to a 0.49" 64x32 SSD1306 OLED module on I2C. Its chip pins are
 on the OLED Thing (`docs/OledThing.md`), so it runs the OLED Thing's kernel and every
 program in `programs/OledThing` unchanged: same screen, same fonts, same pins.
 
-**In the app it is hidden:** Board → Development board (STM8S103F3) shows only with
-`OfferedBoards.ShowUnfinishedBoards` true. Until then, choose Board → OLED Thing for it.
+In the app: **Board → Development board (STM8S103F3)**.
 
 ## The core board's pins
 
@@ -30,8 +29,10 @@ At the board's far end (beyond column 10) a 4-pin right-angle header carries 3V3
 and NRST: the programmer plugs onto it.
 
 - **USB-C gives power only.** It feeds a 3.3 V regulator; there is no USB serial chip.
-- **TEST LED** sits on B5 (SDA): it flickers while the screen updates. Harmless; if I2C
-  ever misbehaves, remove it.
+- **TEST LED** sits on B5 (SDA), to GND through its resistor: it lights while SDA idles
+  high and pulls SDA below the chips' high level, so the OLED reads bad data (a screen of
+  random dots). A 1 kΩ pull-up from J10 to J+10 is the quick test; removing the LED or its
+  resistor is the fix.
 - b0-b7 left open read 1: the kernel turns their pull-ups on.
 
 ## Wiring
@@ -59,7 +60,7 @@ from the pin furthest from the USB-C end; other makers' differ, so read the silk
 
 ## Bench check
 
-1. Board → OLED Thing. Tools → Firmware… → Install kernel.
+1. Board → Development board. Tools → Firmware… → Install kernel.
 2. The screen shows **Wren** in the middle.
 3. Open `programs/OledThing/OledThing.bas`, Debug → Target → Thing on the programmer, F5.
    The screen shows **FF** above eight filled cells.

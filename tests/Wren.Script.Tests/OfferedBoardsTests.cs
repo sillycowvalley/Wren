@@ -1,12 +1,12 @@
 namespace Wren.Script.Tests;
 
-/// <summary>The release switch: a release offers Digicool's two boards only.</summary>
+/// <summary>The release switch: a release offers Digicool's two boards and the development board.</summary>
 public class OfferedBoardsTests
 {
     [Fact]
-    public void TheReleaseOffersExactlyTheTwoDigicoolBoards()
+    public void TheReleaseOffersTheDigicoolBoardsAndTheDevelopmentBoard()
     {
-        Assert.Equal(new[] { BoardChoice.Thing, BoardChoice.LedThing }, OfferedBoards.Boards(unfinished: false));
+        Assert.Equal(new[] { BoardChoice.Thing, BoardChoice.DevelopmentBoard, BoardChoice.LedThing }, OfferedBoards.Boards(unfinished: false));
         Assert.Equal(new[] { RunTarget.Emulator, RunTarget.Thing }, OfferedBoards.Targets(unfinished: false));
     }
 
@@ -16,9 +16,9 @@ public class OfferedBoardsTests
             "OfferedBoards.ShowUnfinishedBoards is true: set it back to false before a release.");
 
     [Fact]
-    public void UnderTheSwitchTheAppOffersTheTwoBoards()
+    public void UnderTheSwitchTheAppOffersTheReleasedBoards()
     {
-        Assert.Equal(new[] { BoardChoice.Thing, BoardChoice.LedThing }, Enum.GetValues<BoardChoice>().Where(OfferedBoards.IsOffered));
+        Assert.Equal(new[] { BoardChoice.Thing, BoardChoice.DevelopmentBoard, BoardChoice.LedThing }, Enum.GetValues<BoardChoice>().Where(OfferedBoards.IsOffered));
         Assert.Equal(new[] { RunTarget.Emulator, RunTarget.Thing }, Enum.GetValues<RunTarget>().Where(OfferedBoards.IsOffered));
         Assert.Equal(new[] { Board.OledThing, Board.LedThing }, Enum.GetValues<Board>().Where(OfferedBoards.IsOffered));
     }
@@ -31,7 +31,6 @@ public class OfferedBoardsTests
     }
 
     [Theory]
-    [InlineData(BoardChoice.DevelopmentBoard)]
     [InlineData(BoardChoice.Wren24)]
     [InlineData(BoardChoice.Wren24Inputs)]
     public void SettingsNamingAHiddenBoardFallBackToTheOledBoard(BoardChoice saved)
@@ -45,6 +44,7 @@ public class OfferedBoardsTests
     public void OfferedChoicesAreKept()
     {
         Assert.Equal(BoardChoice.LedThing, OfferedBoards.OrDefault(BoardChoice.LedThing));
+        Assert.Equal(BoardChoice.DevelopmentBoard, OfferedBoards.OrDefault(BoardChoice.DevelopmentBoard));
         Assert.Equal(RunTarget.Thing, OfferedBoards.OrDefault(RunTarget.Thing));
     }
 }
