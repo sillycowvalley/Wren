@@ -164,6 +164,24 @@ vm_bad_jump:
         ld a,#FAULT_JUMP
         jp vm_fault_at
 
+; Fetches args+11 bytes into args, a byte at a time (NEXT's operands, when they run past
+; the window).
+vm_fetch_args:
+        clr args+10
+fetch_args_loop:
+        call vm_fetch
+        push a
+        clrw x
+        ld a,args+10
+        ld xl,a
+        pop a
+        ld (args,x),a
+        inc args+10
+        ld a,args+10
+        cp a,args+11
+        jrne fetch_args_loop
+        ret
+
 ; X = the word at vip (high byte first); vip moves on. Uses Y.
 vm_fetch16:
         ldw x,vip

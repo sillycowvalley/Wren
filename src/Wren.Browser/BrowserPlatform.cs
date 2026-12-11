@@ -57,7 +57,7 @@ public sealed class BrowserPlatform : IWrenPlatform
     public void KeepSettingsSaved() =>
         new Avalonia.Threading.DispatcherTimer(TimeSpan.FromSeconds(1), Avalonia.Threading.DispatcherPriority.Background, (_, _) => SaveSettings()).Start();
 
-    public Kernel AssembleKernel(Board board, OledLink link = OledLink.Standard) => BuiltIn.Kernel(board, link);
+    public Kernel AssembleKernel(Board board) => BuiltIn.Kernel(board);
 
     public IProgramFiles Files => files;
 

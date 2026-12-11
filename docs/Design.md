@@ -39,7 +39,7 @@ Facts from RM0016 for the STM8S003 (low density):
 | 0-1 | $8000-$807F | 128 B | Interrupt vectors (locked) |
 | 2-73 | $8080-$926F | 4.1 KB | Kernel code, locked by the UBC option byte; on the OLED board 46 bytes free before the info block |
 | 73 | $9270-$927F | 16 B | The kernel info block (Bytecode.md), at the end of block 73 on every board |
-| 74-89 | $9280-$967F | 1 KB | OLED board and Wren 24: the font tables (732 bytes), then 267 bytes of kernel code (`Loops.inc`: NEXT; `Panel.inc`: CONTRAST, INVERSE), 25 spare; locked with the kernel |
+| 74-89 | $9280-$967F | 1 KB | OLED board and Wren 24: the font tables (732 bytes), then 289 bytes of kernel code (`Loops.inc`: NEXT; `Views.inc`: BITS, BAR), 3 spare; locked with the kernel |
 | 90-127 | $9680-$9FFF | 2,432 B | OLED board: the program store, 38 blocks; on Wren 24 the first 12 hold its serial code, locked too, and programs get 26 (`docs/Wren24.md`) |
 | 74-127 | $9280-$9FFF | 3,456 B | LED board: the program store, 54 blocks (its kernel has no fonts) |
 | EEPROM | $4000-$4054 | 85 B | The FAT (OLED board and Wren 24): header, block chain, write counts and the install count |
@@ -389,5 +389,5 @@ image fetched or found in the folder is added, its board taken from Digicool's f
 ## Open questions
 
 - **Kernel space.** On the OLED board 46 bytes of code room are free below the info block,
-  and 25 bytes in the font blocks (TINY 192, SMALL 475 and the start screen's "Wren" 65 use
-  732 of 1,024, and kernel code 267 after them).
+  and 3 bytes in the font blocks (TINY 192, SMALL 475 and the start screen's "Wren" 65 use
+  732 of 1,024, and kernel code 289 after them).

@@ -12,25 +12,30 @@ gfx_cls:
         ldw x,#FB
 cls_loop:
         clr (x)
-        incw x
+        clr (1,x)
+        clr (2,x)
+        clr (3,x)
+        addw x,#4
         cpw x,#FB+256
         jrne cls_loop
         ret
 
-; Plots gx, gy (already on the panel) in gcol.
-plot8:
-        ld a,gy
-        srl a
-        srl a
-        srl a                       ; page
-        clrw x
-        ld xl,a
-        ld a,#64
-        mul x,a
+; Plots X, Y (signed) in gcol, if on the panel. Uses gy, gmask.
+plot16:
+        cpw x,#PANEL_W
+        jruge plot_off              ; also catches negative
+        cpw y,#PANEL_H
+        jruge plot_off
+        ld a,yl
+        and a,#$18
+        sll a
+        sll a
+        sll a                       ; page * 64
+        ld gy,a
         ld a,xl
-        or a,gx
-        ld xl,a                     ; page*64 + x
-        ld a,gy
+        or a,gy
+        ld xl,a                     ; X: page * 64 + x
+        ld a,yl
         and a,#7
         clrw y
         ld yl,a
@@ -54,20 +59,7 @@ plot_clear:
         cpl a
         and a,(FB,x)
         ld (FB,x),a
-        ret
-
-; Plots X, Y (signed) in gcol, if on the panel.
-plot16:
-        cpw x,#PANEL_W
-        jruge plot16_off            ; also catches negative
-        cpw y,#PANEL_H
-        jruge plot16_off
-        ld a,xl
-        ld gx,a
-        ld a,yl
-        ld gy,a
-        call plot8
-plot16_off:
+plot_off:
         ret
 
 ; Clips rx, ry, rw, rh to the panel: cx0..cx1-1, cy0..cy1-1. Carry set when nothing is left.
@@ -135,21 +127,21 @@ fill_band:
         ld a,cy1
 fill_end:
         ld gx,a                     ; the band's end
-        sub a,gy                    ; its rows, 1-8
-        clr gmask
-fill_ones:
-        scf
-        rlc gmask
         dec a
-        jrne fill_ones
+        and a,#7
+        clrw y
+        ld yl,a
+        ld a,(bit_masks,y)
+        sll a
+        dec a                       ; the rows up to the band's last
+        ld gmask,a
         ld a,gy
         and a,#7
-fill_shift:
-        jreq fill_masked
-        sll gmask
-        dec a
-        jra fill_shift
-fill_masked:
+        ld yl,a
+        ld a,(bit_masks,y)
+        neg a                       ; the rows from the band's first
+        and a,gmask
+        ld gmask,a
         ld a,gy
         and a,#$F8                  ; page * 8
         clrw x
@@ -397,6 +389,42 @@ char_table:
         addw x,ttable
         ldw tglyph,x
         clr tcol
+        ; For unscaled text: the cell's top page (cx0, 4 when off the panel), the shift of
+        ; its rows into that page (cy0), and the masks that clear its rows there (cy1) and in
+        ; the page below (cx1).
+        ldw x,ty
+        ld a,xl
+        and a,#7
+        ld cy0,a
+        sraw x
+        sraw x
+        sraw x
+        cpw x,#$FFFF
+        jrslt char_off
+        cpw x,#4
+        jrslt char_page
+char_off:
+        ldw x,#4
+char_page:
+        ld a,xl
+        ld cx0,a
+        ld a,trows
+        clrw y
+        ld yl,a
+        ld a,(bit_masks-1,y)
+        sll a
+        dec a                       ; the cell's rows
+        clrw x
+        ld xl,a
+        ld a,cy0
+cell_shift:
+        jreq cell_shifted
+        sllw x
+        dec a
+        jra cell_shift
+cell_shifted:
+        cplw x
+        ldw cx1,x
 char_col:
         ; the column's bits, or 0 past the glyph
         clr tbits
@@ -409,6 +437,9 @@ char_col:
         ld a,(x)
         ld tbits,a
 char_bits:
+        ld a,tsx
+        dec a
+        jreq char_blit
         ; rx = tx + col*sx, rw = sx
         clrw x
         ld a,tcol
@@ -421,33 +452,12 @@ char_bits:
         ld a,tsx
         ld xl,a
         ldw rw,x
-        ldw x,ty                    ; the column's cell cleared
-        ldw ry,x
         clrw x
-        ld a,trows
-        ld xl,a
         ld a,tsy
-        mul x,a
+        ld xl,a
         ldw rh,x
-        clr gcol
-        call fill16
         clr trow
-char_run:                           ; then each run of lit pixels filled
-        tnz tbits
-        jreq char_next
-        srl tbits
-        jrc char_lit
-        inc trow
-        jra char_run
-char_lit:
-        ld a,#1
-char_len:
-        srl tbits
-        jrnc char_fill
-        inc a
-        jra char_len
-char_fill:
-        push a                      ; the run's length
+char_row:                           ; scaled: each pixel a sx by sy fill
         clrw x
         ld a,trow
         ld xl,a
@@ -455,24 +465,54 @@ char_fill:
         mul x,a
         addw x,ty
         ldw ry,x                    ; ry = ty + row * sy
-        ld a,(1,sp)
-        clrw x
-        ld xl,a
-        ld a,tsy
-        mul x,a
-        ldw rh,x                    ; rh = length * sy
-        mov gcol,#1
+        clr gcol
+        srl tbits
+        jrnc char_pixel
+        inc gcol
+char_pixel:
         call fill16
-        pop a
-        inc a                       ; the run and the unlit row after it
-        add a,trow
-        ld trow,a
-        jra char_run
+        inc trow
+        ld a,trow
+        cp a,trows
+        jrne char_row
+        jra char_next
+; Unscaled: the column's bits shifted into its byte in the cell's top page and the next.
+char_blit:
+        clrw x
+        ld a,tcol
+        ld xl,a
+        addw x,tx
+        cpw x,#PANEL_W
+        jruge char_next             ; off the panel, either side
+        ld a,xl
+        ld gx,a
+        clrw x
+        ld a,tbits
+        ld xl,a
+        ld a,cy0
+blit_shift:
+        jreq blit_shifted
+        sllw x
+        dec a
+        jra blit_shift
+blit_shifted:
+        ldw tmp,x                   ; tmp+1: the bits in the top page, tmp: in the next
+        mov gmask,cy1
+        mov trow,tmp+1
+        ld a,cx0
+        call blit_put
+        mov gmask,cx1
+        mov trow,tmp
+        ld a,cx0
+        inc a
+        call blit_put
 char_next:
         inc tcol
         ld a,tcol
         cp a,tpitch
-        jrne char_col
+        jreq char_advance
+        jp char_col
+char_advance:
         ; tx += pitch * sx
         clrw x
         ld a,tpitch
@@ -482,6 +522,24 @@ char_next:
         addw x,tx
         ldw tx,x
 char_done:
+        ret
+
+; Page A's byte at column gx: its bits in gmask cleared, those in trow set. Pages outside 0-3
+; are left alone.
+blit_put:
+        cp a,#4
+        jruge blit_off
+        swap a
+        sll a
+        sll a                       ; page * 64
+        or a,gx
+        clrw y
+        ld yl,a
+        ld a,(FB,y)
+        and a,gmask
+        or a,trow
+        ld (FB,y),a
+blit_off:
         ret
 
 ; ---- Glyphs carried by the program ----

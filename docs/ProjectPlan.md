@@ -135,8 +135,9 @@ The design is in [Design.md](Design.md) and the bytecode and FAT in [Bytecode.md
   version 5 showed LOOP 125, SHOW 119, DRAW 69 ms, where the emulator shows 128, 119 and 68;
   with version 6 the board and the emulator both show 53, 118 and 66. With Wren 1.2's
   tighter compiler both show 51, 118 and 65. With version 7 (the VM's values on the CPU
-  stack, NEXT, drawing a byte at a time) the emulator shows 15, 117 and 34; not yet seen on
-  a board. The status bar shows the emulator's speed against the board's; below 100% the
+  stack, NEXT, drawing a byte at a time) the board shows 15, 117 and 33, the emulator 15,
+  117 and 34; with version 8 (text a column at a time, faster LINE and CLS) the emulator
+  shows 15, 117 and 17. The OLED link stays at 400 kHz: at 800 kHz a real OLED board's frames failed. The status bar shows the emulator's speed against the board's; below 100% the
   computer cannot keep up.
 - Speed: a loop that writes no RAM and touches no peripheral (the kernel's idle loop) is
   fast-forwarded to the next timer or I2C event rather than run, with the same result to the
@@ -184,8 +185,3 @@ The design is in [Design.md](Design.md) and the bytecode and FAT in [Bytecode.md
    code and the emulator assume.
 7. **Version 1 boards.** Install kernel still reads a version 1 FAT (the 47-block store at
    $9440). If no board with it is left, `MigrateVersion1` can go.
-8. **A faster OLED link.** Board → OLED link speed builds the kernel for 800 kHz or 1 MHz
-   instead of the 400 kHz the chip and the OLED are specified for: a `SHOW` takes 3.2 or
-   2.4 ms instead of 5.9 in the emulator. Install a kernel built for each on an OLED board
-   and watch for wrong pixels or a frozen screen; until one passes, 400 kHz stays the
-   default.

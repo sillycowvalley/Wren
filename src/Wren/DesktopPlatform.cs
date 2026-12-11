@@ -17,11 +17,11 @@ public sealed class DesktopPlatform : IWrenPlatform
 
     public void SaveSettings() => Settings.Save(AppSettings.DefaultPath);
 
-    public Kernel AssembleKernel(Board board, OledLink link = OledLink.Standard)
+    public Kernel AssembleKernel(Board board)
     {
         string firmware = Kernel.FindFirmwareFolder(AppContext.BaseDirectory)
             ?? throw new InvalidOperationException("The firmware folder was not found next to Wren.");
-        return Kernel.Assemble(firmware, board, link);
+        return Kernel.Assemble(firmware, board);
     }
 
     public IProgramFiles Files { get; } = new DesktopFiles();

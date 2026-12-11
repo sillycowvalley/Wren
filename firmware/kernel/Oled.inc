@@ -5,12 +5,10 @@ OLED_WRITE  equ $78         ; address $3C, write
 OLED_CMDS   equ $00         ; control byte: commands follow
 OLED_DATA   equ $40         ; control byte: data follows
 
-; Fast mode from the 16 MHz peripheral clock: 16 MHz / (3 x I2C_CCR), which Wren sets as it
-; assembles the kernel: 13 for 410 kHz (the 400 kHz the chip and the OLED are specified for),
-; or 7 or 5 (760 kHz, 1.07 MHz) to try a faster link on a board.
+; 400 kHz fast mode from the 16 MHz peripheral clock.
 i2c_init:
         mov I2C_FREQR,#16
-        mov I2C_CCRL,#I2C_CCR
+        mov I2C_CCRL,#13
         mov I2C_CCRH,#$80           ; fast mode
         mov I2C_TRISER,#6
         mov I2C_OARH,#$40           ; ADDCONF must be set

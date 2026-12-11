@@ -71,9 +71,6 @@ public sealed class AppSettings
 
     public BoardChoice Board { get; set; } = BoardChoice.Thing;
 
-    /// <summary>The OLED link's speed the kernels are built for: the emulator's and Install kernel's.</summary>
-    public OledLink OledLink { get; set; } = OledLink.Standard;
-
     /// <summary>Where Start runs the program: the emulator, or a real Thing through the programmer.</summary>
     public RunTarget Target { get; set; } = RunTarget.Emulator;
 
@@ -134,7 +131,6 @@ public sealed class AppSettings
         {
             var settings = JsonSerializer.Deserialize<AppSettings>(json, Options) ?? new AppSettings();
             if (!Enum.IsDefined(settings.Board)) settings.Board = BoardChoice.Thing;
-            if (!Enum.IsDefined(settings.OledLink)) settings.OledLink = OledLink.Standard;
             if (!Enum.IsDefined(settings.Target)) settings.Target = RunTarget.Emulator;
             return settings;
         }
