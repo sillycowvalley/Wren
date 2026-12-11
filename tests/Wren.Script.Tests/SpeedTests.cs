@@ -29,7 +29,7 @@ public class SpeedTests
     public void ABasicLoopTakesTheBoardsTime()
     {
         var run = Run.Start(Program, seconds: 1);
-        Assert.InRange(run.Global("looped"), 110, 120);       // PM0044: about 115 ms
+        Assert.InRange(run.Global("looped"), 44, 49);         // PM0044: about 47 ms
     }
 
     [Fact]

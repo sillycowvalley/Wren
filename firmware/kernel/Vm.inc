@@ -22,6 +22,8 @@ OP_COUNT        equ $46         ; $30-$75
 ; Runs the handler at program address X until it returns.
 vm_run:
         ldw vpc,x
+        clrw x
+        ldw vlen,x                  ; no fetch window yet
         ldw x,#VSTACK_TOP
         ldw vsp,x
         ldw x,#VSTACK_TOP-2
@@ -37,53 +39,112 @@ vm_next:
         call dbg_check              ; Serial.inc
 vm_go:
         ENDIF
-        call vm_fetch
+        ldw x,vpc                   ; the opcode, as vm_fetch reads it
+        subw x,vbase
+        cpw x,vlen
+        jruge next_window
+        addw x,vphys
+        ld a,(x)
+        inc vpc+1
+        jrne vm_op
+        inc vpc
+vm_op:
         cp a,#OP_FIRST
         jrult vm_small
-        sub a,#OP_FIRST
-        cp a,#OP_COUNT
+        cp a,#OP_FIRST+OP_COUNT
         jruge vm_bad_opcode
-        sll a
         clrw x
         ld xl,a
-        ldw x,(op_table,x)
+        sllw x
+        ldw x,(op_table-2*OP_FIRST,x)
         call (x)
         jra vm_next
+next_window:
+        call vm_fetch
+        jra vm_op
+; $00-$2F: PUSHS n, LOADG n, STOREG n (n in the low 4 bits).
 vm_small:
-        call op_small
+        sll a
+        clrw x
+        ld xl,a                     ; X = 2 * opcode
+        cp a,#$20
+        jrult small_push
+        cp a,#$40
+        jruge small_store
+        ldw x,(VARS-$20,x)          ; LOADG: global n at VARS + 2n
+        jra small_push_x
+small_push:
+        srlw x                      ; PUSHS n
+small_push_x:
+        ldw y,vsp                   ; vpush
+        subw y,#2
+        cpw y,#VSTACK_LOW
+        jrult vm_full
+        ldw vsp,y
+        ldw (y),x
+        jra vm_next
+small_store:
+        sub a,#$40                  ; STOREG: offset 2n
+        clrw y
+        ld yl,a
+        call vpop
+        ldw (VARS,y),x
         jra vm_next
 vm_bad_opcode:
         ld a,#FAULT_OPCODE
         jp vm_error
-
-op_table:
-        dc.w op_pushb,op_pushn,op_pushw,op_value                                    ; $30
-        dc.w op_loadgb,op_storegb,op_loadl,op_storel                                ; $34
-        dc.w op_loadaw,op_storeaw,op_loadab,op_storeab                              ; $38
-        dc.w op_add,op_sub,op_mul,op_div,op_mod,op_and,op_or,op_xor                 ; $3C
-        dc.w op_not,op_neg,op_shl,op_shr,op_eq,op_ne,op_lt,op_le                    ; $44
-        dc.w op_gt,op_ge,op_drop                                                    ; $4C
-        dc.w op_jmp,op_jz,op_jnz,op_jmpw,op_jzw,op_jnzw,op_call,op_enter            ; $4F
-        dc.w op_ret,op_retv                                                         ; $57
-        dc.w sv_cls,sv_show,sv_pixel,sv_line,sv_box,sv_fill,sv_invert,sv_contrast   ; $59
-        dc.w sv_inverse,sv_text,sv_hex,sv_dec,sv_bin,sv_bits,sv_bar,sv_wait         ; $61
-        dc.w sv_eewrite,sv_inputs,sv_pin,sv_analog,sv_millis,sv_eeread,sv_rnd,sv_abs ; $69
-        dc.w sv_min,sv_max,sv_lost,sv_flip,sv_pullups                               ; $71
-        IF BOARD <> BOARD_OLED
-        dc.w sv_leds                                                                ; $76
-        ENDIF
+vm_full:
+        ld a,#FAULT_FULL
+        jp vm_error
 
 ; ---- Fetching and the value stack ----
 
-; A = the byte at vpc; vpc moves on.
+; A = the byte at vpc; vpc moves on. Reads through the fetch window, program bytes
+; stored in a row in flash: vpc - vbase < vlen gives the flash byte at vphys + (vpc - vbase). The byte is
+; read with X at it and vpc still its program address (the debugger's line breakpoints).
 vm_fetch:
+        ldw x,vpc
+        subw x,vbase
+        cpw x,vlen
+        jruge fetch_window
+        addw x,vphys
+        ld a,(x)
+        inc vpc+1
+        jrne fetch_done
+        inc vpc
+fetch_done:
+        ret
+; vpc is outside the window: check it, move the window to its block, grow it over the
+; blocks stored straight after it in flash, and fetch again.
+fetch_window:
         ldw x,vpc
         cpw x,prog_len
         jruge vm_bad_jump
-        call read_program
-        incw x
-        ldw vpc,x
-        ret
+        ld a,xl
+        and a,#$C0
+        ld xl,a
+        ldw vbase,x
+        call block_address
+        ldw vphys,x
+        ldw x,#64
+window_grow:
+        ldw vlen,x                  ; X: the window's length so far, whole blocks
+        addw x,vbase
+        cpw x,prog_len
+        jruge window_end            ; no more blocks
+        call block_address
+        subw x,vphys
+        cpw x,vlen
+        jrne window_end             ; the next block is stored elsewhere
+        addw x,#64
+        jra window_grow
+window_end:
+        ldw x,prog_len
+        subw x,vbase
+        cpw x,vlen
+        jruge vm_fetch
+        ldw vlen,x                  ; the window ends with the program
+        jra vm_fetch
 vm_bad_jump:
         ld a,#FAULT_JUMP
         jp vm_error
@@ -107,11 +168,8 @@ vpush:
         ldw vsp,y
         ldw (y),x
         ret
-vm_full:
-        ld a,#FAULT_FULL
-        jp vm_error
 
-; Pops into X.
+; Pops into X. Keeps Y.
 vpop:
         ldw x,vsp
         cpw x,#VSTACK_TOP
@@ -127,35 +185,50 @@ vm_empty:
         ld a,#FAULT_EMPTY
         jp vm_error
 
+; Pops the second operand into tmp2 and reads the first into X, which stays on the
+; stack as the top for vtop to replace with the result. Uses Y.
+vbin:
+        ldw x,vsp
+        cpw x,#VSTACK_TOP-2
+        jruge vm_empty
+        ldw y,x
+        ldw y,(y)
+        ldw tmp2,y
+        incw x
+        incw x
+        ldw vsp,x
+        ldw x,(x)
+        ret
+
+; Replaces the top value with X. Uses Y.
+vtop:
+        ldw y,vsp
+        ldw (y),x
+        ret
+
 ; Pops the second operand into tmp2 and the first into X.
 vpop2:
-        call vpop
-        ldw tmp2,x
+        call vbin
         jra vpop
 
-; ---- Constants and variables ----
+op_table:
+        dc.w op_pushb,op_pushn,op_pushw,op_value                                    ; $30
+        dc.w op_loadgb,op_storegb,op_loadl,op_storel                                ; $34
+        dc.w op_loadaw,op_storeaw,op_loadab,op_storeab                              ; $38
+        dc.w op_add,op_sub,op_mul,op_div,op_mod,op_and,op_or,op_xor                 ; $3C
+        dc.w op_not,op_neg,op_shl,op_shr,op_eq,op_ne,op_lt,op_le                    ; $44
+        dc.w op_gt,op_ge,op_drop                                                    ; $4C
+        dc.w op_jmp,op_jz,op_jnz,op_jmpw,op_jzw,op_jnzw,op_call,op_enter            ; $4F
+        dc.w op_ret,op_retv                                                         ; $57
+        dc.w sv_cls,sv_show,sv_pixel,sv_line,sv_box,sv_fill,sv_invert,sv_contrast   ; $59
+        dc.w sv_inverse,sv_text,sv_hex,sv_dec,sv_bin,sv_bits,sv_bar,sv_wait         ; $61
+        dc.w sv_eewrite,sv_inputs,sv_pin,sv_analog,sv_millis,sv_eeread,sv_rnd,sv_abs ; $69
+        dc.w sv_min,sv_max,sv_lost,sv_flip,sv_pullups                               ; $71
+        IF BOARD <> BOARD_OLED
+        dc.w sv_leds                                                                ; $76
+        ENDIF
 
-; $00-$2F: PUSHS n, LOADG n, STOREG n (n in the low 4 bits).
-op_small:
-        cp a,#$10
-        jruge small_var
-        clrw x                      ; PUSHS
-        ld xl,a
-        jp vpush
-small_var:
-        ld tmp,a
-        and a,#$0F
-        sll a
-        clrw x
-        ld xl,a                     ; offset of global n
-        ld a,tmp
-        cp a,#$20
-        jruge small_store
-        ldw x,(VARS,x)              ; LOADG
-        jp vpush
-small_store:
-        ld a,xl                     ; STOREG
-        jra vm_store_var
+; ---- Constants and variables ----
 
 op_pushb:
         call vm_fetch
@@ -193,11 +266,9 @@ op_storegb:
         sll a
 ; Pops into the variable at VARS+A.
 vm_store_var:
-        push a
-        call vpop
-        pop a
         clrw y
         ld yl,a
+        call vpop
         ldw (VARS,y),x
         ret
 
@@ -284,60 +355,60 @@ op_storeab:
 ; ---- Arithmetic and logic ----
 
 op_add:
-        call vpop2
+        call vbin
         addw x,tmp2
-        jp vpush
+        jp vtop
 
 op_sub:
-        call vpop2
+        call vbin
         subw x,tmp2
-        jp vpush
+        jp vtop
 
 op_mul:
-        call vpop2
+        call vbin
         call mul16
-        jp vpush
+        jp vtop
 
 op_div:
-        call vpop2
+        call vbin
         call sdivmod
-        jp vpush
+        jp vtop
 
 op_mod:
-        call vpop2
+        call vbin
         call sdivmod
         ldw x,y
-        jp vpush
+        jp vtop
 
 op_and:
-        call vpop2
+        call vbin
         ld a,xh
         and a,tmp2
         ld xh,a
         ld a,xl
         and a,tmp2+1
         ld xl,a
-        jp vpush
+        jp vtop
 
 op_or:
-        call vpop2
+        call vbin
         ld a,xh
         or a,tmp2
         ld xh,a
         ld a,xl
         or a,tmp2+1
         ld xl,a
-        jp vpush
+        jp vtop
 
 op_xor:
-        call vpop2
+        call vbin
         ld a,xh
         xor a,tmp2
         ld xh,a
         ld a,xl
         xor a,tmp2+1
         ld xl,a
-        jp vpush
+        jp vtop
 
 op_neg:
         call vpop
@@ -361,10 +432,10 @@ shr_loop:
         dec a
         jra shr_loop
 shift_done:
-        jp vpush
+        jp vtop
 
 vm_shift_count:
-        call vpop2
+        call vbin
         ld a,tmp2+1
         and a,#$0F
         ret
@@ -375,15 +446,18 @@ op_drop:
 
 ; Comparisons leave -1 (true) or 0 (false). vm_compare sets the flags; RET keeps them.
 vm_compare:
-        call vpop2
+        call vbin
         cpw x,tmp2
         ret
 
 op_not:
         call vpop
-        tnzw x
-        jreq vm_true
-        jra vm_false
+        cpw x,#1                    ; carry when the value is 0
+        clr a
+        sbc a,#0                    ; $FF for 0, else 0
+        ld xl,a
+        ld xh,a
+        jp vpush
 op_eq:
         call vm_compare
         jreq vm_true
@@ -409,10 +483,10 @@ op_ge:
         jrsge vm_true
 vm_false:
         clrw x
-        jp vpush
+        jp vtop
 vm_true:
         ldw x,#$FFFF
-        jp vpush
+        jp vtop
 
 ; X = X * tmp2, the low 16 bits. Uses Y, tmp, buf.
 mul16:
@@ -480,54 +554,45 @@ div_r_done:
 
 ; ---- Jumps and calls ----
 
+; Conditional jumps pop the value first; one not taken skips its operand unread.
+op_jz:
+        call vpop
+        tnzw x
+        jreq op_jmp
+skip_short:
+        inc vpc+1
+        jrne skip_done
+        inc vpc
+skip_done:
+        ret
+
+op_jnz:
+        call vpop
+        tnzw x
+        jreq skip_short
 op_jmp:
         call vm_fetch
         call vm_relative
         ldw vpc,x
         ret
 
-op_jmpw:
-        call vm_fetch16
+op_jzw:
+        call vpop
+        tnzw x
+        jreq op_jmpw
+skip_long:
+        ldw x,vpc
+        addw x,#2
         ldw vpc,x
         ret
 
-; Conditional jumps. A: bit 0 = jump when the value is not zero, bit 1 = 16-bit address.
-op_jz:
-        clr a
-        jra vm_cond
-op_jnz:
-        ld a,#1
-        jra vm_cond
-op_jzw:
-        ld a,#2
-        jra vm_cond
 op_jnzw:
-        ld a,#3
-vm_cond:
-        push a
-        bcp a,#2
-        jrne cond_long
-        call vm_fetch
-        call vm_relative
-        jra cond_target
-cond_long:
-        call vm_fetch16
-cond_target:
-        ldw buf+4,x                 ; where to go
         call vpop
-        pop a
         tnzw x
-        jreq cond_zero
-        bcp a,#1
-        jreq cond_stay              ; not zero, but JZ
-        jra cond_take
-cond_zero:
-        bcp a,#1
-        jrne cond_stay              ; zero, but JNZ
-cond_take:
-        ldw x,buf+4
+        jreq skip_long
+op_jmpw:
+        call vm_fetch16
         ldw vpc,x
-cond_stay:
         ret
 
 ; X = vpc + the signed byte A.
