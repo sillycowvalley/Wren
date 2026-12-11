@@ -89,8 +89,15 @@ What differs is only around the File menu:
 
 Also:
 
+- Chrome and Edge offer to install it as an app (the install button in the address bar):
+  then Wren opens in its own window, with its own icon.
 - The other windows (Firmware, Wear, the dialogs) are panels over the page: drag them by the
   caption, resize them from the corner.
+- Text is in Selawik and code in Cascadia Mono, Microsoft's open fonts made to match Segoe UI
+  and Consolas, which a browser cannot carry (`src/Wren.Browser/Assets/Fonts`, with their
+  licences).
+- Help's quick reference and the Firmware window's wiring sheets open on their own in a new
+  tab.
 - Ctrl+N is the browser's own (a new window): use File → New.
 - A real Thing is reached through an ST-LINK V2 on USB, in Chrome or Edge (WebUSB; Firefox
   and Safari have none): Debug → Target → Thing on the programmer, and Tools → Firmware…, as on
