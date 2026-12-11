@@ -12,7 +12,7 @@
   To render the PNG in Edge or Chrome:
     1. Open this file in the browser.
     2. Press F12 for DevTools, then Ctrl+Shift+M for the device toolbar.
-    3. Choose Responsive and set the size to 1880 x 2160.
+    3. Choose Responsive and set the size to 1880 x 1880.
     4. In the toolbar's menu (the three dots) add "device pixel ratio" if it is hidden, and set it to 2.
     5. In the same menu choose "Capture screenshot".
     6. Save it over DevelopmentBoard_Breadboard.png.
@@ -22,7 +22,7 @@
 <html><head><meta charset="utf-8"><title>Development Board Breadboard</title>
 <style>
  html,body{margin:0;background:#f4f1ea;font-family:"DejaVu Sans Mono",Consolas,monospace;color:#1e2633}
- body{width:1880px;height:2160px;position:relative;overflow:hidden}
+ body{width:1880px;height:1880px;position:relative;overflow:hidden}
  .abs{position:absolute}
  .panel{font-size:14px;line-height:1.45}
  h2{font-size:17px;margin:18px 0 6px 0;color:#b45309}
@@ -31,10 +31,10 @@
  th{background:#ebe7dc}
  .sw{display:inline-block;width:14px;height:12px;border:1px solid #333;vertical-align:-1px;margin-right:6px}
  p{margin:0 0 6px 0} ol{margin:0;padding-left:24px} li{margin:0 0 3px 0}
- .cols{display:flex;gap:28px}
+ .cols{display:flex;gap:24px} .cols td{white-space:nowrap} .cols>div:first-child{width:600px} .wrap td{white-space:normal}
 </style></head><body>
-<svg class="abs" style="left:0;top:0" width="1880" height="2160" viewBox="0 0 1880 2160" font-family="DejaVu Sans Mono, monospace">
-<rect width="1880" height="2160" fill="#f4f1ea"/>
+<svg class="abs" style="left:0;top:0" width="1880" height="1880" viewBox="0 0 1880 1880" font-family="DejaVu Sans Mono, monospace">
+<rect width="1880" height="1880" fill="#f4f1ea"/>
 <text x="40" y="44" font-size="26" font-weight="bold" fill="#1e2633">Development board on the breadboard: the OLED and the ST-LINK</text>
 <text x="40" y="70" font-size="14.5" fill="#5b6577">STM8S103F3 core board and a 0.49" 64x32 OLED on a BB830, drawn as it sits: USB-C at the bottom, column 1 at the bottom, rows J-F left of the channel.</text>
 <rect x="96" y="120" width="550" height="1692" rx="10" fill="#fbfbf7" stroke="#c9c4b8" stroke-width="2"/>
@@ -904,47 +904,47 @@
 <rect x="202" y="1798" width="0" height="0"/>
 <rect x="324.0" y="1788" width="68" height="44" rx="10" fill="#b8bec6" stroke="#6b7280" stroke-width="1.5"/>
 <text x="358.0" y="1822" font-size="11" fill="#333" text-anchor="middle">USB-C</text>
-<rect x="264" y="1516" width="188" height="286" rx="5" fill="#1d4ed8" stroke="#163a9e" stroke-width="2" opacity="0.96"/>
+<rect x="264" y="1488" width="188" height="314" rx="5" fill="#1d4ed8" stroke="#163a9e" stroke-width="2" opacity="0.96"/>
 <rect x="274" y="1766" width="12" height="12" fill="#111" /><circle cx="280" cy="1772" r="3.5" fill="#d4af37"/>
 <rect x="430" y="1766" width="12" height="12" fill="#111" /><circle cx="436" cy="1772" r="3.5" fill="#d4af37"/>
-<text x="291" y="1776" font-size="11" fill="#fff" font-weight="bold">D4</text>
-<text x="425" y="1776" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">D3</text>
+<text x="291" y="1776" font-size="11" fill="#fff" font-weight="bold">D3</text>
+<text x="425" y="1776" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">D4</text>
 <rect x="274" y="1740" width="12" height="12" fill="#111" /><circle cx="280" cy="1746" r="3.5" fill="#d4af37"/>
 <rect x="430" y="1740" width="12" height="12" fill="#111" /><circle cx="436" cy="1746" r="3.5" fill="#d4af37"/>
-<text x="291" y="1750" font-size="11" fill="#fff" font-weight="bold">D5</text>
-<text x="425" y="1750" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">D2</text>
+<text x="291" y="1750" font-size="11" fill="#fff" font-weight="bold">D2</text>
+<text x="425" y="1750" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">D5</text>
 <rect x="274" y="1714" width="12" height="12" fill="#111" /><circle cx="280" cy="1720" r="3.5" fill="#d4af37"/>
 <rect x="430" y="1714" width="12" height="12" fill="#111" /><circle cx="436" cy="1720" r="3.5" fill="#d4af37"/>
-<text x="291" y="1724" font-size="11" fill="#fff" font-weight="bold">D6</text>
-<text x="425" y="1724" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">D1</text>
+<text x="291" y="1724" font-size="11" fill="#fff" font-weight="bold">D1</text>
+<text x="425" y="1724" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">D6</text>
 <rect x="274" y="1688" width="12" height="12" fill="#111" /><circle cx="280" cy="1694" r="3.5" fill="#d4af37"/>
 <rect x="430" y="1688" width="12" height="12" fill="#111" /><circle cx="436" cy="1694" r="3.5" fill="#d4af37"/>
-<text x="291" y="1698" font-size="11" fill="#fff" font-weight="bold">RST</text>
-<text x="425" y="1698" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">C7</text>
+<text x="291" y="1698" font-size="11" fill="#fff" font-weight="bold">C7</text>
+<text x="425" y="1698" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">RST</text>
 <rect x="274" y="1662" width="12" height="12" fill="#111" /><circle cx="280" cy="1668" r="3.5" fill="#d4af37"/>
 <rect x="430" y="1662" width="12" height="12" fill="#111" /><circle cx="436" cy="1668" r="3.5" fill="#d4af37"/>
-<text x="291" y="1672" font-size="11" fill="#fff" font-weight="bold">A1</text>
-<text x="425" y="1672" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">C6</text>
+<text x="291" y="1672" font-size="11" fill="#fff" font-weight="bold">C6</text>
+<text x="425" y="1672" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">A1</text>
 <rect x="274" y="1636" width="12" height="12" fill="#111" /><circle cx="280" cy="1642" r="3.5" fill="#d4af37"/>
 <rect x="430" y="1636" width="12" height="12" fill="#111" /><circle cx="436" cy="1642" r="3.5" fill="#d4af37"/>
-<text x="291" y="1646" font-size="11" fill="#fff" font-weight="bold">A2</text>
-<text x="425" y="1646" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">C5</text>
+<text x="291" y="1646" font-size="11" fill="#fff" font-weight="bold">C5</text>
+<text x="425" y="1646" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">A2</text>
 <rect x="274" y="1610" width="12" height="12" fill="#111" /><circle cx="280" cy="1616" r="3.5" fill="#d4af37"/>
 <rect x="430" y="1610" width="12" height="12" fill="#111" /><circle cx="436" cy="1616" r="3.5" fill="#d4af37"/>
-<text x="291" y="1620" font-size="11" fill="#fff" font-weight="bold">GND</text>
-<text x="425" y="1620" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">C4</text>
+<text x="291" y="1620" font-size="11" fill="#fff" font-weight="bold">C4</text>
+<text x="425" y="1620" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">GND</text>
 <rect x="274" y="1584" width="12" height="12" fill="#111" /><circle cx="280" cy="1590" r="3.5" fill="#d4af37"/>
 <rect x="430" y="1584" width="12" height="12" fill="#111" /><circle cx="436" cy="1590" r="3.5" fill="#d4af37"/>
-<text x="291" y="1594" font-size="11" fill="#fff" font-weight="bold">5V</text>
-<text x="425" y="1594" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">C3</text>
+<text x="291" y="1594" font-size="11" fill="#fff" font-weight="bold">C3</text>
+<text x="425" y="1594" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">5V</text>
 <rect x="274" y="1558" width="12" height="12" fill="#111" /><circle cx="280" cy="1564" r="3.5" fill="#d4af37"/>
 <rect x="430" y="1558" width="12" height="12" fill="#111" /><circle cx="436" cy="1564" r="3.5" fill="#d4af37"/>
-<text x="291" y="1568" font-size="11" fill="#fff" font-weight="bold">3V3</text>
-<text x="425" y="1568" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">B4</text>
+<text x="291" y="1568" font-size="11" fill="#fff" font-weight="bold">B4</text>
+<text x="425" y="1568" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">3V3</text>
 <rect x="274" y="1532" width="12" height="12" fill="#111" /><circle cx="280" cy="1538" r="3.5" fill="#d4af37"/>
 <rect x="430" y="1532" width="12" height="12" fill="#111" /><circle cx="436" cy="1538" r="3.5" fill="#d4af37"/>
-<text x="291" y="1542" font-size="11" fill="#fff" font-weight="bold">A3</text>
-<text x="425" y="1542" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">B5</text>
+<text x="291" y="1542" font-size="11" fill="#fff" font-weight="bold">B5</text>
+<text x="425" y="1542" font-size="11" fill="#fff" font-weight="bold" text-anchor="end">A3</text>
 <rect x="341.0" y="1602" width="34" height="60" rx="2" fill="#24272b" transform="rotate(0)"/>
 <text x="358.0" y="1698" font-size="9" fill="#e8c26a" text-anchor="middle">S103</text>
 <rect x="346.0" y="1736" width="24" height="18" rx="2" fill="#e5e7eb"/><circle cx="358.0" cy="1745" r="6" fill="#111"/>
@@ -962,14 +962,14 @@
 <rect x="248" y="1142" width="12" height="12" fill="#111"/><circle cx="254" cy="1148" r="3.5" fill="#d4af37"/>
 <text x="265" y="1152" font-size="11" fill="#fff" font-weight="bold">SDA</text>
 <text x="327.0" y="1110" font-size="12" fill="#b8860b" text-anchor="middle" font-weight="bold">OLED 0.49"</text>
-<path d="M228,1564 L162,1564" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
-<path d="M228,1564 L162,1564" fill="none" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>
-<circle cx="228" cy="1564" r="4.5" fill="#dc2626" stroke="#00000088" stroke-width="1"/>
-<circle cx="162" cy="1564" r="4.5" fill="#dc2626" stroke="#00000088" stroke-width="1"/>
-<path d="M228,1616 L136,1616" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
-<path d="M228,1616 L136,1616" fill="none" stroke="#1a1a1a" stroke-width="5" stroke-linecap="round"/>
-<circle cx="228" cy="1616" r="4.5" fill="#1a1a1a" stroke="#00000088" stroke-width="1"/>
-<circle cx="136" cy="1616" r="4.5" fill="#1a1a1a" stroke="#00000088" stroke-width="1"/>
+<path d="M514,1564 L606,1564" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
+<path d="M514,1564 L606,1564" fill="none" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>
+<circle cx="514" cy="1564" r="4.5" fill="#dc2626" stroke="#00000088" stroke-width="1"/>
+<circle cx="606" cy="1564" r="4.5" fill="#dc2626" stroke="#00000088" stroke-width="1"/>
+<path d="M514,1616 L580,1616" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
+<path d="M514,1616 L580,1616" fill="none" stroke="#1a1a1a" stroke-width="5" stroke-linecap="round"/>
+<circle cx="514" cy="1616" r="4.5" fill="#1a1a1a" stroke="#00000088" stroke-width="1"/>
+<circle cx="580" cy="1616" r="4.5" fill="#1a1a1a" stroke="#00000088" stroke-width="1"/>
 <path d="M228,1200 L162,1200" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
 <path d="M228,1200 L162,1200" fill="none" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>
 <circle cx="228" cy="1200" r="4.5" fill="#dc2626" stroke="#00000088" stroke-width="1"/>
@@ -978,13 +978,13 @@
 <path d="M228,1226 L136,1226" fill="none" stroke="#1a1a1a" stroke-width="5" stroke-linecap="round"/>
 <circle cx="228" cy="1226" r="4.5" fill="#1a1a1a" stroke="#00000088" stroke-width="1"/>
 <circle cx="136" cy="1226" r="4.5" fill="#1a1a1a" stroke="#00000088" stroke-width="1"/>
-<path d="M488,1564 Q428.2,1322.2 228,1174" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
-<path d="M488,1564 Q428.2,1322.2 228,1174" fill="none" stroke="#16a34a" stroke-width="5" stroke-linecap="round"/>
-<circle cx="488" cy="1564" r="4.5" fill="#16a34a" stroke="#00000088" stroke-width="1"/>
+<path d="M228,1564 Q298.2,1369.0 228,1174" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
+<path d="M228,1564 Q298.2,1369.0 228,1174" fill="none" stroke="#16a34a" stroke-width="5" stroke-linecap="round"/>
+<circle cx="228" cy="1564" r="4.5" fill="#16a34a" stroke="#00000088" stroke-width="1"/>
 <circle cx="228" cy="1174" r="4.5" fill="#16a34a" stroke="#00000088" stroke-width="1"/>
-<path d="M488,1538 Q428.2,1296.2 228,1148" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
-<path d="M488,1538 Q428.2,1296.2 228,1148" fill="none" stroke="#8b5cf6" stroke-width="5" stroke-linecap="round"/>
-<circle cx="488" cy="1538" r="4.5" fill="#8b5cf6" stroke="#00000088" stroke-width="1"/>
+<path d="M254,1538 Q311.2,1338.32 228,1148" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
+<path d="M254,1538 Q311.2,1338.32 228,1148" fill="none" stroke="#8b5cf6" stroke-width="5" stroke-linecap="round"/>
+<circle cx="254" cy="1538" r="4.5" fill="#8b5cf6" stroke="#00000088" stroke-width="1"/>
 <circle cx="228" cy="1148" r="4.5" fill="#8b5cf6" stroke="#00000088" stroke-width="1"/>
 <path d="M162,212 L606,212" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
 <path d="M162,212 L606,212" fill="none" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>
@@ -994,36 +994,45 @@
 <path d="M136,238 L580,238" fill="none" stroke="#1a1a1a" stroke-width="5" stroke-linecap="round"/>
 <circle cx="136" cy="238" r="4.5" fill="#1a1a1a" stroke="#00000088" stroke-width="1"/>
 <circle cx="580" cy="238" r="4.5" fill="#1a1a1a" stroke="#00000088" stroke-width="1"/>
-<rect x="120" y="1922" width="430" height="170" rx="12" fill="#2b2f36" stroke="#111" stroke-width="2"/>
-<rect x="550" y="1977" width="60" height="60" rx="6" fill="#b8bec6" stroke="#6b7280"/>
-<text x="580" y="2012" font-size="12" fill="#333" text-anchor="middle">USB</text>
-<text x="335" y="2072" font-size="15" fill="#fff" text-anchor="middle" font-weight="bold">ST-LINK V2</text>
-<circle cx="180" cy="1950" r="7" fill="#d4af37"/><text x="180" y="1972" font-size="11" fill="#fff" text-anchor="middle">1 RST</text>
-<circle cx="180" cy="1998" r="7" fill="#5b616d"/><text x="180" y="2022" font-size="11" fill="#9aa1ad" text-anchor="middle">2 SWDIO</text>
-<circle cx="256" cy="1950" r="7" fill="#d4af37"/><text x="256" y="1972" font-size="11" fill="#fff" text-anchor="middle">3 GND</text>
-<circle cx="256" cy="1998" r="7" fill="#5b616d"/><text x="256" y="2022" font-size="11" fill="#9aa1ad" text-anchor="middle">4 GND</text>
-<circle cx="332" cy="1950" r="7" fill="#d4af37"/><text x="332" y="1972" font-size="11" fill="#fff" text-anchor="middle">5 SWIM</text>
-<circle cx="332" cy="1998" r="7" fill="#5b616d"/><text x="332" y="2022" font-size="11" fill="#9aa1ad" text-anchor="middle">6 SWCLK</text>
-<circle cx="408" cy="1950" r="7" fill="#d4af37"/><text x="408" y="1972" font-size="11" fill="#fff" text-anchor="middle">7 3.3V</text>
-<circle cx="408" cy="1998" r="7" fill="#5b616d"/><text x="408" y="2022" font-size="11" fill="#9aa1ad" text-anchor="middle">8 3.3V</text>
-<circle cx="484" cy="1950" r="7" fill="#d4af37"/><text x="484" y="1972" font-size="11" fill="#fff" text-anchor="middle">9 5.0V</text>
-<circle cx="484" cy="1998" r="7" fill="#5b616d"/><text x="484" y="2022" font-size="11" fill="#9aa1ad" text-anchor="middle">10 5.0V</text>
-<path d="M180,1950 C180,1830 228,1854 228,1694" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
-<path d="M180,1950 C180,1830 228,1854 228,1694" fill="none" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>
-<circle cx="180" cy="1950" r="4.5" fill="#2563eb" stroke="#00000088" stroke-width="1"/>
-<circle cx="228" cy="1694" r="4.5" fill="#2563eb" stroke="#00000088" stroke-width="1"/>
-<path d="M256,1950 C256,1830 136,1880 136,1720" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
-<path d="M256,1950 C256,1830 136,1880 136,1720" fill="none" stroke="#1a1a1a" stroke-width="5" stroke-linecap="round"/>
-<circle cx="256" cy="1950" r="4.5" fill="#1a1a1a" stroke="#00000088" stroke-width="1"/>
-<circle cx="136" cy="1720" r="4.5" fill="#1a1a1a" stroke="#00000088" stroke-width="1"/>
-<path d="M332,1950 C332,1830 488,1880 488,1720" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
-<path d="M332,1950 C332,1830 488,1880 488,1720" fill="none" stroke="#eab308" stroke-width="5" stroke-linecap="round"/>
-<circle cx="332" cy="1950" r="4.5" fill="#eab308" stroke="#00000088" stroke-width="1"/>
-<circle cx="488" cy="1720" r="4.5" fill="#eab308" stroke="#00000088" stroke-width="1"/>
-<path d="M408,1950 C408,1830 162,1880 162,1720" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
-<path d="M408,1950 C408,1830 162,1880 162,1720" fill="none" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>
-<circle cx="408" cy="1950" r="4.5" fill="#dc2626" stroke="#00000088" stroke-width="1"/>
-<circle cx="162" cy="1720" r="4.5" fill="#dc2626" stroke="#00000088" stroke-width="1"/>
+<rect x="307.0" y="1492" width="104" height="16" rx="2" fill="#111"/>
+<line x1="319.0" y1="1498" x2="319.0" y2="1468" stroke="#c0c4ca" stroke-width="4" stroke-linecap="round"/>
+<text x="319.0" y="1522" font-size="9" fill="#fff" text-anchor="middle">3V3</text>
+<line x1="345.0" y1="1498" x2="345.0" y2="1468" stroke="#c0c4ca" stroke-width="4" stroke-linecap="round"/>
+<text x="345.0" y="1522" font-size="9" fill="#fff" text-anchor="middle">SWIM</text>
+<line x1="371.0" y1="1498" x2="371.0" y2="1468" stroke="#c0c4ca" stroke-width="4" stroke-linecap="round"/>
+<text x="371.0" y="1522" font-size="9" fill="#fff" text-anchor="middle">GND</text>
+<line x1="397.0" y1="1498" x2="397.0" y2="1468" stroke="#c0c4ca" stroke-width="4" stroke-linecap="round"/>
+<text x="397.0" y="1522" font-size="9" fill="#fff" text-anchor="middle">NRST</text>
+<rect x="690" y="1304" width="180" height="250" rx="12" fill="#2b2f36" stroke="#111" stroke-width="2"/>
+<rect x="750" y="1254" width="60" height="52" rx="6" fill="#b8bec6" stroke="#6b7280"/>
+<text x="780" y="1284" font-size="12" fill="#333" text-anchor="middle">USB</text>
+<text x="780" y="1542" font-size="14" fill="#fff" text-anchor="middle" font-weight="bold">ST-LINK V2</text>
+<circle cx="712" cy="1334" r="7" fill="#d4af37"/><text x="726" y="1338" font-size="11" fill="#fff">1 RST</text>
+<circle cx="848" cy="1334" r="7" fill="#5b616d"/><text x="834" y="1338" font-size="11" fill="#9aa1ad" text-anchor="end">SWDIO 2</text>
+<circle cx="712" cy="1374" r="7" fill="#d4af37"/><text x="726" y="1378" font-size="11" fill="#fff">3 GND</text>
+<circle cx="848" cy="1374" r="7" fill="#5b616d"/><text x="834" y="1378" font-size="11" fill="#9aa1ad" text-anchor="end">GND 4</text>
+<circle cx="712" cy="1414" r="7" fill="#d4af37"/><text x="726" y="1418" font-size="11" fill="#fff">5 SWIM</text>
+<circle cx="848" cy="1414" r="7" fill="#5b616d"/><text x="834" y="1418" font-size="11" fill="#9aa1ad" text-anchor="end">SWCLK 6</text>
+<circle cx="712" cy="1454" r="7" fill="#d4af37"/><text x="726" y="1458" font-size="11" fill="#fff">7 3.3V</text>
+<circle cx="848" cy="1454" r="7" fill="#5b616d"/><text x="834" y="1458" font-size="11" fill="#9aa1ad" text-anchor="end">3.3V 8</text>
+<circle cx="712" cy="1494" r="7" fill="#d4af37"/><text x="726" y="1498" font-size="11" fill="#fff">9 5.0V</text>
+<circle cx="848" cy="1494" r="7" fill="#5b616d"/><text x="834" y="1498" font-size="11" fill="#9aa1ad" text-anchor="end">5.0V 10</text>
+<path d="M712,1334 C552,1334 397.0,1298 397.0,1468" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
+<path d="M712,1334 C552,1334 397.0,1298 397.0,1468" fill="none" stroke="#2563eb" stroke-width="5" stroke-linecap="round"/>
+<circle cx="712" cy="1334" r="4.5" fill="#2563eb" stroke="#00000088" stroke-width="1"/>
+<circle cx="397.0" cy="1468" r="4.5" fill="#2563eb" stroke="#00000088" stroke-width="1"/>
+<path d="M712,1374 C552,1374 371.0,1298 371.0,1468" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
+<path d="M712,1374 C552,1374 371.0,1298 371.0,1468" fill="none" stroke="#1a1a1a" stroke-width="5" stroke-linecap="round"/>
+<circle cx="712" cy="1374" r="4.5" fill="#1a1a1a" stroke="#00000088" stroke-width="1"/>
+<circle cx="371.0" cy="1468" r="4.5" fill="#1a1a1a" stroke="#00000088" stroke-width="1"/>
+<path d="M712,1414 C552,1414 345.0,1298 345.0,1468" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
+<path d="M712,1414 C552,1414 345.0,1298 345.0,1468" fill="none" stroke="#eab308" stroke-width="5" stroke-linecap="round"/>
+<circle cx="712" cy="1414" r="4.5" fill="#eab308" stroke="#00000088" stroke-width="1"/>
+<circle cx="345.0" cy="1468" r="4.5" fill="#eab308" stroke="#00000088" stroke-width="1"/>
+<path d="M712,1454 C552,1454 319.0,1298 319.0,1468" fill="none" stroke="#00000055" stroke-width="7" stroke-linecap="round" transform="translate(1.5,2)"/>
+<path d="M712,1454 C552,1454 319.0,1298 319.0,1468" fill="none" stroke="#dc2626" stroke-width="5" stroke-linecap="round"/>
+<circle cx="712" cy="1454" r="4.5" fill="#dc2626" stroke="#00000088" stroke-width="1"/>
+<circle cx="319.0" cy="1468" r="4.5" fill="#dc2626" stroke="#00000088" stroke-width="1"/>
 <text x="195" y="1776" font-size="12" font-weight="bold" fill="#444" text-anchor="middle" paint-order="stroke" stroke="#fbfbf7" stroke-width="3">1</text>
 <text x="544" y="1776" font-size="12" font-weight="bold" fill="#444" text-anchor="middle" paint-order="stroke" stroke="#fbfbf7" stroke-width="3">1</text>
 <text x="195" y="1750" font-size="10" font-weight="normal" fill="#888" text-anchor="middle" paint-order="stroke" stroke="#fbfbf7" stroke-width="3">2</text>
@@ -1151,6 +1160,7 @@
 <text x="195" y="164" font-size="10" font-weight="normal" fill="#888" text-anchor="middle" paint-order="stroke" stroke="#fbfbf7" stroke-width="3">63</text>
 <text x="544" y="164" font-size="10" font-weight="normal" fill="#888" text-anchor="middle" paint-order="stroke" stroke="#fbfbf7" stroke-width="3">63</text>
 <text x="634" y="216" font-size="12" fill="#5b6577">rail bridges, already there</text>
+<text x="634" y="1594" font-size="12" fill="#5b6577">core 3V3, GND wires: already there</text>
 <text x="634" y="1196" font-size="12" fill="#5b6577">OLED power wires J22, J23:</text>
 <text x="634" y="1212" font-size="12" fill="#5b6577">already there; red on VCC (23)</text>
 </svg>
@@ -1158,44 +1168,40 @@
 <h2 style="margin-top:0">Build steps</h2>
 <ol>
 <li>USB-C unplugged: the ST-LINK powers everything at 3.3 V.</li>
-<li>Red wire, J9 to J+9 (core 3V3 to the + rail).</li>
-<li>Black wire, J7 to J−7 (core GND to the − rail).</li>
+<li>Check the core board's power wires: red A9 to A+9 (3V3), black A7 to A−7 (GND).</li>
 <li>Check the OLED's power wires: red J23 to J+23 (VCC), black J22 to J−22 (GND).</li>
-<li>Green wire, B9 to J24 (SCL: core B4 to the OLED's SCL).</li>
-<li>Violet wire, B10 to J25 (SDA: core B5 to the OLED's SDA).</li>
-<li>ST-LINK pin 1 RST, blue, into J4 (core RST).</li>
-<li>ST-LINK pin 5 SWIM, yellow, into B3 (core D1).</li>
-<li>ST-LINK pin 3 GND, black, into J−3.</li>
-<li>ST-LINK pin 7 3.3V, red, into J+3.</li>
-<li>In Wren: Board → OLED Thing, Tools → Firmware… → Install kernel. The screen shows <b>Wren</b>.</li>
+<li>Check the rail bridges at the top: red + to +, black − to −.</li>
+<li>Green wire, J9 to J24 (SCL: core B4 to the OLED's SCL).</li>
+<li>Violet wire, I10 to J25 (SDA: core B5 to the OLED's SDA).</li>
+<li>ST-LINK leads onto the core board's 4-pin header (top end): pin 1 RST, blue, onto NRST; pin 3 GND, black, onto GND; pin 5 SWIM, yellow, onto SWIM; pin 7 3.3V, red, onto 3V3.</li>
+<li>In Wren: Board → "OLED Thing", Tools → Firmware… → Install kernel. The screen shows <b>Wren</b>.</li>
 </ol>
 <div class="cols">
 <div>
 <h2>ST-LINK V2 leads</h2>
-<table><tr><th>Wire</th><th>Dongle pin</th><th>Hole</th><th>Goes to</th></tr><tr><td><span class="sw" style="background:#2563eb"></span>blue</td><td>pin 1 RST</td><td>J4</td><td>core RST (NRST)</td></tr><tr><td><span class="sw" style="background:#1a1a1a"></span>black</td><td>pin 3 GND</td><td>J−3</td><td>− rail</td></tr><tr><td><span class="sw" style="background:#eab308"></span>yellow</td><td>pin 5 SWIM</td><td>B3</td><td>core D1 (SWIM)</td></tr><tr><td><span class="sw" style="background:#dc2626"></span>red</td><td>pin 7 3.3V</td><td>J+3</td><td>+ rail</td></tr></table>
-<p style="margin-top:6px;width:430px">Pin numbers as on the common dongle's label: odd pins down one side (1 RST, 3 GND, 5 SWIM, 7 3.3V, 9 5.0V). Check your label.</p>
+<table><tr><th>Wire</th><th>ST-LINK pin</th><th>Core board header pin</th></tr><tr><td><span class="sw" style="background:#2563eb"></span>blue</td><td>pin 1 RST</td><td>NRST</td></tr><tr><td><span class="sw" style="background:#1a1a1a"></span>black</td><td>pin 3 GND</td><td>GND</td></tr><tr><td><span class="sw" style="background:#eab308"></span>yellow</td><td>pin 5 SWIM</td><td>SWIM</td></tr><tr><td><span class="sw" style="background:#dc2626"></span>red</td><td>pin 7 3.3V</td><td>3V3</td></tr></table>
+<p style="margin-top:6px;width:430px">Pin numbers as on the common dongle's label: odd pins down one side (1 RST, 3 GND, 5 SWIM, 7 3.3V, 9 5.0V). Check your label. Female leads push onto the header's bent pins.</p>
 <h2>Wires on the board</h2>
-<table><tr><th>Wire</th><th>From</th><th>To</th><th>What</th><th></th></tr><tr><td><span class="sw" style="background:#dc2626"></span>red</td><td>J9</td><td>J+9</td><td>core 3V3 to + rail</td><td>new</td></tr><tr><td><span class="sw" style="background:#1a1a1a"></span>black</td><td>J7</td><td>J−7</td><td>core GND to − rail</td><td>new</td></tr><tr><td><span class="sw" style="background:#dc2626"></span>red</td><td>J23</td><td>J+23</td><td>OLED VCC to + rail</td><td>already there</td></tr><tr><td><span class="sw" style="background:#1a1a1a"></span>black</td><td>J22</td><td>J−22</td><td>OLED GND to − rail</td><td>already there</td></tr><tr><td><span class="sw" style="background:#16a34a"></span>green</td><td>B9</td><td>J24</td><td>SCL: core B4 to OLED SCL</td><td>new</td></tr><tr><td><span class="sw" style="background:#8b5cf6"></span>violet</td><td>B10</td><td>J25</td><td>SDA: core B5 to OLED SDA</td><td>new</td></tr><tr><td><span class="sw" style="background:#dc2626"></span>red</td><td>J+61</td><td>A+61</td><td>rail bridge +</td><td>already there</td></tr><tr><td><span class="sw" style="background:#1a1a1a"></span>black</td><td>J−60</td><td>A−60</td><td>rail bridge −</td><td>already there</td></tr></table>
+<table><tr><th>Wire</th><th>From</th><th>To</th><th>What</th><th></th></tr><tr><td><span class="sw" style="background:#dc2626"></span>red</td><td>A9</td><td>A+9</td><td>core 3V3 to + rail</td><td>already there</td></tr><tr><td><span class="sw" style="background:#1a1a1a"></span>black</td><td>A7</td><td>A−7</td><td>core GND to − rail</td><td>already there</td></tr><tr><td><span class="sw" style="background:#dc2626"></span>red</td><td>J23</td><td>J+23</td><td>OLED VCC to + rail</td><td>already there</td></tr><tr><td><span class="sw" style="background:#1a1a1a"></span>black</td><td>J22</td><td>J−22</td><td>OLED GND to − rail</td><td>already there</td></tr><tr><td><span class="sw" style="background:#16a34a"></span>green</td><td>J9</td><td>J24</td><td>SCL: core B4 to OLED SCL</td><td>new</td></tr><tr><td><span class="sw" style="background:#8b5cf6"></span>violet</td><td>I10</td><td>J25</td><td>SDA: core B5 to OLED SDA</td><td>new</td></tr><tr><td><span class="sw" style="background:#dc2626"></span>red</td><td>J+61</td><td>A+61</td><td>rail bridge +</td><td>already there</td></tr><tr><td><span class="sw" style="background:#1a1a1a"></span>black</td><td>J−60</td><td>A−60</td><td>rail bridge −</td><td>already there</td></tr></table>
 <h2>Nets</h2>
-<table>
+<table class="wrap">
 <tr><th>Net</th><th>Holes</th></tr>
-<tr><td>3.3 V</td><td>+ rails (J+, A+); column 9 F–J (core 3V3); 23 F–J (OLED VCC)</td></tr>
-<tr><td>GND</td><td>− rails (J−, A−); column 7 F–J (core GND); 22 F–J (OLED GND)</td></tr>
-<tr><td>SCL</td><td>column 9 A–E (core B4); 24 F–J (OLED SCL)</td></tr>
-<tr><td>SDA</td><td>column 10 A–E (core B5); 25 F–J (OLED SDA)</td></tr>
-<tr><td>SWIM</td><td>column 3 A–E (core D1, ST-LINK SWIM)</td></tr>
-<tr><td>NRST</td><td>column 4 F–J (core RST, ST-LINK RST)</td></tr>
+<tr><td>3.3 V</td><td>+ rails (J+, A+); column 9 A–E (core 3V3); 23 F–J (OLED VCC)</td></tr>
+<tr><td>GND</td><td>− rails (J−, A−); column 7 A–E (core GND); 22 F–J (OLED GND)</td></tr>
+<tr><td>SCL</td><td>column 9 F–J (core B4); 24 F–J (OLED SCL)</td></tr>
+<tr><td>SDA</td><td>column 10 F–J (core B5); 25 F–J (OLED SDA)</td></tr>
+<tr><td>SWIM, NRST</td><td>the core board's header, off the breadboard (also columns 3 F–J and 4 A–E)</td></tr>
 </table>
 </div>
 <div>
 <h2>Parts and holes</h2>
-<table><tr><th>Part</th><th>Pin · Wren</th><th>Hole</th></tr><tr><td>Core board</td><td>D4 · b7</td><td>H1</td></tr><tr><td>Core board</td><td>D5 · b6</td><td>H2</td></tr><tr><td>Core board</td><td>D6 · b5</td><td>H3</td></tr><tr><td>Core board</td><td>RST · NRST</td><td>H4</td></tr><tr><td>Core board</td><td>A1 · HEX</td><td>H5</td></tr><tr><td>Core board</td><td>A2 · BAR</td><td>H6</td></tr><tr><td>Core board</td><td>GND</td><td>H7</td></tr><tr><td>Core board</td><td>5V</td><td>H8</td></tr><tr><td>Core board</td><td>3V3</td><td>H9</td></tr><tr><td>Core board</td><td>A3 · INV</td><td>H10</td></tr><tr><td>Core board</td><td>D3 · PD3</td><td>D1</td></tr><tr><td>Core board</td><td>D2 · PD2</td><td>D2</td></tr><tr><td>Core board</td><td>D1 · SWIM</td><td>D3</td></tr><tr><td>Core board</td><td>C7 · b0</td><td>D4</td></tr><tr><td>Core board</td><td>C6 · b1</td><td>D5</td></tr><tr><td>Core board</td><td>C5 · b2</td><td>D6</td></tr><tr><td>Core board</td><td>C4 · b3</td><td>D7</td></tr><tr><td>Core board</td><td>C3 · b4</td><td>D8</td></tr><tr><td>Core board</td><td>B4 · SCL</td><td>D9</td></tr><tr><td>Core board</td><td>B5 · SDA</td><td>D10</td></tr><tr><td>OLED</td><td>GND</td><td>I22</td></tr><tr><td>OLED</td><td>VCC</td><td>I23</td></tr><tr><td>OLED</td><td>SCL</td><td>I24</td></tr><tr><td>OLED</td><td>SDA</td><td>I25</td></tr></table>
+<table><tr><th>Part</th><th>Pin · Wren name</th><th>Hole</th></tr><tr><td>Core board</td><td>D3 · PD3</td><td>H1</td></tr><tr><td>Core board</td><td>D2 · PD2</td><td>H2</td></tr><tr><td>Core board</td><td>D1 · SWIM</td><td>H3</td></tr><tr><td>Core board</td><td>C7 · b0</td><td>H4</td></tr><tr><td>Core board</td><td>C6 · b1</td><td>H5</td></tr><tr><td>Core board</td><td>C5 · b2</td><td>H6</td></tr><tr><td>Core board</td><td>C4 · b3</td><td>H7</td></tr><tr><td>Core board</td><td>C3 · b4</td><td>H8</td></tr><tr><td>Core board</td><td>B4 · SCL</td><td>H9</td></tr><tr><td>Core board</td><td>B5 · SDA</td><td>H10</td></tr><tr><td>Core board</td><td>D4 · b7</td><td>D1</td></tr><tr><td>Core board</td><td>D5 · b6</td><td>D2</td></tr><tr><td>Core board</td><td>D6 · b5</td><td>D3</td></tr><tr><td>Core board</td><td>RST · NRST</td><td>D4</td></tr><tr><td>Core board</td><td>A1 · HEX</td><td>D5</td></tr><tr><td>Core board</td><td>A2 · BAR</td><td>D6</td></tr><tr><td>Core board</td><td>GND</td><td>D7</td></tr><tr><td>Core board</td><td>5V</td><td>D8</td></tr><tr><td>Core board</td><td>3V3</td><td>D9</td></tr><tr><td>Core board</td><td>A3 · INV</td><td>D10</td></tr><tr><td>OLED</td><td>GND</td><td>I22</td></tr><tr><td>OLED</td><td>VCC</td><td>I23</td></tr><tr><td>OLED</td><td>SCL</td><td>I24</td></tr><tr><td>OLED</td><td>SDA</td><td>I25</td></tr></table>
 </div>
 </div>
 <h2>Notes</h2>
 <p>• One power source: the ST-LINK's 3.3V, or USB-C, never both. USB-C gives power only (no serial).</p>
 <p>• No 100 nF to add: the core board and the OLED module carry their own, and the OLED its I2C pull-ups (4.7 kΩ).</p>
-<p>• Core board 5V (H8) stays unwired. Its TEST LED is on B5 (SDA) and flickers as the screen updates.</p>
+<p>• Core board 5V (D8) stays unwired. Its TEST LED is on B5 (SDA) and flickers as the screen updates.</p>
 <p>• Wire colours: <span class="sw" style="background:#dc2626"></span>3.3 V <span class="sw" style="background:#1a1a1a"></span>GND <span class="sw" style="background:#16a34a"></span>SCL <span class="sw" style="background:#8b5cf6"></span>SDA <span class="sw" style="background:#eab308"></span>SWIM <span class="sw" style="background:#2563eb"></span>RST</p>
 </div>
 </body></html>

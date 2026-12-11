@@ -49,6 +49,12 @@ public sealed class StLink : ITargetLink
     // SWIM status
     public const byte StatusOk = 0x00, StatusBusy = 0x01, StatusNoResponse = 0x04, StatusBadState = 0x05;
 
+    /// <summary>ST's USB vendor id, which every ST-LINK has.</summary>
+    public const int VendorId = 0x0483;
+
+    /// <summary>The ST-LINKs Wren works with, by USB product id: V2 (3748), V2-1 (374B, 3752) and V3 (374F, 3753).</summary>
+    public static readonly IReadOnlyList<int> ProductIds = new[] { 0x3748, 0x374B, 0x374F, 0x3752, 0x3753 };
+
     private readonly IUsbPipe pipe;
 
     /// <summary>The command packet being carried out, for a failure's report.</summary>

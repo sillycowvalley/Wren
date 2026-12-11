@@ -92,6 +92,22 @@ public sealed class AppSettings
     /// <summary>The program file last opened.</summary>
     public string? LastFile { get; set; }
 
+    /// <summary>Each program file's breakpoint lines, by the file's path: a file opened again gets its own back.</summary>
+    public Dictionary<string, List<int>> Breakpoints { get; set; } = new();
+
+    /// <summary>The breakpoint lines saved for a program file; none for an untitled program.</summary>
+    public IReadOnlyList<int> BreakpointsFor(string? file) =>
+        file != null && Breakpoints.TryGetValue(file, out var lines) ? lines : Array.Empty<int>();
+
+    /// <summary>Saves a program file's breakpoint lines (none forgets the file). An untitled program keeps none.</summary>
+    public void RememberBreakpoints(string? file, IEnumerable<int> lines)
+    {
+        if (file == null) return;
+        var sorted = lines.Distinct().OrderBy(l => l).ToList();
+        if (sorted.Count == 0) Breakpoints.Remove(file);
+        else Breakpoints[file] = sorted;
+    }
+
     /// <summary>The folder Write image… last wrote an image from (the Firmware window starts there).</summary>
     public string? LastFirmwareFolder { get; set; }
 

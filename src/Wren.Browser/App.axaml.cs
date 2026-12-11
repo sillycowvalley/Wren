@@ -16,7 +16,9 @@ public partial class App : Application
         if (ApplicationLifetime is ISingleViewApplicationLifetime single)
         {
             var platform = (BrowserPlatform)Host.Platform;
-            var shell = new BrowserShell(new MainView());
+            var view = new MainView();
+            BrowserPage.View = view;
+            var shell = new BrowserShell(view);
             platform.Overlays.Attach(shell);
             platform.KeepSettingsSaved();
             single.MainView = shell;

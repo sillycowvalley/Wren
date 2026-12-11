@@ -18,10 +18,12 @@ public static class BrowserFileMenu
     public static void Extend(MenuItem file, MainView view, BrowserFiles files)
     {
         var examples = new MenuItem { Header = "E_xamples" };
-        foreach (var (board, name) in new[] { (Board.OledThing, "_OLED Thing"), (Board.LedThing, "_LED Thing") })
+        foreach (var board in OfferedBoards.KernelBoards())
         {
-            var folder = new MenuItem { Header = name };
-            foreach (string example in BuiltIn.Examples(board))
+            var programs = BuiltIn.Examples(board);
+            if (programs.Count == 0) continue;
+            var folder = new MenuItem { Header = "_" + OfferedBoards.Name(board) };
+            foreach (string example in programs)
             {
                 var item = new MenuItem { Header = example.Replace("_", "__") };
                 item.Click += async (_, _) => await OpenExample(view, files, board, example);
@@ -45,12 +47,18 @@ public static class BrowserFileMenu
 
     private static async Task OpenExample(MainView view, BrowserFiles files, Board board, string example)
     {
+        if (!await view.MayCloseAsync()) return;
         string text = BuiltIn.Example(board, example);
+        files.Refresh();
         // Opened before and not changed: open that copy again.
-        string name = files.Programs.TryGetValue(example, out var same) && same == text ? example : files.FreeName(example);
-        files.Programs[name] = text;
-        if (files.Save() is { } problem) view.Tell($"This browser's cache would not keep {name}: {problem}.");
-        await view.OpenAsync(name);
+        bool same = files.Programs.TryGetValue(example, out var kept) && kept == text;
+        string name = same ? example : files.FreeName(example);
+        if (!same && files.Put(name, text) is { } problem)
+        {
+            view.Tell($"This browser's cache would not keep the example {example}: {problem}. Download your programs with File → Download all programs, then delete some.");
+            return;
+        }
+        await view.OpenAsync(name, ask: false);
         view.Tell(name == example ? $"The example {example}, kept in this browser's cache." : $"A copy of the example {example}, as {name}.");
     }
 
@@ -67,36 +75,53 @@ public static class BrowserFileMenu
                 new FilePickerFileType("All files") { Patterns = new[] { "*" } },
             },
         });
-        string? last = null;
         var said = new List<string>();
+        var found = new List<ProgramFile>();
         foreach (var file in picked)
         {
             try
             {
-                IReadOnlyList<ProgramFile> found = file.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase)
-                    ? ProgramArchive.Read(await BrowserFiles.ReadBytes(file))
-                    : new[] { new ProgramFile(ProgramArchive.Tidy(file.Name) ?? "Program.bas", await BrowserFiles.ReadText(file)) };
-                if (found.Count == 0) said.Add($"{file.Name} holds no .bas files.");
-                foreach (var program in found)
+                if (file.Name.EndsWith(".zip", StringComparison.OrdinalIgnoreCase))
                 {
-                    // The same name and text is here already: nothing to add.
-                    if (files.Programs.TryGetValue(program.Name, out var same) && same == program.Text)
-                    {
-                        last = program.Name;
-                        continue;
-                    }
-                    last = files.FreeName(program.Name);
-                    files.Programs[last] = program.Text;
-                    said.Add(last == program.Name ? $"Added {last}." : $"Added {program.Name} as {last}: another {program.Name} is here already.");
+                    var programs = ProgramArchive.Read(await BrowserFiles.ReadBytes(file), out var skipped);
+                    if (programs.Count == 0 && skipped.Count == 0) said.Add($"{file.Name} holds no .bas files.");
+                    foreach (string name in skipped) said.Add($"Skipped {name} in {file.Name}: Wren cannot use its name.");
+                    found.AddRange(programs);
                 }
+                else
+                    found.Add(new ProgramFile(ProgramArchive.Tidy(file.Name) ?? files.FreeName("Program.bas"), await BrowserFiles.ReadText(file)));
             }
             catch (Exception ex) when (ex is IOException or InvalidDataException)
             {
                 said.Add($"Could not open {file.Name}: {ex.Message}");
             }
         }
-        if (files.Save() is { } problem) said.Add($"This browser's cache would not keep them: {problem}.");
-        if (last != null) await view.OpenAsync(last);
+        // Opening the last of them replaces the program in the editor: ask about unsaved edits before adding any.
+        if (found.Count > 0 && !await view.MayCloseAsync())
+        {
+            view.Tell("Nothing was added.");
+            return;
+        }
+        files.Refresh();
+        string? last = null;
+        foreach (var program in found)
+        {
+            // The same name and text is here already: nothing to add.
+            if (files.Programs.TryGetValue(program.Name, out var same) && same == program.Text)
+            {
+                last = program.Name;
+                continue;
+            }
+            string name = files.FreeName(program.Name);
+            if (files.Put(name, program.Text) is { } problem)
+            {
+                said.Add($"This browser's cache would not keep {program.Name}: {problem}. Download your programs with File → Download all programs, then delete some.");
+                continue;
+            }
+            last = name;
+            said.Add(name == program.Name ? $"Added {name}." : $"Added {program.Name} as {name}: another {program.Name} is here already.");
+        }
+        if (last != null) await view.OpenAsync(last, ask: false);
         foreach (string line in said) view.Tell(line);
     }
 
@@ -192,9 +217,16 @@ public sealed class FirmwareChooser : HostedView
     }
 }
 
-/// <summary>The page itself: its title.</summary>
-public static class BrowserPage
+/// <summary>The page itself: its title, and whether closing the tab would lose unsaved edits (main.js asks).</summary>
+public static partial class BrowserPage
 {
+    /// <summary>The view whose unsaved edits the page asks about before the tab closes.</summary>
+    public static MainView? View { get; set; }
+
+    /// <summary>True when the program in the editor has edits not saved (main.js asks before the tab closes or reloads).</summary>
+    [JSExport]
+    public static bool HasUnsavedChanges() => View?.HasChanges == true;
+
     public static void SetTitle(string title)
     {
         try

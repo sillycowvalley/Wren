@@ -23,8 +23,11 @@ public sealed class ThingSession
     /// development board) for the OLED kernel, an LED Thing for the LED kernel, Wren 24 (its
     /// S103, its USB serial lines and user LED) for Wren 24's kernel. With wren24Board, the
     /// OLED Thing's kernel runs on Wren 24's board: all eight inputs, D5 and D6 included.
+    /// With developmentBoard, the OLED module is mounted the other way up from the OLED board's
+    /// (docs/DevelopmentBoard.md): the kernel's picture shows upside down, and FLIP TRUE
+    /// turns it upright.
     /// </summary>
-    public ThingSession(Kernel kernel, DeviceInfo chip, bool wren24Board = false)
+    public ThingSession(Kernel kernel, DeviceInfo chip, bool wren24Board = false, bool developmentBoard = false)
     {
         Kernel = kernel;
         if (kernel.Board == Board.LedThing)
@@ -41,8 +44,10 @@ public sealed class ThingSession
         }
         else
         {
-            Oled = new OledThing(chip);
-            Mcu = Oled.Mcu;
+            var thing = new OledThing(chip);
+            thing.Oled.MountedRotated = !developmentBoard;
+            Oled = thing;
+            Mcu = thing.Mcu;
         }
         vmNext = kernel.Symbol("vm_next");
         vmDone = kernel.Symbol("vm_done");

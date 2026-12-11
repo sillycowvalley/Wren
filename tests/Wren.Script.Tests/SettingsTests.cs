@@ -104,4 +104,21 @@ public class SettingsTests
     [Fact]
     public void NoScreensMeansOffScreen() =>
         Assert.False(AppSettings.IsOnScreen(0, 0, 800, Array.Empty<ScreenRect>()));
+
+    [Fact]
+    public void EachFileKeepsItsOwnBreakpoints()
+    {
+        var settings = new AppSettings();
+        settings.RememberBreakpoints(@"C:\Wren\Pong.bas", new[] { 30, 12, 12 });
+        settings.RememberBreakpoints(@"C:\Wren\Snake.bas", new[] { 5 });
+        settings.RememberBreakpoints(null, new[] { 9 });                      // an untitled program keeps none
+        var back = AppSettings.FromJson(settings.ToJson());
+        Assert.Equal(new[] { 12, 30 }, back.BreakpointsFor(@"C:\Wren\Pong.bas"));
+        Assert.Equal(new[] { 5 }, back.BreakpointsFor(@"C:\Wren\Snake.bas"));
+        Assert.Empty(back.BreakpointsFor(@"C:\Wren\Cylon.bas"));
+        Assert.Empty(back.BreakpointsFor(null));
+
+        back.RememberBreakpoints(@"C:\Wren\Snake.bas", Array.Empty<int>());  // none left: the file is forgotten
+        Assert.False(back.Breakpoints.ContainsKey(@"C:\Wren\Snake.bas"));
+    }
 }
