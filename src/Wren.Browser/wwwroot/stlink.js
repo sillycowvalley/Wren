@@ -9,15 +9,19 @@ const toText = bytes => btoa(String.fromCharCode(...bytes));
 // True in browsers with WebUSB (Chrome, Edge, Opera); false in Firefox and Safari.
 export function supported() { return !!navigator.usb; }
 
+// ST's vendor id; productIds (from StLink.ProductIds) are the ST-LINKs Wren works with, so
+// another ST device the site was allowed (an STM32 board's own USB, say) is never taken for one.
+const vendorId = 0x0483;
+
 // An ST-LINK this site may already use (allowed on an earlier visit), else null.
-export async function known() {
+export async function known(productIds) {
     const devices = await navigator.usb.getDevices();
-    return devices.find(d => d.vendorId === 0x0483) ?? null;
+    return devices.find(d => d.vendorId === vendorId && productIds.includes(d.productId)) ?? null;
 }
 
 // Asks the person to pick an ST-LINK; the browser shows its own list.
-export async function choose() {
-    return await navigator.usb.requestDevice({ filters: [{ vendorId: 0x0483 }] });
+export async function choose(productIds) {
+    return await navigator.usb.requestDevice({ filters: productIds.map(productId => ({ vendorId, productId })) });
 }
 
 export async function open(device) {

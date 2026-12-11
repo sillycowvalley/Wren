@@ -1,5 +1,4 @@
 using System.Runtime.InteropServices.JavaScript;
-using System.Text.Json;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using Wren.Script;
@@ -7,10 +6,14 @@ using Wren.Script;
 namespace Wren;
 
 /// <summary>The browser's local storage for this site: text by key, kept between visits.</summary>
-public static partial class LocalStorage
+public sealed partial class LocalStorage : IKeyValueStore
 {
+    public static readonly LocalStorage Instance = new();
+
     [JSImport("globalThis.localStorage.getItem")] private static partial string? GetItem(string key);
     [JSImport("globalThis.localStorage.setItem")] private static partial void SetItem(string key, string value);
+    [JSImport("globalThis.localStorage.removeItem")] private static partial void RemoveItem(string key);
+    [JSImport("globalThis.localStorage.key")] private static partial string? KeyAt(int index);
 
     /// <summary>The text kept under the key, or null (none, or the browser refuses storage).</summary>
     public static string? Get(string key)
@@ -38,33 +41,55 @@ public static partial class LocalStorage
             return ex.Message.Split('\n')[0];
         }
     }
-}
 
-/// <summary>
-/// The programs kept in this browser's cache, by name: there is no account, so clearing the browser's
-/// site data clears them, and File → Download all programs makes a zip to keep.
-/// </summary>
-public sealed class BrowserFiles : IProgramFiles
-{
-    private const string Key = "wren.programs";
+    string? IKeyValueStore.Get(string key) => Get(key);
 
-    public BrowserFiles()
+    string? IKeyValueStore.Set(string key, string value) => Set(key, value);
+
+    void IKeyValueStore.Remove(string key)
     {
         try
         {
-            if (LocalStorage.Get(Key) is { } json)
-                Programs = new(JsonSerializer.Deserialize<Dictionary<string, string>>(json) ?? new(), StringComparer.OrdinalIgnoreCase);
+            RemoveItem(key);
         }
-        catch (JsonException)
+        catch (JSException)
         {
-            // Unreadable: start empty.
         }
     }
 
-    /// <summary>The programs by name, in name order.</summary>
-    public SortedDictionary<string, string> Programs { get; } = new(StringComparer.OrdinalIgnoreCase);
+    IReadOnlyList<string> IKeyValueStore.Keys()
+    {
+        var keys = new List<string>();
+        try
+        {
+            int count = JSHost.GlobalThis.GetPropertyAsJSObject("localStorage")?.GetPropertyAsInt32("length") ?? 0;
+            for (int i = 0; i < count; i++)
+                if (KeyAt(i) is { } key) keys.Add(key);
+        }
+        catch (JSException)
+        {
+            // The browser refuses storage: no keys.
+        }
+        return keys;
+    }
+}
 
-    /// <summary>The program open last time, else (on a first visit) a copy of the OLED Thing's own program.</summary>
+/// <summary>
+/// The programs kept in this browser's cache, by name, each under its own key (SavedPrograms):
+/// there is no account, so clearing the browser's site data clears them, and File → Download
+/// all programs makes a zip to keep.
+/// </summary>
+public sealed class BrowserFiles : IProgramFiles
+{
+    private readonly SavedPrograms store = new(LocalStorage.Instance);
+
+    /// <summary>The programs by name, in name order, as last read (Refresh reads them again).</summary>
+    public IReadOnlyDictionary<string, string> Programs => store.Programs;
+
+    /// <summary>Reads the programs again, taking in what another tab kept or deleted.</summary>
+    public void Refresh() => store.Refresh();
+
+    /// <summary>The program open last time, else (on a first visit) a copy of the OLED Thing's own program; null if the browser's cache keeps nothing.</summary>
     public string? First
     {
         get
@@ -72,26 +97,30 @@ public sealed class BrowserFiles : IProgramFiles
             if (SavedSettings.Current.LastFile is { } last && Programs.ContainsKey(last)) return last;
             if (Programs.Count > 0) return Programs.Keys.First();
             string own = BuiltIn.OwnProgram(Board.OledThing);
-            Programs[own] = BuiltIn.Example(Board.OledThing, own);
-            Save();
-            return own;
+            // A browser that refuses its cache keeps nothing: then there is no program to open.
+            return store.Put(own, BuiltIn.Example(Board.OledThing, own)) == null ? own : null;
         }
     }
 
-    /// <summary>Keeps the programs in this browser's cache; the reason it could not, or null.</summary>
-    public string? Save() => LocalStorage.Set(Key, JsonSerializer.Serialize(Programs));
+    /// <summary>Keeps the program in this browser's cache; the reason it could not, or null (Programs is unchanged then).</summary>
+    public string? Put(string name, string text) => store.Put(name, text);
+
+    /// <summary>Deletes the program from this browser's cache; the reason it could not, or null.</summary>
+    public string? Delete(string name) => store.Delete(name);
 
     public Task<string?> PickToOpenAsync(TopLevel from, string? current) => ProgramPicker.OpenAsync(this, current);
 
     public Task<string?> PickToSaveAsync(TopLevel from, string? current) => ProgramPicker.SaveAsAsync(this, current);
 
-    public string Read(string id) =>
-        Programs.TryGetValue(id, out var text) ? text : throw new IOException($"{id} is not among the programs in this browser's cache.");
+    public string Read(string id)
+    {
+        store.Refresh();
+        return Programs.TryGetValue(id, out var text) ? text : throw new IOException($"{id} is not among the programs in this browser's cache.");
+    }
 
     public void Write(string id, string text)
     {
-        Programs[id] = text;
-        if (Save() is { } problem)
+        if (store.Put(id, text) is { } problem)
             throw new IOException($"this browser's cache would not keep it ({problem}). Download your programs with File → Download all programs.");
     }
 
@@ -112,17 +141,8 @@ public sealed class BrowserFiles : IProgramFiles
         return files.Count > 0 ? (files[0].Name, await ReadText(files[0])) : null;
     }
 
-    /// <summary>A name not yet taken: the name itself, or with (2), (3) ... before .bas.</summary>
-    public string FreeName(string name)
-    {
-        if (!Programs.ContainsKey(name)) return name;
-        string stem = name[..^4];
-        for (int i = 2; ; i++)
-        {
-            string candidate = $"{stem} ({i}).bas";
-            if (!Programs.ContainsKey(candidate)) return candidate;
-        }
-    }
+    /// <summary>A usable name not yet taken (ProgramArchive.FreeName).</summary>
+    public string FreeName(string name) => store.FreeName(name);
 
     public static async Task<string> ReadText(IStorageFile file)
     {

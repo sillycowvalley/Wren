@@ -220,12 +220,29 @@ public partial class MainView : UserControl
     /// </summary>
     public Task<bool> MayCloseAsync() => MayDiscardChanges();
 
+    /// <summary>True when the editor holds edits not saved (the browser asks before its tab closes).</summary>
+    public bool HasChanges => Changed;
+
     /// <summary>
-    /// The host closes: lets a Thing under the debugger go, and keeps the column width in the
-    /// settings. Touches no control, so a host may run it on a worker thread.
+    /// The host closes: the Firmware window lets its Thing go, work queued for the Thing ends, a
+    /// Thing under the debugger is let go, and the column width is kept in the settings. Run it on
+    /// the UI thread without blocking it (the work it waits for reports back there), and close only
+    /// once it has ended.
     /// </summary>
+    private bool shuttingDown;
+
     public async Task ShutdownAsync()
     {
+        shuttingDown = true;
+        IsEnabled = false;
+        timer.Stop();
+        if (firmwareView != null) await firmwareView.ReleaseThingAsync();
+        await firmwareReleasing;
+        try
+        {
+            await thingWork;
+        }
+        catch (Exception ex) when (Expected(ex)) { }
         if (thing != null)
         {
             var d = thing;
@@ -255,10 +272,10 @@ public partial class MainView : UserControl
     /// <summary>The board programs are built for, for the host's own File menu items (the browser's Examples).</summary>
     public Board ProgramBoard => BuildBoard;
 
-    /// <summary>Opens a program by its id, as File → Open does, asking first about unsaved edits.</summary>
-    public async Task OpenAsync(string id)
+    /// <summary>Opens a program by its id, as File → Open does, asking first about unsaved edits unless the host asked already (MayCloseAsync).</summary>
+    public async Task OpenAsync(string id, bool ask = true)
     {
-        if (!await MayDiscardChanges()) return;
+        if (ask && !await MayDiscardChanges()) return;
         Open(id);
     }
 
@@ -660,6 +677,9 @@ public partial class MainView : UserControl
 
     private FirmwareView? firmwareView;
 
+    /// <summary>The letting go of the Thing that the last Firmware window started as it closed.</summary>
+    private Task firmwareReleasing = Task.CompletedTask;
+
     private void OnOpenLink(object? sender, RoutedEventArgs e)
     {
         if (firmwareView != null)
@@ -668,7 +688,12 @@ public partial class MainView : UserControl
             return;
         }
         firmwareView = new FirmwareView(oledKernel, ledKernel, OfferedBoards.IsOffered(Board.Wren24) ? wren24Kernel : null, () => boardChoice == BoardChoice.Wren24);
-        firmwareView.Closed += () => firmwareView = null;
+        var opened = firmwareView;
+        opened.Closed += () =>
+        {
+            firmwareReleasing = opened.Releasing;
+            firmwareView = null;
+        };
         Platform.Windows.Show(firmwareView);
         TellProgrammerWindow();
     }

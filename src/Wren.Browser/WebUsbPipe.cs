@@ -18,12 +18,20 @@ public sealed partial class WebUsbPipe : IUsbPipe
     private const int InEndpoint = 1;
     private readonly JSObject device;
     private readonly int outEndpoint;
+    private readonly PatientReader reader;
+
+    /// <summary>
+    /// The last pipe's closing, which the browser does in the background: the next pipe waits for
+    /// it, since claiming a device that is still closing fails.
+    /// </summary>
+    private static Task closing = Task.CompletedTask;
 
     private WebUsbPipe(JSObject device, int productId)
     {
         this.device = device;
         // ST-LINK V2 (product 3748) sends commands on endpoint 2; V2-1 and V3 on endpoint 1.
         outEndpoint = productId == 0x3748 ? 2 : 1;
+        reader = new PatientReader(StartRead, TimeSpan.FromMilliseconds(TimeoutMs));
     }
 
     private static Task? loaded;
@@ -32,8 +40,8 @@ public sealed partial class WebUsbPipe : IUsbPipe
     private static Task LoadAsync() => loaded ??= JSHost.ImportAsync("stlink", "../stlink.js");
 
     [JSImport("supported", "stlink")] private static partial bool JsSupported();
-    [JSImport("known", "stlink")] private static partial Task<JSObject?> JsKnown();
-    [JSImport("choose", "stlink")] private static partial Task<JSObject> JsChoose();
+    [JSImport("known", "stlink")] private static partial Task<JSObject?> JsKnown([JSMarshalAs<JSType.Array<JSType.Number>>] int[] productIds);
+    [JSImport("choose", "stlink")] private static partial Task<JSObject> JsChoose([JSMarshalAs<JSType.Array<JSType.Number>>] int[] productIds);
     [JSImport("open", "stlink")] private static partial Task JsOpen(JSObject device);
     [JSImport("productId", "stlink")] private static partial int JsProductId(JSObject device);
     [JSImport("write", "stlink")] private static partial Task<int> JsWrite(JSObject device, int endpoint, string base64);
@@ -57,11 +65,13 @@ public sealed partial class WebUsbPipe : IUsbPipe
         await LoadAsync();
         if (!JsSupported())
             throw new LinkException("This browser cannot reach USB: open Wren in Chrome or Edge to use the ST-LINK.");
+        await closing;
+        int[] productIds = StLink.ProductIds.ToArray();
         JSObject? device = null;
         try
         {
-            if (!ask) device = await JsKnown();
-            device ??= await JsChoose();
+            if (!ask) device = await JsKnown(productIds);
+            device ??= await JsChoose(productIds);
             await JsOpen(device);
             var pipe = new WebUsbPipe(device, JsProductId(device));
             // A pipe left stalled, or holding a stale reply, would fail the first command.
@@ -87,18 +97,19 @@ public sealed partial class WebUsbPipe : IUsbPipe
             throw new LinkException(sent < 0 ? $"writing {data.Length} bytes: the ST-LINK stalled" : $"writing {data.Length} bytes: only {sent} were sent");
     }
 
-    public async Task ReadAsync(Memory<byte> buffer)
+    public Task ReadAsync(Memory<byte> buffer) => reader.ReadAsync(buffer);
+
+    /// <summary>Starts a transfer in: the bytes, or null when the ST-LINK stalled.</summary>
+    private async Task<byte[]?> StartRead(int length)
     {
-        int done = 0;
-        while (done < buffer.Length)
+        try
         {
-            string? text = await Within(JsRead(device, InEndpoint, buffer.Length - done), $"reading {buffer.Length} bytes");
-            if (text == null) throw new LinkException($"reading {buffer.Length} bytes: the ST-LINK stalled");
-            byte[] chunk = Convert.FromBase64String(text);
-            if (chunk.Length == 0) throw new LinkException($"reading {buffer.Length} bytes: the ST-LINK sent nothing");
-            int take = Math.Min(chunk.Length, buffer.Length - done);
-            chunk.AsMemory(0, take).CopyTo(buffer[done..]);
-            done += take;
+            string? text = await JsRead(device, InEndpoint, length);
+            return text == null ? null : Convert.FromBase64String(text);
+        }
+        catch (JSException ex)
+        {
+            throw new LinkException(ex.Message.Split('\n')[0]);
         }
     }
 
@@ -132,6 +143,20 @@ public sealed partial class WebUsbPipe : IUsbPipe
         }
     }
 
-    /// <summary>Lets the ST-LINK go; the browser cancels any transfer still waiting.</summary>
-    public void Dispose() => JsClose(device).ContinueWith(closed => device.Dispose());
+    /// <summary>
+    /// Lets the ST-LINK go; the browser cancels any transfer still waiting. The next pipe waits
+    /// for the closing. The device's JSObject is left undisposed: .NET gives the next pipe on
+    /// this ST-LINK the same one.
+    /// </summary>
+    public void Dispose()
+    {
+        var previous = closing;
+        closing = CloseAfter(previous, device);
+    }
+
+    private static async Task CloseAfter(Task previous, JSObject device)
+    {
+        await previous;
+        await JsClose(device);                             // stlink.js's close never fails
+    }
 }

@@ -11,6 +11,12 @@ public partial class MainWindow : Window
     private readonly WindowLayout layout;
     private bool closeConfirmed;
 
+    /// <summary>The main view has shut down (ShutdownAsync): the window may close.</summary>
+    private bool shutDown;
+
+    /// <summary>ShutdownAsync is running.</summary>
+    private bool shuttingDown;
+
     public MainWindow() : this(null) { }
 
     public MainWindow(string? startPath)
@@ -26,26 +32,31 @@ public partial class MainWindow : Window
             closeConfirmed = true;
             Close();
         };
+        // The window stays open, the UI thread free, until the view has shut down (it lets any
+        // Thing go, and that work reports back on the UI thread); then it closes for real.
         Closing += async (_, e) =>
         {
-            if (!closeConfirmed)
+            if (shutDown)
             {
-                e.Cancel = true;
-                if (await View.MayCloseAsync())
-                {
-                    closeConfirmed = true;
-                    Close();
-                }
+                SavedSettings.Current.MainWindow = layout.Placement;
                 return;
             }
-            SavedSettings.Current.MainWindow = layout.Placement;
+            e.Cancel = true;
+            if (shuttingDown) return;
+            if (!closeConfirmed && !await View.MayCloseAsync()) return;
+            closeConfirmed = true;
+            shuttingDown = true;
+            try
+            {
+                await View.ShutdownAsync();
+            }
+            finally
+            {
+                shutDown = true;
+                Close();
+            }
         };
-        Closed += (_, _) =>
-        {
-            // Closing waits for the Thing as before; the work runs on a worker thread so it cannot wait on the UI thread itself.
-            Task.Run(View.ShutdownAsync).GetAwaiter().GetResult();
-            SavedSettings.Save();
-        };
+        Closed += (_, _) => SavedSettings.Save();
     }
 
     public MainView View { get; }
