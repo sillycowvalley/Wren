@@ -7,7 +7,8 @@ namespace Wren.Script.Tests;
 /// The OLED Thing's and LED Thing's kernels stay byte for byte as they were last meant to be:
 /// Wren 24's parts live in IF BOARD = BOARD_WREN24 blocks, and a change that moves either
 /// Thing's bytes has to be meant (docs/Wren24.md, The kernel source). Both kernels' last
-/// such change was the VM's fetch window (OLED kernel version 6, LED kernel version 3).
+/// such change was the VM's values on the CPU stack and NEXT (OLED kernel version 7, LED
+/// kernel version 4).
 /// </summary>
 public class KernelHashTests
 {

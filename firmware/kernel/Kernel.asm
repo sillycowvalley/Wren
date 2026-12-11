@@ -27,12 +27,12 @@ BOARD_WREN24    equ 3
 ; The UBC lock covers everything below the store, and on Wren 24 the serial code too.
 INFO        equ $9270       ; the kernel info block, read by Wren (docs/Bytecode.md)
         IF BOARD <> BOARD_LED
-KERNEL_VERSION equ 6      ; 4: programs carry their NORMAL and LARGE glyphs (header offset 3-4); 5: all 94, bit 7 of a glyph's length for below the baseline; 6: the VM fetches through a window (its debugger symbols moved)
+KERNEL_VERSION equ 7      ; 4: programs carry their NORMAL and LARGE glyphs (header offset 3-4); 5: all 94, bit 7 of a glyph's length for below the baseline; 6: the VM fetches through a window (its debugger symbols moved); 7: the VM's values on the CPU stack, NEXT, faster drawing (its debugger symbols moved)
 FONTS       equ INFO+16     ; $9280: the font tables
 FONT_BLOCKS equ 16
 STORE       equ FONTS+64*FONT_BLOCKS    ; $9680
         ELSE
-KERNEL_VERSION equ 3      ; 3: the VM fetches through a window (its debugger symbols moved)
+KERNEL_VERSION equ 4      ; 3: the VM fetches through a window (its debugger symbols moved); 4: the VM's values on the CPU stack, NEXT (its debugger symbols moved)
 STORE       equ INFO+16     ; $9280
         ENDIF
 STORE_BLOCKS equ ($A000-STORE)/64   ; 38 on the OLED board and Wren 24, 54 on the LED board

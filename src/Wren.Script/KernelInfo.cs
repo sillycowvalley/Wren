@@ -28,7 +28,7 @@ public sealed record KernelInfo(int Format, int KernelVersion, Board Board, int 
     /// another version runs another program format or has its debugger symbols elsewhere, so Wren
     /// uploads only to this one.
     /// </summary>
-    public static int CurrentVersion(Board board) => board == Board.LedThing ? 3 : 6;
+    public static int CurrentVersion(Board board) => board == Board.LedThing ? 4 : 7;
 
     /// <summary>True when this is the kernel version this Wren uploads programs to.</summary>
     public bool IsCurrent => KernelVersion == CurrentVersion(Board);
