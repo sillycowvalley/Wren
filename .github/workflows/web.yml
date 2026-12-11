@@ -30,7 +30,8 @@ jobs:
 
       # The runner may carry a newer SDK; Wren.Web is built with .NET 10's, as its workload is.
       - name: Use the .NET 10 SDK
-        run: echo '{ "sdk": { "version": "10.0.100", "rollForward": "latestFeature" } }' > global.json
+        run: |
+          echo '{ "sdk": { "version": "10.0.100", "rollForward": "latestFeature" } }' > global.json
 
       - uses: actions/setup-dotnet@v4
         with:
