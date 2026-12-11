@@ -5,7 +5,9 @@ breadboard, wired to a 0.49" 64x32 SSD1306 OLED module on I2C. Its chip pins are
 on the OLED Thing (`docs/OledThing.md`), so it runs the OLED Thing's kernel and every
 program in `programs/OledThing` unchanged: same screen, same fonts, same pins.
 
-In the app: **Board → Development board (STM8S103F3)**.
+In the app it is hidden (it has no USB, so Wren 24 replaces it): choose **Board → OLED
+Thing** for it. `OfferedBoards.ShowUnfinishedBoards` true shows Board → Development board,
+whose emulator shows the module the way it sits here.
 
 ## The core board's pins
 
@@ -69,12 +71,12 @@ ON START
 END ON
 ```
 
-The emulator shows the development board's module the same way, so a program looks the same
-there and on the bench.
+The emulator under Board → OLED Thing shows the Thing's way up, so there a program with
+FLIP shows upside down.
 
 ## Bench check
 
-1. Board → Development board. Tools → Firmware… → Install kernel.
+1. Board → OLED Thing. Tools → Firmware… → Install kernel.
 2. The screen shows **Wren** in the middle.
 3. Open `programs/OledThing/OledThing.bas`, Debug → Target → Thing on the programmer, F5.
    The screen shows **FF** above eight filled cells.
