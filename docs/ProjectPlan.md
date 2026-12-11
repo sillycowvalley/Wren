@@ -131,11 +131,11 @@ The design is in [Design.md](Design.md) and the bytecode and FAT in [Bytecode.md
 - Timing: each instruction takes the cycles in ST's PM0044 (DIV and DIVW 17, the manual's
   most), plus the wait for its bytes after a jump (the prefetch starts again at the target),
   and the OLED's I2C takes the wire's time (a `SHOW` about 6 ms at 400 kHz), so a program
-  runs at the Thing's speed. `programs/OledThing/Timing.bas` on a real OLED Thing with kernel
+  runs at the board's speed. `programs/OledThing/Timing.bas` on a real OLED board with kernel
   version 5 showed LOOP 125, SHOW 119, DRAW 69 ms, where the emulator shows 128, 119 and 68;
-  with version 6 the Thing and the emulator both show 53, 118 and 66. With Wren 1.2's
-  tighter compiler both show 51, 118 and 65. The status bar shows the emulator's speed against the Thing's; below 100% the
-  computer cannot keep up.
+  with version 6 the board and the emulator both show 53, 118 and 66. With Wren 1.2's
+  tighter compiler both show 51, 118 and 65. The status bar shows the emulator's speed against
+  the board's; below 100% the computer cannot keep up.
 - Speed: a loop that writes no RAM and touches no peripheral (the kernel's idle loop) is
   fast-forwarded to the next timer or I2C event rather than run, with the same result to the
   cycle (`Stm8Device.FastForward`; `FastForwardTests`). Programs that are mostly idle run
