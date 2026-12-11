@@ -25,23 +25,31 @@ public sealed class Kernel
     /// </summary>
     public static Kernel Assemble(string firmwareFolder, Board board = Board.OledThing)
     {
-        if (board is not (Board.OledThing or Board.LedThing or Board.Wren24)) throw new ArgumentException("There is a kernel for the OLED Thing, the LED Thing and Wren 24 only", nameof(board));
         string kernelFolder = Path.Combine(firmwareFolder, "kernel");
         string includeFolder = Path.Combine(firmwareFolder, "include");
-        var assembler = new Assembler
+        return Assemble(name =>
         {
-            IncludeResolver = name =>
+            foreach (string folder in new[] { kernelFolder, includeFolder })
             {
-                foreach (string folder in new[] { kernelFolder, includeFolder })
-                {
-                    string path = Path.Combine(folder, name);
-                    if (File.Exists(path)) return File.ReadAllText(path);
-                }
-                return null;
-            },
-        };
+                string path = Path.Combine(folder, name);
+                if (File.Exists(path)) return File.ReadAllText(path);
+            }
+            return null;
+        }, board);
+    }
+
+    /// <summary>
+    /// Assembles Kernel.asm for a board from sources found by name: Kernel.asm and its include
+    /// files (from firmware/kernel and firmware/include), or null for a name it lacks. Wren on
+    /// the web, which has no firmware folder, carries the sources inside itself.
+    /// </summary>
+    public static Kernel Assemble(Func<string, string?> source, Board board = Board.OledThing)
+    {
+        if (board is not (Board.OledThing or Board.LedThing or Board.Wren24)) throw new ArgumentException("There is a kernel for the OLED Thing, the LED Thing and Wren 24 only", nameof(board));
+        var assembler = new Assembler { IncludeResolver = source };
         assembler.Defines["BOARD"] = (long)board;
-        var result = assembler.Assemble(File.ReadAllText(Path.Combine(kernelFolder, "Kernel.asm")), "Kernel.asm");
+        string main = source("Kernel.asm") ?? throw new FileNotFoundException("Kernel.asm is missing");
+        var result = assembler.Assemble(main, "Kernel.asm");
         if (!result.Success) throw new InvalidOperationException("The kernel did not assemble:\n" + string.Join("\n", result.Errors));
         // On the OLED board and Wren 24 the fonts sit below the store; Wren 24's serial code
         // sits in the store's first blocks, which its FAT marks reserved.

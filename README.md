@@ -17,6 +17,9 @@ zip to unzip and run, with nothing to install. A release is made when its notes,
 Windows, checks it starts, and creates the release and its tag with the zip. A version with
 a suffix makes a pre-release. Pushing a version tag by hand makes one too.
 
+Wren also runs in the browser, with nothing to install and no account:
+**https://sillycowvalley.github.io/wren/**. See [Wren on the web](#wren-on-the-web).
+
 ## What is in it
 
 - **Wren**: the app. You edit a Wren BASIC program in it (File and Edit menus, Notepad
@@ -60,7 +63,28 @@ a suffix makes a pre-release. Pushing a version tag by hand makes one too.
   the kernel, upload programs through the FAT, read the wear history. Only blocks that
   change are written. In Wren: **Tools → Firmware…**.
 
+- **Wren.Web**: Wren on the web (below).
+
 See [docs/ProjectPlan.md](docs/ProjectPlan.md).
+
+## Wren on the web
+
+The same compiler and emulator, in C# compiled to WebAssembly, at
+https://sillycowvalley.github.io/wren/.
+
+- Programs are kept in the browser (its local storage, for that site only). There is no
+  account. **File → Download all programs** saves them as a zip; **File → Open from this
+  computer…** takes .bas files or such a zip back.
+- **Examples** opens a copy of any program from `programs/`. **Board** chooses the OLED Thing
+  or the LED Thing.
+- F7 builds, F8 runs on the emulated Thing, Shift+F8 stops (F5 is the browser's reload).
+- The emulator runs at about a quarter of the Windows app's speed; on a slow computer a
+  program can run slower than on the Thing, and the page says so.
+- Not yet: debugging (breakpoints, stepping, variables) and syntax colours.
+
+`.github/workflows/web.yml` publishes it to GitHub Pages whenever main changes what it is
+built from (once only: Settings → Pages → Source: GitHub Actions). To try it in Visual
+Studio, set **Wren.Web** as the startup project and run it (it needs the .NET 10 SDK).
 
 ## Building
 
