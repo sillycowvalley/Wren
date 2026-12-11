@@ -1,8 +1,7 @@
-<Window xmlns="https://github.com/avaloniaui"
+<local:HostedView xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="Wren.LinkWindow"
-        Title="Wren — Firmware"
-        Width="720" Height="560" MinWidth="560" MinHeight="420">
+        xmlns:local="using:Wren"
+        x:Class="Wren.FirmwareView">
   <DockPanel Margin="12">
     <StackPanel DockPanel.Dock="Top" Spacing="8">
       <StackPanel Orientation="Horizontal" Spacing="14">
@@ -26,7 +25,7 @@
           <Button Name="KernelButton" Content="Install kernel" Click="OnInstallKernel"
                   ToolTip.Tip="Writes only the kernel blocks that differ; each written block costs one of the Thing's ~100 flash writes" />
           <Button Name="ImageButton" Content="Write image…" Click="OnWriteImage"
-                  ToolTip.Tip="Writes a firmware file (.s19 or .hex, such as Digicool's factory firmware, which this window fetches from Digicool's GitHub into %LocalAppData%\Wren\firmware\digicool) like Install kernel: only blocks that differ, then checked. Removes read-out protection first if it is on (which erases the chip), clears the EEPROM and leaves protection off." />
+                  ToolTip.Tip="Writes a firmware file (.s19 or .hex, such as Digicool's factory firmware, which this window fetches from Digicool's GitHub) like Install kernel: only blocks that differ, then checked. Removes read-out protection first if it is on (which erases the chip), clears the EEPROM and leaves protection off." />
           <TextBlock Text="Warning: FLASH can only be written ~100 times." VerticalAlignment="Center" Margin="8,0,0,0" Foreground="{DynamicResource Win7Warning}" />
         </StackPanel>
       </HeaderedContentControl>
@@ -53,4 +52,4 @@
       </DockPanel>
     </HeaderedContentControl>
   </DockPanel>
-</Window>
+</local:HostedView>

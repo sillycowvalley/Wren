@@ -12,7 +12,7 @@ using Wren.Script;
 namespace Wren;
 
 /// <summary>Tools → Firmware: sets a real Thing up through an ST-LINK or a Pico, and checks it.</summary>
-public partial class LinkWindow : Window
+public partial class FirmwareView : HostedView
 {
     private readonly Kernel? oledKernel, ledKernel, wren24Kernel;
     private readonly Func<bool> wantsWren24;
@@ -27,21 +27,22 @@ public partial class LinkWindow : Window
 
     /// <summary>The Thing holds exactly the kernel this Wren installs: Install kernel has nothing to do.</summary>
     private bool kernelUpToDate;
-    private string? imageToWrite;
+    private (string Name, string Text)? imageToWrite;
 
     /// <summary>Watches the serial ports: the list follows them, and an unplugged programmer is let go.</summary>
     private readonly DispatcherTimer portWatch = new() { Interval = TimeSpan.FromSeconds(1) };
-    private HashSet<string> portNames = new();
-    private readonly WindowLayout layout;
+    private HashSet<string>? portNames;
 
-    public LinkWindow() : this(null, null) { }
+    private static IWrenPlatform Platform => Host.Platform;
+
+    public FirmwareView() : this(null, null) { }
 
     /// <summary>
     /// For setting a Thing up and checking it: install the kernel, restore factory settings,
     /// write images, read the wear, run the checks. Programs are uploaded, run and debugged
     /// from the main window (Debug → Target → Thing on the programmer).
     /// </summary>
-    public LinkWindow(Kernel? oledKernel, Kernel? ledKernel, Kernel? wren24Kernel = null, Func<bool>? wantsWren24 = null)
+    public FirmwareView(Kernel? oledKernel, Kernel? ledKernel, Kernel? wren24Kernel = null, Func<bool>? wantsWren24 = null)
     {
         InitializeComponent();
         this.oledKernel = oledKernel;
@@ -49,24 +50,37 @@ public partial class LinkWindow : Window
         this.wren24Kernel = wren24Kernel;
         this.wantsWren24 = wantsWren24 ?? (() => false);
         kernel = oledKernel;
-        layout = new WindowLayout(this, SavedSettings.Current.ProgrammerWindow);
-        Closing += (_, _) =>
-        {
-            KeepLayout();
-            SavedSettings.Save();
-        };
-        Closed += (_, _) =>
-        {
-            portWatch.Stop();
-            ReleaseThing();
-        };
+        Title = "Wren — Firmware";
+        OpenSize = new Avalonia.Size(720, 560);
+        MinimumSize = new Avalonia.Size(560, 420);
         UpdateButtons();
         OnFind(null, new RoutedEventArgs());
-        portNames = SerialPorts.Names();
-        portWatch.Tick += (_, _) => WatchPorts();
-        portWatch.Start();
+        portNames = Platform.SerialPortNames();
+        if (portNames != null)
+        {
+            portWatch.Tick += (_, _) => WatchPorts();
+            portWatch.Start();
+        }
         CheckDigicoolFirmware();
     }
+
+    public override bool KeepsPlacement => true;
+
+    public override WindowPlacement? Placement
+    {
+        get => SavedSettings.Current.ProgrammerWindow;
+        set => SavedSettings.Current.ProgrammerWindow = value;
+    }
+
+    /// <summary>Closing: a connected Thing is let go, and runs.</summary>
+    protected override void Closing()
+    {
+        portWatch.Stop();
+        Releasing = ReleaseThingAsync();
+    }
+
+    /// <summary>The letting go that closing started, for a host that must wait for it.</summary>
+    public Task Releasing { get; private set; } = Task.CompletedTask;
 
     private static readonly Lazy<HttpClient> GitHub = new(DigicoolFirmware.CreateClient);
 
@@ -77,7 +91,7 @@ public partial class LinkWindow : Window
     /// </summary>
     private async void CheckDigicoolFirmware()
     {
-        var firmware = new DigicoolFirmware(GitHub.Value, DigicoolFirmware.DefaultFolder);
+        var firmware = new DigicoolFirmware(GitHub.Value, Platform.DigicoolFolder);
         firmware.LearnFolder();
         var check = await firmware.UpdateAsync();
         foreach (string name in check.Downloaded) Log($"Digicool firmware: fetched {name} from Digicool's GitHub.");
@@ -88,12 +102,6 @@ public partial class LinkWindow : Window
             Log(check.UpToDate.Count + check.Downloaded.Count > 0
                 ? $"Digicool firmware: not all checked ({check.Failures[0]})."
                 : $"Digicool firmware: could not check Digicool's GitHub ({check.Failures[0]}).");
-    }
-
-    /// <summary>Puts this window's placement in the settings (saved when a window closes).</summary>
-    public void KeepLayout()
-    {
-        SavedSettings.Current.ProgrammerWindow = layout.Placement;
     }
 
     private void Log(string message)
@@ -117,7 +125,7 @@ public partial class LinkWindow : Window
         WearButton.IsEnabled = open && hasWrenKernel;
         DebugChecksButton.IsEnabled = open && hasCurrentKernel && kernel != null;
         KernelButton.Content = kernelConfirmed ? "Click again to install" : "Install kernel";
-        ImageButton.Content = imageToWrite != null ? $"Click again to write {Path.GetFileName(imageToWrite)}" : "Write image…";
+        ImageButton.Content = imageToWrite is { } image ? $"Click again to write {image.Name}" : "Write image…";
     }
 
     /// <summary>Runs work off the UI thread, logging what it says and any failure.</summary>
@@ -145,12 +153,12 @@ public partial class LinkWindow : Window
 
     private void Refresh(bool quiet)
     {
-        devices = ThingLink.Find(out string? why);
+        devices = Platform.FindProgrammers(out string? why);
         DeviceBox.ItemsSource = devices;
         DeviceBox.SelectedIndex = ThingLink.Preferred(devices, SavedSettings.Current.LastProgrammer);
         if (why != null && !quiet) Log(why);
         Log(devices.Count == 0
-            ? "No programmer found. An ST-LINK shows in Device Manager under \"Universal Serial Bus devices\"; a Pico under \"Ports (COM & LPT)\"."
+            ? Platform.NoProgrammerHelp
             : $"Found: {string.Join(", ", devices)}");
         UpdateButtons();
     }
@@ -160,7 +168,7 @@ public partial class LinkWindow : Window
         if (DeviceBox.SelectedItem is not ProgrammerInfo device) return;
         await Work("Connect", async () =>
         {
-            var opened = await ThingLink.OpenAsync(device);
+            var opened = await Platform.OpenProgrammerAsync(device);
             try
             {
                 foreach (string line in opened.About) Log(line);
@@ -249,10 +257,10 @@ public partial class LinkWindow : Window
         Dispatcher.UIThread.Post(() => SetStatus(text));
     }
 
-    private void OnDisconnect(object? sender, RoutedEventArgs e)
+    private async void OnDisconnect(object? sender, RoutedEventArgs e)
     {
         if (heldByMainWindow) releaseMainWindow?.Invoke();
-        else ReleaseThing();
+        else await ReleaseThingAsync();
     }
 
     private bool heldByMainWindow;
@@ -281,14 +289,13 @@ public partial class LinkWindow : Window
     /// Lets go of the Thing, leaving it running (connected, its CPU is stalled): Disconnect,
     /// closing the window, and the main window taking the programmer to run or debug a program.
     /// </summary>
-    public void ReleaseThing()
+    public async Task ReleaseThingAsync()
     {
         if (link == null) return;
         try
         {
-            // Called on the UI thread, which waits as before: the work runs on a worker thread so it cannot wait on the UI thread itself.
             var l = link;
-            if (!l.Target.NoAccess) Task.Run(() => l.Programmer.RunAsync()).GetAwaiter().GetResult();
+            if (!l.Target.NoAccess) await l.Programmer.RunAsync();
         }
         catch (Exception ex) when (ex is LinkException or IOException or TimeoutException or InvalidOperationException or UnauthorizedAccessException)
         {
@@ -318,8 +325,8 @@ public partial class LinkWindow : Window
     /// </summary>
     private void WatchPorts()
     {
-        var now = SerialPorts.Names();
-        if (now.SetEquals(portNames)) return;
+        var now = Platform.SerialPortNames() ?? new HashSet<string>();
+        if (portNames != null && now.SetEquals(portNames)) return;
         portNames = now;
         if (link?.PortName is string port && !now.Contains(port))
         {
@@ -337,44 +344,27 @@ public partial class LinkWindow : Window
         if (link == null) return;
         if (imageToWrite == null)
         {
-            // The folder an image was last chosen from, else Digicool's firmware fetched from GitHub.
-            string? last = SavedSettings.Current.LastFirmwareFolder;
-            string folder = last != null && Directory.Exists(last) ? last : DigicoolFirmware.DefaultFolder;
-            var start = Directory.Exists(folder) ? await StorageProvider.TryGetFolderFromPathAsync(folder) : null;
-            var files = await StorageProvider.OpenFilePickerAsync(new FilePickerOpenOptions
-            {
-                Title = "Choose a firmware image to write to the Thing",
-                SuggestedStartLocation = start,
-                AllowMultiple = false,
-                FileTypeFilter = new[]
-                {
-                    new FilePickerFileType("Firmware images") { Patterns = new[] { "*.s19", "*.hex", "*.ihx" } },
-                    new FilePickerFileType("All files") { Patterns = new[] { "*" } },
-                },
-            });
-            string? chosen = files.Count > 0 ? files[0].TryGetLocalPath() : null;
-            if (chosen == null) return;
-            SavedSettings.Current.LastFirmwareFolder = Path.GetDirectoryName(Path.GetFullPath(chosen));
-            SavedSettings.Save();
+            var picked = await Platform.PickFirmwareImageAsync(TopLevel.GetTopLevel(this)!);
+            if (picked is not { } chosen) return;
             imageToWrite = chosen;
             Log(link.Target.NoAccess
-                ? $"Writing {Path.GetFileName(chosen)} first removes read-out protection, which erases all the chip's flash and EEPROM, then writes the image, unprotected. Click again to go ahead."
-                : $"{Path.GetFileName(chosen)} will be written to the Thing's flash: only the blocks that differ, each costing one of a Thing's ~100 flash writes. " +
+                ? $"Writing {chosen.Name} first removes read-out protection, which erases all the chip's flash and EEPROM, then writes the image, unprotected. Click again to go ahead."
+                : $"{chosen.Name} will be written to the Thing's flash: only the blocks that differ, each costing one of a Thing's ~100 flash writes. " +
                   "The EEPROM is cleared (Wren's program table goes with Wren's kernel) and read-out protection stays off. Click again to go ahead.");
             UpdateButtons();
             return;
         }
-        string path = imageToWrite;
+        var (name, text) = imageToWrite.Value;
         imageToWrite = null;
         var l = link;
         await Work("Write image", async () =>
         {
-            var image = MemoryImage.Parse(File.ReadAllText(path));
-            if (image.Count == 0) throw new InvalidOperationException($"{Path.GetFileName(path)} holds no S-records or Intel HEX data");
+            var image = MemoryImage.Parse(text);
+            if (image.Count == 0) throw new InvalidOperationException($"{name} holds no S-records or Intel HEX data");
             l.Programmer.Progress += Log;
             try
             {
-                await l.Programmer.ReplaceFirmwareAsync(image, Path.GetFileName(path));
+                await l.Programmer.ReplaceFirmwareAsync(image, name);
                 await ShowStatusAsync(l);
             }
             finally
@@ -391,27 +381,25 @@ public partial class LinkWindow : Window
         StoreWear? wear = null;
         await Work("Wear report", async () => wear = await l.Programmer.ReadWearAsync());
         if (wear == null) return;
-        await new WearWindow(wear).ShowDialog(this);            // modal: it keeps the focus until Close
+        await Platform.Windows.ShowDialogAsync(new WearView(wear));     // modal: it keeps the focus until Close
     }
 
     private void OnPicoWiring(object? sender, RoutedEventArgs e) => OpenSheet("Pico_Programmer_Wiring.png");
 
     private void OnStLinkWiring(object? sender, RoutedEventArgs e) => OpenSheet("StLink_Programmer_Wiring.png");
 
-    private void OpenSheet(string name)
+    private async void OpenSheet(string name)
     {
-        string? found = MainWindow.FindBeside($"docs/Infographics/{name}");
-        if (found == null) Log($"The wiring sheet {name} was not found beside Wren.");
-        else Process.Start(new ProcessStartInfo(found) { UseShellExecute = true });
+        if (await Platform.OpenDocumentAsync(TopLevel.GetTopLevel(this)!, $"docs/Infographics/{name}") is { } problem) Log(problem);
     }
 
-    private void OnClose(object? sender, RoutedEventArgs e) => Close();
+    private void OnClose(object? sender, RoutedEventArgs e) => RequestClose();
 
     private void OnClearLog(object? sender, RoutedEventArgs e) => LogBox.Text = "";
 
     private async void OnCopyLog(object? sender, RoutedEventArgs e)
     {
-        if (Clipboard is { } clipboard) await clipboard.SetTextAsync(LogBox.Text ?? "");
+        if (TopLevel.GetTopLevel(this)?.Clipboard is { } clipboard) await clipboard.SetTextAsync(LogBox.Text ?? "");
     }
 
     private async void OnDebugChecks(object? sender, RoutedEventArgs e)

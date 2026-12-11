@@ -8,31 +8,31 @@ using Wren.Script;
 namespace Wren;
 
 /// <summary>A grid of the program store's blocks and the writes the board has recorded for each.</summary>
-public partial class WearWindow : Window
+public partial class WearView : HostedView
 {
     /// <summary>The rated program/erase cycles of a Thing's (STM8S003) flash.</summary>
     public const int RatedWrites = 100;
 
-    public WearWindow() : this(new StoreWear(new int[StoreLayout.Version3.Blocks], Array.Empty<int>(), 0, 0, StoreLayout.Version3.StoreAddress)) { }
+    public WearView() : this(new StoreWear(new int[StoreLayout.Version3.Blocks], Array.Empty<int>(), 0, 0, StoreLayout.Version3.StoreAddress)) { }
 
-    private readonly WindowLayout layout;
-
-    public WearWindow(StoreWear wear)
+    public WearView(StoreWear wear)
     {
         InitializeComponent();
-        layout = new WindowLayout(this, SavedSettings.Current.WearWindow);
-        Closing += (_, _) =>
-        {
-            KeepLayout();
-            SavedSettings.Save();
-        };
+        Title = "Wren — Program store wear";
+        OpenSize = new Size(640, 600);
+        MinimumSize = new Size(520, 420);
         Fill(wear);
     }
 
-    private void OnClose(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => Close();
+    public override bool KeepsPlacement => true;
 
-    /// <summary>Puts this window's placement in the settings (saved when a window closes).</summary>
-    public void KeepLayout() => SavedSettings.Current.WearWindow = layout.Placement;
+    public override WindowPlacement? Placement
+    {
+        get => SavedSettings.Current.WearWindow;
+        set => SavedSettings.Current.WearWindow = value;
+    }
+
+    private void OnClose(object? sender, Avalonia.Interactivity.RoutedEventArgs e) => RequestClose();
 
     /// <summary>Fills the summary and the grid from a fresh reading.</summary>
     public void Fill(StoreWear wear)

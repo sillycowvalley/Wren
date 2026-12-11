@@ -30,10 +30,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <ProjectReference Include="..\Wren.Asm\Wren.Asm.csproj" />
-    <ProjectReference Include="..\Wren.Emu\Wren.Emu.csproj" />
-    <ProjectReference Include="..\Wren.Script\Wren.Script.csproj" />
-    <ProjectReference Include="..\Wren.Link\Wren.Link.csproj" />
+    <ProjectReference Include="..\Wren.Ui\Wren.Ui.csproj" />
   </ItemGroup>
 
 </Project>

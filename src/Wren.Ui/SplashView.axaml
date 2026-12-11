@@ -1,13 +1,9 @@
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        x:Class="Wren.SplashWindow"
-        Title="Wren"
-        Icon="/Assets/wren.ico"
-        Width="480" Height="300"
-        CanResize="False"
-        SystemDecorations="None"
-        WindowStartupLocation="CenterScreen"
-        Background="#FBF4E8">
+<local:HostedView xmlns="https://github.com/avaloniaui"
+                  xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+                  xmlns:local="using:Wren"
+                  x:Class="Wren.SplashView"
+                  Width="480" Height="300"
+                  Background="#FBF4E8">
 
   <Border BorderBrush="#3E2410" BorderThickness="1">
     <Grid ColumnDefinitions="180,*" Margin="16,0,20,0">
@@ -24,8 +20,8 @@
                  RenderOptions.BitmapInterpolationMode="None" />
         </Border>
 
-        <TextBlock Name="VersionText" FontSize="12" Foreground="#8A6B4E" Margin="0,14,0,0" />
+        <TextBlock Name="VersionText" FontSize="12" Foreground="#8A6B4E" Margin="0,14,0,0" TextWrapping="Wrap" />
       </StackPanel>
     </Grid>
   </Border>
-</Window>
+</local:HostedView>

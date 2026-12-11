@@ -11,7 +11,7 @@ namespace Wren;
 /// serial port. Its calls take milliseconds, so they run one after another on a background
 /// thread; what the debugger last read is kept in a <see cref="ThingView"/> for the window to show.
 /// </summary>
-public partial class MainWindow
+public partial class MainView
 {
     private IThingDebugger? thing;
     private Task thingWork = Task.CompletedTask;
@@ -28,24 +28,22 @@ public partial class MainWindow
 
     /// <summary>
     /// How the window reaches the Thing, all on its own: the programmer that worked last if it
-    /// is there, else the first one found that answers. A headless check of the window
-    /// replaces it with one on the emulated Thing.
+    /// is there, else the first one found that answers (Platform.OpenThingAsync). A headless
+    /// check of the window replaces it with one on the emulated Thing.
     /// </summary>
     internal static Func<Kernel, string?, Task<IThingDebugger>> OpenThing = async (k, last) =>
     {
-        var (d, found) = await ThingDebugger.FindAsync(k, last);
-        string name = found.ToString()!;
-        Dispatcher.UIThread.Post(() => SavedSettings.Current.LastProgrammer = name);
+        var (d, through) = await Host.Platform.OpenThingAsync(k, last);
+        Dispatcher.UIThread.Post(() => SavedSettings.Current.LastProgrammer = through);
         return d;
     };
 
     /// <summary>How the window reaches Wren 24: the serial port that answered last, else the first whose kernel answers.</summary>
-    internal static Func<Kernel, string?, Task<IThingDebugger>> OpenWren24 = (k, last) =>
+    internal static Func<Kernel, string?, Task<IThingDebugger>> OpenWren24 = async (k, last) =>
     {
-        var d = KernelDebugger.Find(k, last, out var found);
-        string port = found.Port;
-        Dispatcher.UIThread.Post(() => SavedSettings.Current.LastWren24Port = port);
-        return Task.FromResult<IThingDebugger>(d);
+        var (d, through) = await Host.Platform.OpenWren24Async(k, last);
+        Dispatcher.UIThread.Post(() => SavedSettings.Current.LastWren24Port = through);
+        return d;
     };
 
     /// <summary>A real board is the target: a Thing on the programmer, or Wren 24 on USB.</summary>
@@ -106,7 +104,7 @@ public partial class MainWindow
     }
 
     /// <summary>A failure the app caught at its last line of defence (App), shown in the Messages pane.</summary>
-    internal void Report(string text) => Say(text);
+    public void Report(string text) => Say(text);
 
     private void Say(string text) => Dispatcher.UIThread.Post(() =>
     {
@@ -130,7 +128,7 @@ public partial class MainWindow
     }
 
     /// <summary>Tells the Firmware window whether this window holds the Thing.</summary>
-    private void TellProgrammerWindow() => linkWindow?.HeldByMainWindow(thing is ThingDebugger, () =>
+    private void TellProgrammerWindow() => firmwareView?.HeldByMainWindow(thing is ThingDebugger, () =>
     {
         ThingStop();
         UpdateView();
@@ -171,12 +169,13 @@ public partial class MainWindow
         string? last = usb ? SavedSettings.Current.LastWren24Port : SavedSettings.Current.LastProgrammer;
         var open = usb ? OpenWren24 : OpenThing;
         var lines = session?.Breakpoints.ToList() ?? new List<int>();
-        if (!usb) linkWindow?.ReleaseThing();
+        var firmware = usb ? null : firmwareView;
         messages.Add(debug ? $"Starting the program on {RealBoard}, with the debugger…" : $"Starting the program on {RealBoard}…");
         SetMode(debug ? Mode.Debugging : Mode.Design);
         thingView = null;
         ThingQueue(async () =>
         {
+            if (firmware != null) await Dispatcher.UIThread.InvokeAsync(firmware.ReleaseThingAsync);     // the Firmware window lets go of the programmer first
             var d = await open(k, last);
             try
             {
