@@ -183,11 +183,11 @@ are a `FOR` loop's step, test and jump back in one instruction.
 Opcodes from $30 are dispatched through one table in the kernel, so they stay
 contiguous: a new opcode goes on the end.
 
-The kernel is built for one board (`BOARD` in `Kernel.asm`). The OLED Thing's kernel
-has no `LEDS`: $76 is a bad opcode there. The LED Thing's kernel has
-`LEDS`, and treats the OLED's services (`CLS` to `BAR`, `FLIP`, `ANALOG`) as bad opcodes.
-Wren 24's kernel has the OLED Thing's services and `LEDS`. The compiler refuses a word
-the board has not got before any of these happens.
+The kernel is built for one board (`BOARD` in `Kernel.asm`). The OLED board's kernel
+has no `LEDS`: $76 is a bad opcode there. The LED board's kernel has `LEDS`, and treats
+the OLED's services (`CLS` to `BAR`, `FLIP`, `ANALOG`) as bad opcodes. Wren 24's kernel
+has the OLED board's services and `LEDS`. The compiler refuses a word the board has not
+got before any of these happens.
 
 Colours: 0 clear, 1 set, 2 invert. Pins: PA1 0, PA2 1, PA3 2, PD2 3, PD3 4; on the LED
 Thing, M2 (PA1) 0, M1 (PA2) 1, M0 (PA3) 2.

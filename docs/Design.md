@@ -146,7 +146,7 @@ n is version 2's block n + 7, at the same address.
   out where it is needed (a call's return address, a fault, the debugger). A byte inside
   the window is read straight from flash; one outside it (a jump, or the next block) moves
   the window to its block, grown over the blocks stored right after it, and a program
-  address at or past the program's end is fault 7. So a program uploaded to a new Thing,
+  address at or past the program's end is fault 7. So a program uploaded to a new board,
   its blocks in a row, is one window; a scattered one moves the window at each block it
   crosses.
 - Power: the CPU runs at 16 MHz and never sleeps (no WFI: SWIM cannot reach a chip in
@@ -165,7 +165,7 @@ n is version 2's block n + 7, at the same address.
   refuses one that would stack more than 16 values at once, and no instruction it makes
   finds the stack short; `ENTER` checks that a routine's locals leave room for those 16
   values and 64 bytes for the services and interrupts below them (fault 1). A fault stops the
-  program and shows `ERR code @ address` on the OLED (on the LED Thing, b7 lit with the
+  program and shows `ERR code @ address` on the OLED (on the LED board, b7 lit with the
   code in b0-b6). The kernel itself keeps running,
   so a new program can always be uploaded.
 
