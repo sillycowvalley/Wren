@@ -19,9 +19,10 @@ export async function known(productIds) {
     return devices.find(d => d.vendorId === vendorId && productIds.includes(d.productId)) ?? null;
 }
 
-// Asks the person to pick an ST-LINK; the browser shows its own list.
+// Asks the person to pick an ST-LINK; the browser shows its own list. productIds arrives from
+// C# as a typed array, whose map would make numbers, so Array.from builds the filters.
 export async function choose(productIds) {
-    return await navigator.usb.requestDevice({ filters: productIds.map(productId => ({ vendorId, productId })) });
+    return await navigator.usb.requestDevice({ filters: Array.from(productIds, productId => ({ vendorId, productId })) });
 }
 
 export async function open(device) {
