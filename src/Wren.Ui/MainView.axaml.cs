@@ -163,8 +163,9 @@ public partial class MainView : UserControl
         SidePanel.Width = new GridLength(sideWidth);
         RightGrid.SizeChanged += (_, _) => FitSidePanel();
         Splitter.DragCompleted += (_, _) => sideWidth = SidePanel.ActualWidth;
-        // The release offers only Digicool's two boards (OfferedBoards.ShowUnfinishedBoards):
-        // the others' menu items are hidden, and settings saved with one of them fall back.
+        // OfferedBoards decides which boards are offered (Wren 24 on Windows only, the
+        // development board nowhere): the others' menu items are hidden, and settings saved
+        // with one of them fall back.
         Wren24TargetMenu.IsVisible = OfferedBoards.IsOffered(RunTarget.Wren24Usb);
         DevBoardMenu.IsVisible = OfferedBoards.IsOffered(BoardChoice.DevelopmentBoard);
         Wren24InputsMenu.IsVisible = OfferedBoards.IsOffered(BoardChoice.Wren24Inputs);
