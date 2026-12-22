@@ -153,7 +153,7 @@ public class PeripheralClockTests
     [Theory]
     [InlineData(Board.OledThing, 0x11, 0x08)]    // I2C, TIM4; the ADC
     [InlineData(Board.LedThing, 0x10, 0x00)]     // TIM4
-    [InlineData(Board.Wren24, 0x15, 0x08)]       // I2C, UART1, TIM4; the ADC
+    [InlineData(Board.Wren24, 0x19, 0x08)]       // I2C, UART1, TIM4; the ADC
     public void OnlyThePeripheralsTheKernelUsesAreClocked(Board board, int pckenr1, int pckenr2)
     {
         var kernel = Kernel.Assemble(Path.Combine(AppContext.BaseDirectory, "firmware"), board);

@@ -71,7 +71,21 @@ public sealed class SerialKernelPort : IKernelPort
 
     public long Milliseconds => Environment.TickCount64;
 
-    public void Write(byte[] data) => port.Write(data, 0, data.Length);
+    /// <summary>
+    /// A port that takes nothing (a Bluetooth serial port with nothing at its other end) times
+    /// out: a LinkException, so that KernelDebugger.Find goes on to the next port.
+    /// </summary>
+    public void Write(byte[] data)
+    {
+        try
+        {
+            port.Write(data, 0, data.Length);
+        }
+        catch (Exception ex) when (ex is TimeoutException or IOException)
+        {
+            throw new LinkException($"{Name} did not take what Wren sent: {ex.Message}", ex);
+        }
+    }
 
     public int Read(byte[] buffer, int timeoutMs)
     {
