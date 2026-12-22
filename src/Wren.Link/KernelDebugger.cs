@@ -64,32 +64,47 @@ public sealed class KernelDebugger : IThingDebugger
 
     /// <summary>
     /// Finds Wren 24 on its own: the port that worked last, then the others (WCH's first),
-    /// the first whose kernel answers. found names it.
+    /// the first whose kernel answers. found names it. A board that answers but cannot be used
+    /// (its kernel is another version, say) is named with the reason.
     /// </summary>
     public static KernelDebugger Find(Kernel kernel, string? last, out KernelPortInfo found)
     {
         var all = SerialKernelPort.Find();
         var order = all.Where(p => p.ToString() == last || p.Port == last).Concat(all.Where(p => p.ToString() != last && p.Port != last)).ToList();
+        return Find(kernel, order, port => new SerialKernelPort(port), out found);
+    }
+
+    /// <summary>The first of the ports, in order, whose kernel answers and is this Wren's version.</summary>
+    public static KernelDebugger Find(Kernel kernel, IEnumerable<KernelPortInfo> order, Func<string, IKernelPort> open, out KernelPortInfo found)
+    {
         var tried = new List<string>();
+        string? refused = null;
         foreach (var candidate in order)
         {
             KernelLink? link = null;
+            bool answered = false;
             try
             {
-                link = new KernelLink(new SerialKernelPort(candidate.Port)) { AnswerTimeout = 100 };
+                link = new KernelLink(open(candidate.Port)) { AnswerTimeout = 100 };
+                link.Hello();
+                answered = true;
                 var debugger = Attach(link, kernel);
                 link.AnswerTimeout = 250;
                 found = candidate;
                 return debugger;
             }
-            catch (LinkException)
+            catch (LinkException ex)
             {
+                link?.Dispose();
                 tried.Add(candidate.Port);
+                if (answered) refused ??= $"on {candidate.Port}: {ex.Message}";
             }
         }
+        if (refused != null) throw new LinkException(refused);
         throw new LinkException(tried.Count == 0
             ? "no serial port is listed: plug Wren 24 in (it shows in Device Manager under Ports as a USB-SERIAL CH343)."
-            : $"Wren 24's kernel did not answer on {string.Join(", ", tried)}.");
+            : $"Wren 24's kernel did not answer on {string.Join(", ", tried)}. Unplug its USB cable, plug it in again and try once more. " +
+              "If it still does not answer, install the kernel over SWIM: Board → Wren 24, USB debugging, then Tools → Firmware….");
     }
 
     /// <summary>Checks the kernel on an open link is this Wren's Wren 24 kernel; closes the link if not.</summary>
@@ -135,6 +150,7 @@ public sealed class KernelDebugger : IThingDebugger
     public void Start(CompiledProgram compiled, bool debug, bool stopAtFirst = false, int runTo = 0)
     {
         program = compiled;
+        link.WarnIfAnotherBuild(kernel);
         statementStarts = compiled.Lines.Select(l => l.Address).ToHashSet();
         link.UploadIfChanged(compiled.Image, vmFault);
         returnBreak = -1;

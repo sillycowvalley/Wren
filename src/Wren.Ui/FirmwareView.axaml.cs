@@ -25,6 +25,18 @@ public partial class FirmwareView : HostedView
     /// <summary>The Thing this window is connected to; null while it is being let go.</summary>
     private ThingLink? link => hold.Link;
 
+    /// <summary>How a Wren 24's own USB port is opened.</summary>
+    internal static Func<string, KernelLink> OpenKernelLink = port => new KernelLink(new SerialKernelPort(port));
+
+    /// <summary>
+    /// The port of the Wren 24 this window reads over USB; null when none. The port is opened for
+    /// each reading and closed again, so the main window can run programs on the board meanwhile.
+    /// </summary>
+    private string? usbPort;
+
+    /// <summary>The Thing could not be started as it was let go: what to tell the user, wherever this window is by then.</summary>
+    public event Action<string>? LeftStopped;
+
     /// <summary>A job on the Thing is running (Work).</summary>
     private bool working;
     private bool kernelConfirmed;
@@ -127,11 +139,11 @@ public partial class FirmwareView : HostedView
     {
         bool connected = link != null;
         bool open = connected && !link!.Target.NoAccess;
-        ConnectButton.IsEnabled = !connected && !heldByMainWindow && devices.Count > 0;
-        DisconnectButton.IsEnabled = connected || heldByMainWindow;
+        ConnectButton.IsEnabled = !connected && usbPort == null && !heldByMainWindow && devices.Count > 0;
+        DisconnectButton.IsEnabled = connected || usbPort != null || heldByMainWindow;
         KernelButton.IsEnabled = open && kernel != null && !kernelUpToDate;
         ImageButton.IsEnabled = connected;                     // on a protected Thing too: it removes the protection
-        WearButton.IsEnabled = open && hasWrenKernel;
+        WearButton.IsEnabled = (open || usbPort != null) && hasWrenKernel;
         DebugChecksButton.IsEnabled = open && hasCurrentKernel && kernel != null;
         KernelButton.Content = kernelConfirmed ? "Click again to install" : "Install kernel";
         ImageButton.Content = imageToWrite is { } image ? $"Click again to write {image.Name}" : "Write image…";
@@ -177,6 +189,11 @@ public partial class FirmwareView : HostedView
     private async void OnConnect(object? sender, RoutedEventArgs e)
     {
         if (DeviceBox.SelectedItem is not ProgrammerInfo device) return;
+        if (device is Wren24PortInfo wren24)
+        {
+            await Work("Connect", () => ConnectOverUsbAsync(wren24.Port));
+            return;
+        }
         await Work("Connect", async () =>
         {
             var opened = await Platform.OpenProgrammerAsync(device);
@@ -206,6 +223,26 @@ public partial class FirmwareView : HostedView
                 throw;
             }
         });
+    }
+
+    /// <summary>Reads what a Wren 24 holds through its kernel, over its own USB port.</summary>
+    private Task ConnectOverUsbAsync(string port)
+    {
+        if (wren24Kernel == null) throw new LinkException("This Wren has no Wren 24 kernel to compare with.");
+        KernelStatus s;
+        using (var l = OpenKernelLink(port)) s = l.ReadStatus(wren24Kernel);
+        if (s.Hello.Board != Board.Wren24) throw new LinkException($"The board on {port} is not a Wren 24.");
+        string firmware = s.KernelBlocksDiffering == 0
+            ? "Wren's USB kernel, up to date"
+            : $"Wren's USB kernel, from another build ({s.KernelBlocksDiffering} block{(s.KernelBlocksDiffering == 1 ? "" : "s")} differ): install it again through an ST-LINK or a Pico";
+        string text = $"Board: Wren 24 on {port}" + (s.Hello.Info is { } info ? $", {info.EepromSize} bytes of EEPROM" : "") +
+            $"\nFirmware: {firmware}" +
+            $"\nProgram: {(s.ProgramLength > 0 ? $"{s.ProgramLength} bytes" : "none")}";
+        Log(text);
+        Dispatcher.UIThread.Post(() => SetStatus(text));
+        hasWrenKernel = s.Hello.Info?.Layout == KernelLink.Store;
+        usbPort = port;
+        return Task.CompletedTask;
     }
 
     /// <summary>The status under the buttons, one statement a line: each label (before its colon) in bold.</summary>
@@ -271,6 +308,13 @@ public partial class FirmwareView : HostedView
     private async void OnDisconnect(object? sender, RoutedEventArgs e)
     {
         if (heldByMainWindow) releaseMainWindow?.Invoke();
+        else if (usbPort != null)
+        {
+            Log("Disconnected.");
+            ForgetState();
+            SetStatus("");
+            UpdateButtons();
+        }
         else await ReleaseThingAsync();
     }
 
@@ -323,7 +367,15 @@ public partial class FirmwareView : HostedView
         }
         catch (Exception ex) when (ex is LinkException or IOException or TimeoutException or InvalidOperationException or UnauthorizedAccessException)
         {
-            Log($"Could not start the Thing as it was let go: {ex.Message}");
+            string text = $"Could not start the board as it was let go: {ex.Message}\n" +
+                "It may still be stopped, and a reset does not clear that: unplug its power (Wren 24: its USB cable) and plug it in again. " +
+                "Next time, click Disconnect before taking the programmer's wires off.";
+            Log(text);
+            Dispatcher.UIThread.Post(() =>
+            {
+                SetStatus(text);
+                LeftStopped?.Invoke(text.Replace('\n', ' '));
+            });
         }
     }
 
@@ -351,6 +403,7 @@ public partial class FirmwareView : HostedView
     /// <summary>Resets what this window knew about the Thing.</summary>
     private void ForgetState()
     {
+        usbPort = null;
         kernelConfirmed = false;
         hasWrenKernel = false;
         hasCurrentKernel = false;
@@ -373,6 +426,13 @@ public partial class FirmwareView : HostedView
             Forget();
             const string text = "The programmer was unplugged. Plug it in again and click Connect.";
             Log($"{port} has gone: {text}");
+            SetStatus(text);
+        }
+        if (usbPort != null && !now.Contains(usbPort))
+        {
+            string text = $"Wren 24 on {usbPort} was unplugged. Plug it in again and click Connect.";
+            ForgetState();
+            Log(text);
             SetStatus(text);
         }
         if (IsEnabled) Refresh(quiet: true);
@@ -416,10 +476,15 @@ public partial class FirmwareView : HostedView
 
     private async void OnWearReport(object? sender, RoutedEventArgs e)
     {
-        if (link == null) return;
-        var l = link;
         StoreWear? wear = null;
-        await Work("Wear report", async () => wear = await l.Programmer.ReadWearAsync());
+        if (usbPort is string port)
+            await Work("Wear report", () =>
+            {
+                using var usb = OpenKernelLink(port);
+                wear = usb.ReadWear();
+                return Task.CompletedTask;
+            });
+        else if (link is { } l) await Work("Wear report", async () => wear = await l.Programmer.ReadWearAsync());
         if (wear == null) return;
         await Platform.Windows.ShowDialogAsync(new WearView(wear));     // modal: it keeps the focus until Close
     }

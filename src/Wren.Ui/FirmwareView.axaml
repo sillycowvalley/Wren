@@ -15,8 +15,8 @@
       </StackPanel>
       <StackPanel Orientation="Horizontal" Spacing="6">
         <ComboBox Name="DeviceBox" MinWidth="260" />
-        <Button Name="FindButton" Content="↻" Click="OnFind" Padding="6,3" ToolTip.Tip="Refresh the list: look again for ST-LINKs on USB and Picos on serial ports" />
-        <Button Name="ConnectButton" Content="Connect" Click="OnConnect" ToolTip.Tip="Open the programmer, enter SWIM and read the Thing" />
+        <Button Name="FindButton" Content="↻" Click="OnFind" Padding="6,3" ToolTip.Tip="Refresh the list: look again for ST-LINKs on USB, Picos on serial ports and a Wren 24 on its own USB port" />
+        <Button Name="ConnectButton" Content="Connect" Click="OnConnect" ToolTip.Tip="Open the programmer, enter SWIM and read the Thing; or read a Wren 24 through its own USB port, its program running on" />
         <Button Name="DisconnectButton" Content="Disconnect" Click="OnDisconnect"
                 ToolTip.Tip="Lets go of the Thing, which then runs (connected, its program is stopped)" />
       </StackPanel>

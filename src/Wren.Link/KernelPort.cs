@@ -61,7 +61,7 @@ public sealed class SerialKernelPort : IKernelPort
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             port.Dispose();
-            throw new LinkException($"Cannot open {portName}: {ex.Message} (is a terminal program using it?)", ex);
+            throw new LinkException($"Cannot open {portName}: {ex.Message} (is a terminal program, or Wren's own debugger, using it?)", ex);
         }
     }
 

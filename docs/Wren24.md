@@ -454,10 +454,19 @@ Built and tested against the emulated board (`tests/Wren.Link.Tests/KernelDebugg
   kernel on. **Board → Wren 24, USB debugging, 6 inputs** builds for Wren 24 (the OLED
   Thing's words and `LEDS`) and emulates it; an OLED Thing testbench plays on it too. **Debug → Target → Wren
   24 on USB** runs (Ctrl+F5) and debugs (F5) on the board through its USB port, uploading only
-  when the program changed; the port that answered last is tried first. **Tools →
+  when the program changed; the port that answered last is tried first. A kernel from another
+  build of Wren gives a warning in Messages: its flash is compared byte for byte, since two
+  builds can share a version number. **Tools →
   Firmware… → Install kernel**, over SWIM (PicoLink or ST-LINK), puts Wren 24's kernel on an
   OLED board while Board → Wren 24 is chosen, and its FAT keeps the store's first 12 blocks
   (a program that used them is read first and written back above them).
+- **Tools → Firmware… over USB**: the list names a Wren 24 on its own port (`Wren 24 on COM13
+  (USB)`). Connect reads what the kernel can tell (the EEPROM size, whether the kernel is this
+  Wren's build, the program's length) and **Wear report…** the store's write counts. The port is
+  open only while it reads. Everything that writes flash there needs a programmer.
+- **A programmer's wires taken off before Disconnect** leave the chip stopped, and NRST does not
+  clear that (UM0470: SWIM_CSR is cleared only by a power-on reset). Wren says to unplug the
+  board's USB cable and plug it in again.
 - The emulated Wren 24 is the emulator's `Wren24` board (always the S103). Its panel names
   the inputs D7-D0, with D6 and D5 shown as TX and RX and not clickable (the serial lines
   read 1); it shows the PWR, RX, TX and USER LEDs (USER lights while D7 is low, from `LEDS 1`

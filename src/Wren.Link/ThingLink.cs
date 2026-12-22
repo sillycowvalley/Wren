@@ -9,6 +9,15 @@ public sealed record SerialProgrammerInfo(string Port, bool LikelyPico) : Progra
     public override string ToString() => LikelyPico ? $"Pico on {Port}" : $"{Port} (serial port)";
 }
 
+/// <summary>
+/// A Wren 24 on its own USB port. It is no programmer: the Firmware window reads its status and
+/// wear through its kernel (<see cref="KernelLink"/>), and a kernel still goes on over SWIM.
+/// </summary>
+public sealed record Wren24PortInfo(string Port) : ProgrammerInfo
+{
+    public override string ToString() => $"Wren 24 on {Port} (USB)";
+}
+
 /// <summary>An open connection to a Thing: the programmer, the SWIM target and Wren's jobs on it.</summary>
 public sealed class ThingLink : IDisposable
 {
@@ -56,7 +65,7 @@ public sealed class ThingLink : IDisposable
 
     /// <summary>
     /// Programmers attached to this computer: ST-LINKs (Windows only, for now) and serial
-    /// ports, Raspberry Pi boards first. Why, when ST-LINKs cannot be looked for here.
+    /// ports, Raspberry Pi boards first; a Wren 24's own port is named as one. Why, when ST-LINKs cannot be looked for here.
     /// </summary>
     public static IReadOnlyList<ProgrammerInfo> Find(out string? why)
     {
@@ -64,7 +73,8 @@ public sealed class ThingLink : IDisposable
         var found = new List<ProgrammerInfo>();
         if (OperatingSystem.IsWindows()) found.AddRange(WinUsbPipe.Find());
         else why = "ST-LINKs are found on Windows only for now (Mac and Linux need libusb); a Pico works anywhere.";
-        found.AddRange(SerialPorts.Find());
+        var wren24 = SerialKernelPort.Find().Where(p => p.LikelyWren24).Select(p => p.Port).ToHashSet(StringComparer.OrdinalIgnoreCase);
+        found.AddRange(SerialPorts.Find().Select(p => wren24.Contains(p.Port) ? (ProgrammerInfo)new Wren24PortInfo(p.Port) : p));
         return found;
     }
 
