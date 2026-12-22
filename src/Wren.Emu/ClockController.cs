@@ -46,12 +46,13 @@ public sealed class ClockController : Peripheral
     public int CpuDivider => 1 << (Ckdivr & 7);
 
     /// <summary>
-    /// Whether a peripheral's clock is on (CLK_PCKENR1/2, RM0016 9.9.6-9.9.7): I2C, SPI, UART1
-    /// and TIM4 are PCKENR1 bits 0, 1, 2 and 4; AWU and ADC are PCKENR2 bits 2 and 3. A
+    /// Whether a peripheral's clock is on (CLK_PCKENR1/2; the bits are in the S003's and
+    /// S103's datasheets, table 2): I2C, SPI, UART1 and TIM4 are PCKENR1 bits 0, 1, 3 and 4 (bit 2
+    /// is reserved: it is UART1 only on the larger STM8S parts); AWU and ADC are PCKENR2 bits 2 and 3. A
     /// peripheral with its clock off neither counts nor takes register writes.
     /// </summary>
     public bool I2cClocked => (values[7] & 0x01) != 0;
-    public bool Uart1Clocked => (values[7] & 0x04) != 0;
+    public bool Uart1Clocked => (values[7] & 0x08) != 0;
     public bool Tim4Clocked => (values[7] & 0x10) != 0;
     public bool AdcClocked => (values[10] & 0x08) != 0;
 

@@ -1053,13 +1053,14 @@ vm_fault_at:
 setup_exti:
         ; Clocks only for the peripherals this board's kernel uses (RM0016 9.9.6-9.9.7): the
         ; others (TIM1, TIM2, SPI, AWU, and UART1 and the ADC where unused) draw less current
-        ; with theirs off. PCKENR1: I2C b0, UART1 b2, TIM4 b4; PCKENR2: ADC b3.
+        ; with theirs off. PCKENR1: I2C b0, UART1 b3, TIM4 b4 (the S103's datasheet,
+        ; table 2: b2 is UART1 only on the larger STM8S parts); PCKENR2: ADC b3.
         IF BOARD = BOARD_LED
         mov CLK_PCKENR1,#$10        ; TIM4
         clr CLK_PCKENR2
         ELSE
         IF BOARD = BOARD_WREN24
-        mov CLK_PCKENR1,#$15        ; I2C (the OLED), UART1 (USB), TIM4
+        mov CLK_PCKENR1,#$19        ; I2C (the OLED), UART1 (USB), TIM4
         ELSE
         mov CLK_PCKENR1,#$11        ; I2C (the OLED), TIM4
         ENDIF
