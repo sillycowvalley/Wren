@@ -92,7 +92,7 @@ public sealed class ThingDebugger : IThingDebugger
     /// </summary>
     public static async Task<(ThingDebugger Debugger, ProgrammerInfo Found)> FindAsync(Kernel kernel, string? last)
     {
-        var all = ThingLink.Find(out _);
+        var all = ThingLink.Find(out _).Where(p => p is not Wren24PortInfo).ToList();   // its own USB port is no programmer
         int preferred = ThingLink.Preferred(all, last);
         var order = preferred < 0 ? all.ToList() : all.Skip(preferred).Take(1).Concat(all.Where((_, i) => i != preferred)).ToList();
         var tried = new List<string>();

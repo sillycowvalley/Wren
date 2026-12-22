@@ -721,6 +721,7 @@ public partial class MainView : UserControl
         }
         firmwareView = new FirmwareView(oledKernel, ledKernel, OfferedBoards.IsOffered(Board.Wren24) ? wren24Kernel : null, () => boardChoice == BoardChoice.Wren24);
         var opened = firmwareView;
+        opened.LeftStopped += Say;
         opened.Closed += () =>
         {
             firmwareReleasing = opened.Releasing;

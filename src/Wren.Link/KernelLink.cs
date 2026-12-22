@@ -10,6 +10,12 @@ public sealed record KernelHello(int KernelVersion, Board Board, byte DebugFlags
 }
 
 /// <summary>
+/// What a Wren 24 holds, read over its serial port: how many of its kernel's flash blocks
+/// differ from the kernel this Wren installs (0: the same build), and its program's length.
+/// </summary>
+public sealed record KernelStatus(KernelHello Hello, int KernelBlocksDiffering, int ProgramLength);
+
+/// <summary>
 /// Wren 24's kernel over its serial port (firmware/kernel/Serial.inc, docs/Wren24.md): one
 /// frame at a time, each answered. A frame is a command, a length, the payload and a
 /// checksum. The kernel's own frames, R (it is starting) and B (the program stopped), can
@@ -92,6 +98,7 @@ public sealed class KernelLink : IDisposable
     public byte[] Ask(char cmd, ReadOnlySpan<byte> payload = default)
     {
         byte[] frame = Frame(cmd, payload);
+        bool wrongLength = false;
         for (int attempt = 0; attempt < 3; attempt++)
         {
             if (attempt > 0) Resync();
@@ -107,11 +114,12 @@ public sealed class KernelLink : IDisposable
                 if (answer.Cmd == '!' && answer.Payload.Length == 1)
                 {
                     if (answer.Payload[0] == 4) throw new LinkException("Wren 24 refused the write: those blocks hold its kernel.");
-                    if (answer.Payload[0] == 3) throw new LinkException($"Wren 24 refused the frame {cmd}: wrong length.");
-                    break;                        // a lost byte: try again
+                    wrongLength = answer.Payload[0] == 3;
+                    break;                        // a lost byte, which can look like a wrong length too: try again
                 }
             }
         }
+        if (wrongLength) throw new LinkException($"Wren 24 refused the frame {cmd}: wrong length.");
         throw new LinkException($"Wren 24 does not answer on {port.Name}: is it plugged in, and running Wren's Wren 24 kernel?");
     }
 
@@ -225,18 +233,69 @@ public sealed class KernelLink : IDisposable
     /// <summary>Wren 24's store: the OLED board's, its first 12 blocks the kernel's.</summary>
     public static StoreLayout Store => StoreLayout.For(Board.Wren24);
 
-    /// <summary>The store's wear as the kernel's program table records it.</summary>
+    /// <summary>
+    /// How many of the kernel's 64-byte flash blocks the board holds differently from the kernel
+    /// this Wren installs; 0 when it is the same build. Two builds can share a version number, so
+    /// the bytes are compared: about 7 KB, under a second. Reads only.
+    /// </summary>
+    public int KernelBlocksDiffering(Kernel kernel) => KernelBlocksDiffering(kernel, Hello());
+
+    private int KernelBlocksDiffering(Kernel kernel, KernelHello hello)
+    {
+        var image = KernelInfo.ForEeprom(kernel.Image, hello.Info?.EepromSize ?? 128);
+        const int block = ProgramStore.BlockSize;
+        int differing = 0;
+        foreach (var group in image.Bytes.Where(kv => kv.Key >= 0x8000).GroupBy(kv => kv.Key / ReadMax * ReadMax).OrderBy(g => g.Key))
+        {
+            byte[] held = Read(group.Key, ReadMax);
+            differing += group.GroupBy(kv => kv.Key / block).Count(b => b.Any(kv => held[kv.Key - group.Key] != kv.Value));
+        }
+        return differing;
+    }
+
+    /// <summary>
+    /// Says so when the board's kernel is not the build this Wren installs, before a program is
+    /// started on it. Only a warning: a kernel of the same version runs this Wren's programs.
+    /// </summary>
+    public void WarnIfAnotherBuild(Kernel kernel)
+    {
+        int differing = KernelBlocksDiffering(kernel);
+        if (differing > 0)
+            Say($"Warning: Wren 24's kernel is from another build of Wren ({differing} block{(differing == 1 ? "" : "s")} differ). " +
+                "Install it again over SWIM with Tools → Firmware….");
+    }
+
+    /// <summary>What the board holds, for the Firmware window. The program runs on meanwhile. Reads only.</summary>
+    public KernelStatus ReadStatus(Kernel kernel)
+    {
+        var hello = Hello();
+        byte[] fat = ReadFat();
+        bool program = Store.IsFormatted(fat) && fat[1] != ProgramStore.FreeBlock;
+        return new KernelStatus(hello, KernelBlocksDiffering(kernel, hello), program ? (fat[2] << 8) | fat[3] : 0);
+    }
+
+    /// <summary>The store's wear as the kernel's program table records it, and the program's bytes. Reads only.</summary>
     public StoreWear ReadWear()
     {
         byte[] fat = ReadFat();
         bool formatted = Store.IsFormatted(fat);
+        var blocks = Store.ProgramBlocks(fat);
+        int length = formatted && fat[1] != ProgramStore.FreeBlock ? (fat[2] << 8) | fat[3] : 0;
+        var program = new List<byte>();
+        foreach (int block in blocks)
+        {
+            if (program.Count >= length) break;
+            program.AddRange(Read(Store.BlockAddress(block), ProgramStore.BlockSize));
+        }
         return new StoreWear(
             Store.WriteCounts(fat),
-            Store.ProgramBlocks(fat),
+            blocks,
             formatted ? (fat[6] << 8) | fat[7] : 0,
-            formatted && fat[1] != ProgramStore.FreeBlock ? (fat[2] << 8) | fat[3] : 0,
+            length,
             Store.StoreAddress,
-            formatted ? fat[Store.InstallsOffset] : -1);
+            formatted ? fat[Store.InstallsOffset] : -1,
+            program.Take(length).ToArray(),
+            Board.Wren24);
     }
 
     /// <summary>True when the kernel's store already holds exactly this program.</summary>

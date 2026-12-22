@@ -27,6 +27,9 @@ public static class DiagnosticLog
         }
     }
 
+    /// <summary>The app's version and build, for the log's first line; the app sets it as it starts.</summary>
+    public static string AppVersion { get; set; } = "(version not set)";
+
     /// <summary>Starts a new log file in folder (the default folder if null).</summary>
     public static void Start(string? folder = null)
     {
@@ -39,7 +42,7 @@ public static class DiagnosticLog
             writer = new StreamWriter(FilePath, append: true) { AutoFlush = true };
             Enabled = true;
         }
-        Write($"Diagnostic log started: Wren {typeof(DiagnosticLog).Assembly.GetName().Version}, {Environment.OSVersion}.");
+        Write($"Diagnostic log started: Wren {AppVersion}, {Environment.OSVersion}.");
     }
 
     public static void Stop()

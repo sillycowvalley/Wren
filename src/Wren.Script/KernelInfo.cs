@@ -73,6 +73,6 @@ public sealed record KernelInfo(int Format, int KernelVersion, Board Board, int 
     }
 
     public override string ToString() =>
-        $"kernel version {KernelVersion} for the {(Board == Board.OledThing ? "OLED Thing" : Board == Board.LedThing ? "LED Thing" : "unknown board")}, " +
+        $"kernel version {KernelVersion} for {(Board == Board.OledThing ? "the OLED Thing" : Board == Board.LedThing ? "the LED Thing" : Board == Board.Wren24 ? "Wren 24" : "an unknown board")}, " +
         $"{EepromSize} bytes of EEPROM ({SettingsSize} setting bytes)";
 }
