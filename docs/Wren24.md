@@ -1,12 +1,13 @@
 # Wren 24
 
-**Status: ordered at JLCPCB on 2026-12-08: 2 panels of 8 (16 boards), assembled on the top.
-The board is routed, DRC'd in EasyEDA Pro, and its fab outputs are in
+**Status: the boards have come from JLCPCB (ordered 2026-12-08: 2 panels of 8, 16 boards),
+every JLC-placed part fitted. Bring-up is [`Wren24_BringUp.md`](Wren24_BringUp.md), the whole
+script in order. The board is routed, DRC'd in EasyEDA Pro, and its fab outputs are in
 `hardware/Wren24/EDA/Gerbers/` (the Gerber zip, BOM and CPL).**
 
-**In the app, Wren 24 is hidden** (both modes and its target), as is the development board:
-`OfferedBoards.ShowUnfinishedBoards` (`src/Wren.Script/OfferedBoards.cs`) set to true shows
-them. The menu names below are what it then shows.
+**The Windows app offers Wren 24** (both modes and its USB target); the browser version does
+not. `OfferedBoards.ShowWren24` (`src/Wren.Script/OfferedBoards.cs`) is set by the Windows app
+as it starts. The development board stays hidden (`OfferedBoards.ShowUnfinishedBoards`).
 
 > **The board's main limitation: a full byte on D0-D7 and USB debugging cannot both be had.**
 > The S103's one serial port is fixed to PD5 and PD6, which are D6 and D5, in the middle of
@@ -490,6 +491,7 @@ STM8S103, CH343P (QFN-16) or XC6206 part yet (open item 3).
 | 4 | Kernel: `BOARD_WREN24`, serial loader, debug hooks, `LEDS`; Wren.Emu UART and `Wren24` board | Claude | OLED and LED kernel hashes unchanged; all tests pass; emulator tests: upload, run, breakpoints, step, variables, user LED, kernel update over the emulated UART | Done but the kernel update (open item 20) |
 | 5 | Wren.Link `KernelLink`, `KernelDebugger`, `FakeWren24` | Claude | Wren.Link.Tests pass against `FakeWren24` | Done |
 | 6 | App: Board **Wren 24**, Target **Wren 24 on USB** | Claude | App tests pass | Done; Michael tries it on Windows |
+| 7 | Bring-up on the real board (`Wren24_BringUp.md`) | Michael, with Claude reading the results | Every step's figures within their limits; open items 4, 7, 8, 9, 15 and 17 settled | Boards here; not started |
 
 Phase 3 ended in an order (2026-12-08):
 
@@ -500,7 +502,10 @@ Phase 3 ended in an order (2026-12-08):
 | Not placed | H1, H2, H3, J2 (Michael fits them); J3 is copper only (JLC's "J3 designator don't exist in the BOM file": Continue) |
 | Placement | Corrected by hand in JLC's preview: U3 and U2 90° clockwise, D3-D6 180°. TTLSim's CPL put them out (SOT-23, QFN-16, LED0805); its fix is TTLSim's `claude/cpl-rotation` |
 
-Bring-up is not yet planned. Phases 4-6 need no board and stay here for when they are wanted.
+Phase 7, bring-up on the real board, is [`Wren24_BringUp.md`](Wren24_BringUp.md): inspection
+and resistance, first power, the shunt, the headers, SWIM and the 8-input kernel, the inputs
+from a Mega, the USB kernel (upload, debugging, the bit time, DTR reset), the user LED, and a
+breadboard supply.
 
 ## Open items
 
@@ -515,18 +520,19 @@ Bring-up is not yet planned. Phases 4-6 need no board and stay here for when the
 4. **D5 and D6 under the two kernels** (the limitation at the top). Under Wren 24's kernel
    they read 1. Under the OLED Thing's kernel they are inputs; at bring-up, check that a
    74HC or Mega output low on D5 reads 0 with USB plugged in (the CH343P's TXD holds it high
-   through 1 kΩ), and that D6 reads both levels with the CH343P powered and unpowered.
+   through 1 kΩ), and that D6 reads both levels with the CH343P powered and unpowered
+   (`Wren24_BringUp.md` step 6).
 5. **Pin 20 (5V USB) can be fed by mistake.** Feeding it from a breadboard supply would push
    into the computer's VBUS. Keep it (useful for powering the breadboard from USB) or make
    it NC?
 6. **J2 left on a powered rail.** With the shunt on 5V or 3V3 while a rail also feeds VCC,
    the two supplies meet (Power, above). The silk says "on a powered rail, shunt off".
-7. **HSI accuracy at 115200 baud** (at bring-up). The HSI is trimmed to
+7. **HSI accuracy at 115200 baud** (at bring-up: step 7.4). The HSI is trimmed to
    1 % at 25 °C and drifts with temperature; UART wants under about 3 %. 57600 is the fallback.
 8. **Auto-reset from DTR.** Windows may toggle DTR when a port opens, resetting the board,
    and another terminal program may hold it in reset. Wren drives DTR itself. The CH343P's
-   DTR pin is checked against WCH's datasheet at capture.
-9. **The OLED's orientation** (at bring-up). The kernel flips the display
+   DTR pin is checked against WCH's datasheet at capture; on the board at bring-up, step 7.5.
+9. **The OLED's orientation** (at bring-up: steps 5.4 and 5.5). The kernel flips the display
    for the OLED Thing's module, which is mounted turned 180°. On Wren 24 the module may need the other way: a Wren 24
    `IF` block if so, found then.
 10. **Larger OLEDs.** The kernel stays 64x32 in this project. 128x32 and 128x64 modules fit
@@ -547,7 +553,7 @@ Bring-up is not yet planned. Phases 4-6 need no board and stay here for when the
 
 17. **The RX LED (D4) with USB unplugged.** With VIO powered and VDD5 not, WCH's datasheet says VIO
     draws nothing and feeds nothing back, but not what TXD does; if it sat low it would light
-    the RX LED steadily. Checked at bring-up.
+    the RX LED steadily. Checked at bring-up (steps 5.1, 6.3 and 9.1).
 
 <!-- 18 retired -->
 

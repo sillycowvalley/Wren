@@ -55,12 +55,13 @@ first run. The firmware design is in [Design.md](Design.md) and the bytecode in
 
 ## What the app offers
 
-The app offers Digicool's two boards, the OLED Thing and the LED Thing. Wren 24 (both its
-modes, `docs/Wren24.md`) and the development board are in the code, the emulator, the
-kernel and the tests, but hidden by one switch: `OfferedBoards.ShowUnfinishedBoards` in
-`src/Wren.Script/OfferedBoards.cs`, false. True shows them in the Board menu, Debug → Target
-and the Firmware window again, for work on them; `OfferedBoardsTests` fails while it is true,
-so a release cannot be made with it on. Settings saved with a hidden board or target start
+Both apps offer Digicool's two boards, the OLED Thing and the LED Thing. The Windows app also
+offers Wren 24 (both its modes and Debug → Target → Wren 24 on USB, `docs/Wren24.md`): it sets
+`OfferedBoards.ShowWren24` as it starts; the browser leaves it off. The development board is
+in the code, the emulator, the kernel and the tests, but hidden by
+`OfferedBoards.ShowUnfinishedBoards` in `src/Wren.Script/OfferedBoards.cs`, false. True shows
+every board, for work on them; `OfferedBoardsTests` fails while it is true, so a release
+cannot be made with it on. Settings saved with a board or target the app does not offer start
 on the OLED Thing and the emulator, with a message. The release zip leaves out
 `Wren24_Block.png`.
 

@@ -44,7 +44,7 @@ Digicool Things "8-bit OLED Thing" and "8-bit LED Thing". See `docs/ProjectPlan.
   signal sources for the instrument programs (`firmware/LatchFeeder`, `firmware/LogicSource`, ...; each one's wiring
   is in its opening comment).
 - `programs/` holds Wren BASIC programs in a folder for each board (`programs/OledThing`,
-  `programs/LedThing`); `OledThing.bas` and `LedThing.bas` in them are the two
+  `programs/LedThing`, `programs/Wren24` with Wren 24's bring-up programs); `OledThing.bas` and `LedThing.bas` in them are the two
   Things' own behaviour. The kernel builds for either board (`BOARD` in `Kernel.asm`; the
   LED Thing's parts are in `IF` blocks and `Leds.inc`); a change to it must leave the
   other board's kernel bytes unchanged unless that is the point.
@@ -53,7 +53,8 @@ Digicool Things "8-bit OLED Thing" and "8-bit LED Thing". See `docs/ProjectPlan.
   (`wren.png`, `wren-oled.png`) and `src/Wren/Assets` the Windows icon (`wren.ico`).
 - `docs/ProjectPlan.md` (plan, state), `docs/Design.md` (firmware design),
   `docs/Bytecode.md` (VM and FAT formats), `docs/OledThing.md` and `docs/LedThing.md`
-  (the two Digicool boards' pins), `docs/DevelopmentBoard.md` (the hidden development board: an
+  (the two Digicool boards' pins), `docs/Wren24.md` and `docs/Wren24_BringUp.md` (Wren's own board and
+  its bring-up script), `docs/DevelopmentBoard.md` (the hidden development board: an
   S103 core board and an OLED module on a breadboard), `docs/Touchstone.md` (the Touchstone-86 chip tester's
   display code, `Touchstone.bas` and its testbenches), `docs/Testbench.md` (testbench
   files, played into the emulator's pins).
@@ -77,9 +78,10 @@ Digicool Things "8-bit OLED Thing" and "8-bit LED Thing". See `docs/ProjectPlan.
   (Segoe UI 9 pt, Aero light blues, glossy buttons, gradient menu bar, captioned group boxes). Commands
   live in a standard menu bar with the usual shortcuts, not in toolbars. Each library is
   UI-free and has its own test project, so it can be tested headless.
-- The app offers only the OLED and LED boards: `OfferedBoards.ShowUnfinishedBoards` (Wren.Script)
-  hides Wren 24 and the development board. Anything new that names a board in the app goes
-  through `OfferedBoards`.
+- The apps offer the OLED and LED boards; the Windows app also Wren 24 (`OfferedBoards.ShowWren24`,
+  set as it starts; the browser leaves it off). `OfferedBoards.ShowUnfinishedBoards` (Wren.Script)
+  hides the development board. Anything new that names a board in the app goes through
+  `OfferedBoards`.
 - Firmware is STM8 assembly. There is no C compiler.
 - Firmware must fit the S003's limits: 8 KB flash, 1 KB RAM, 128 B EEPROM (some Things
   have 640 B; Install kernel checks and records it in the kernel's info block). The kernel

@@ -16,6 +16,7 @@ public partial class App : Application
     public override void Initialize()
     {
         Host.Platform = new DesktopPlatform();
+        Wren.Script.OfferedBoards.ShowWren24 = true; // the browser does not offer Wren 24
         SplashView.Version = SplashView.VersionOf(typeof(App).Assembly);
         AvaloniaXamlLoader.Load(this);
     }

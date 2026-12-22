@@ -1,6 +1,6 @@
 namespace Wren.Script.Tests;
 
-/// <summary>The release switch: a release offers Digicool's two boards only.</summary>
+/// <summary>The switches: every app offers Digicool's two boards, the Windows app Wren 24 too, none the development board.</summary>
 public class OfferedBoardsTests
 {
     [Fact]
@@ -14,6 +14,19 @@ public class OfferedBoardsTests
     public void TheSwitchIsSetForARelease() =>
         Assert.False(OfferedBoards.ShowUnfinishedBoards,
             "OfferedBoards.ShowUnfinishedBoards is true: set it back to false before a release.");
+
+    [Fact]
+    public void WrenTwentyFourIsOffOutsideTheWindowsApp() =>
+        Assert.False(OfferedBoards.ShowWren24, "Only the Windows app turns on OfferedBoards.ShowWren24, as it starts.");
+
+    [Fact]
+    public void TheWindowsAppAddsWrenTwentyFourButNotTheDevelopmentBoard()
+    {
+        Assert.Equal(new[] { BoardChoice.Thing, BoardChoice.LedThing, BoardChoice.Wren24, BoardChoice.Wren24Inputs },
+            OfferedBoards.Boards(unfinished: false, wren24: true));
+        Assert.Equal(new[] { RunTarget.Emulator, RunTarget.Thing, RunTarget.Wren24Usb },
+            OfferedBoards.Targets(unfinished: false, wren24: true));
+    }
 
     [Fact]
     public void UnderTheSwitchTheAppOffersTheTwoBoards()
